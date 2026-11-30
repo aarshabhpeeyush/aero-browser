@@ -280,7 +280,7 @@ function shellNotify(ev, win) {
 const SYNC_PORT = 28950;
 const SYNC_KEYS = ["aquarisTheme", "aquarisMode", "aquarisGlass", "aquarisLessMotion", "aquarisWall", "aquarisOwnWall", "aquarisLookMore",
   "aquarisNight", "aquarisPinned", "aquarisApps", "aquarisHidden", "aquarisSpots", "aquarisNotes", "aquarisRemoved", "aquarisGot",
-  "aquarisWeather", "aquarisAeris", "aquarisAwake", "aquarisMyThemes"];
+  "aquarisWeather", "aquarisAeris", "aquarisAwake", "aquarisMyThemes", "aquarisAddons"];
 // share.js rides along: syncOut adds to what's sent, syncIn reads what came back
 const syncOut = [], syncIn = [];
 let syncTimeout = () => 8000;

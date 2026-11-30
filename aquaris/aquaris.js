@@ -150,6 +150,8 @@ const DEFAULTS = {
   aquarisSpace: "s1",         // the desktop you're on
   aquarisDrops: [],           // AquaDrop: what was sent and received (no file contents)
   aquarisMyThemes: [],        // Theme Studio: your own themes
+  aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
+  aquarisRippleHits: {},      // Ripple: how often you picked each result (they come first)
   aquarisSync: {},            // computer: { server, code }; iPad: { address, code }
   aquarisSyncStamps: {},      // when each synced setting last changed
   // Aeris in the iPad app: its Customize options (the same ones as Aeris on a computer)
@@ -188,7 +190,8 @@ const OWN_APPS = [
   { id: "arcade", name: "Arcade", about: "Three games made for Aquaris", color: "#a35cff", ui: "game", own: true, pre: true, size: [760, 640] },
   { id: "capture", name: "Capture", about: "Screenshots and screen recordings", color: "#e8487b", ui: "camera", own: true, pre: true, size: [620, 560] },
   { id: "aquadrop", name: "AquaDrop", about: "Send links, text and files to your iPad or computer", color: "#14b8a6", ui: "up", own: true, pre: true, size: [560, 600] },
-  { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] }
+  { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
+  { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
 const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop"))).filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
