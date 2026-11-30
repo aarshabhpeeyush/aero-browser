@@ -1764,3 +1764,20 @@ body.aquabar #topbar > .ab-left { grid-column: 1; grid-row: 1; }
 body.aquabar #topbar > .ab-center { grid-column: 2; grid-row: 1; }
 body.aquabar #topbar > .ab-right { grid-column: 3; grid-row: 1; }
 body.tiling .win:not(.active):not(.mini) { opacity: 1; filter: brightness(var(--tt-dim, 1)); transition: filter 0.2s; }
+
+/* Files: long names wrap inside their own tile instead of running into the next one */
+.fx-list.icons .fx-item { min-width: 0; }
+.fx-list.icons .fx-name { max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+/* Files as the file picker */
+.fx-pick { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 0.5px solid var(--hairline); background: var(--surface); }
+.fx-pick > span { color: var(--muted); white-space: nowrap; }
+.fx-pname { flex: 1; min-width: 120px; height: 30px; border: 0; border-radius: 8px; padding: 0 10px; background: var(--hover); color: var(--text); font: inherit; user-select: text; }
+.fx-pfilter { max-width: 230px; height: 30px; border: 0; border-radius: 8px; padding: 0 8px; background: var(--hover); color: var(--text); font: inherit; }
+.fx-pnative { color: var(--accent); font-size: 12px; margin-right: auto; white-space: nowrap; }
+.fx.picking .fx-status { display: none; }
+/* Files: only the list scrolls (the sidebar stays put unless you scroll the sidebar itself) */
+.page.own-files { overflow: hidden; }
+.fx-body { grid-template-rows: minmax(0, 1fr); }
+.fx-main { min-height: 0; overflow: hidden; }
+.fx-nav { min-height: 0; overscroll-behavior: contain; }
+.fx-list { min-height: 0; overscroll-behavior: contain; }

@@ -2533,7 +2533,9 @@ function buildStore(page, win) {
 // Files open in the program Windows uses for them (pictures in Aquaris's viewer). Delete moves
 // things to the Recycle Bin. "Paste" copies (or moves, after Cut) inside your own folders.
 let fileClip = null; // { mode: "copy" | "cut", paths: [] }
-function buildFiles(page) {
+// Files. With `pick` it's Aquaris's file picker instead (see picker.js): { multiple, filters, start, done }
+function buildFiles(page, win, pick) {
+  let pickExts = null;   // the file types the picker shows (null = everything)
   setHTML(page, `<div class="fx">
     <div class="fx-top">
       <button class="ab-btn" data-a="back" title="Back (Alt+Left)">${icon("left")}</button>
@@ -2688,7 +2690,7 @@ function buildFiles(page) {
   }
   function sorted() {
     const q = $p(".fx-search input").value.trim().toLowerCase();
-    const shown = items.filter(i => !q || i.name.toLowerCase().includes(q));
+    const shown = items.filter(i => (!q || i.name.toLowerCase().includes(q)) && (!pickExts || i.dir || pickExts.includes((i.name.split(".").pop() || "").toLowerCase())));
     const by = { name: i => i.name.toLowerCase(), when: i => i.when, type: i => typeOf(i), size: i => i.size }[sortBy];
     return shown.sort((a, b) => (b.dir - a.dir) || ((by(a) > by(b) ? 1 : by(a) < by(b) ? -1 : 0) * (sortUp ? 1 : -1)) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   }
@@ -2724,6 +2726,7 @@ function buildFiles(page) {
         ic.append(img);
       } else setHTML(ic, icon(k));
       row.append(ic, html("span", "fx-name", it.name));
+      row.title = it.name;
       if (it.drive) {
         const used = it.total ? 1 - it.free / it.total : 0;
         const bar = html("span", "fx-cap");
@@ -2775,10 +2778,12 @@ function buildFiles(page) {
     $p('[data-a="new"]').disabled = here === PC;
     $p('[data-a="back"]').disabled = !back.length;
     $p('[data-a="forward"]').disabled = !fwd.length;
+    if (pick) pickStatus();
   }
   const chosenItems = () => shown.filter(i => sel.has(i.path));
   function openItem(it) {
     if (it.dir) return go(it.path);
+    if (pick) return pickChoose([it.path]);
     if (kindOf(it) === "image") return viewPicture(it.path);
     try { nsFile(it.path).launch(); } catch (e) { alertIn(page, "Couldn't open it: " + e.message); }
   }
@@ -2909,7 +2914,55 @@ function buildFiles(page) {
     else return;
     e.preventDefault();
   });
-  go(home, "hist");
+  // ----- Picking a file for something (a website's upload button, a wallpaper…) -----
+  let picked = false;
+  function pickChoose(paths) {
+    if (picked) return;
+    picked = true;
+    if (paths?.length && here !== PC) save({ aquarisPickDir: here });
+    pick.done(paths);
+    closeWin(win);
+  }
+  function pickStatus() {
+    const files = chosenItems().filter(i => !i.dir);
+    if (files.length && document.activeElement !== $p(".fx-pname")) $p(".fx-pname").value = files.length === 1 ? files[0].name : files.map(i => `"${i.name}"`).join(" ");
+  }
+  if (pick) {
+    page.querySelector(".fx").classList.add("picking");
+    const foot = html("div", "fx-pick");
+    setHTML(foot, `<span>File name</span><input class="fx-pname" spellcheck="false"><select class="fx-pfilter"></select>
+      <button class="btn primary fx-pok">Open</button><button class="btn fx-pcancel">Cancel</button>`);
+    page.querySelector(".fx").append(foot);
+    const sel = $p(".fx-pfilter");
+    const filters = [...(pick.filters || []), { title: "All files", exts: null }];
+    filters.forEach((f, i) => sel.append(new Option(f.exts ? `${f.title} (${f.exts.map(e => "*." + e).join(", ")})`.slice(0, 70) : f.title, i)));
+    pickExts = filters[0].exts;
+    sel.addEventListener("change", () => { pickExts = filters[+sel.value].exts; draw(); });
+    if (pick.native) {
+      const nat = html("button", "fx-pnative", Services.appinfo.OS === "WINNT" ? "Use the Windows picker" : "Use the system picker");
+      nat.addEventListener("click", () => { if (picked) return; picked = true; pick.native(); closeWin(win); });
+      foot.prepend(nat);
+    }
+    const ok = async () => {
+      const files = chosenItems().filter(i => !i.dir);
+      if (files.length) return pickChoose(pick.multiple ? files.map(i => i.path) : [files[0].path]);
+      const dirs = chosenItems().filter(i => i.dir);
+      if (dirs.length === 1) return go(dirs[0].path);
+      // A name or a whole path typed in the box
+      const typed = $p(".fx-pname").value.trim().replace(/^"|"$/g, "");
+      if (!typed) return;
+      const path = /^([a-z]:[\\/]|\/)/i.test(typed) ? typed : PathUtils.join(here === PC ? home : here, typed);
+      const st = await IOUtils.stat(path).catch(() => null);
+      if (!st) return alertIn(page, "Aquaris can't find that file.");
+      st.type === "directory" ? go(path) : pickChoose([path]);
+    };
+    $p(".fx-pok").addEventListener("click", ok);
+    $p(".fx-pname").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ok(); } });
+    $p(".fx-pcancel").addEventListener("click", () => pickChoose(null));
+    win.onClose = () => { if (!picked) { picked = true; pick.done(null); } };
+    if (pick.filters?.some(f => f.exts?.some(e => /^(png|jpe?g|gif|webp)$/.test(e)))) view = "icons";
+  }
+  go(pick?.start || home, "hist");
 }
 const cleanName = s => s.replace(/[\\/:*?"<>|]/g, "").trim() || "New folder";
 // Small question boxes inside a window
