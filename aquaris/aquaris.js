@@ -152,7 +152,10 @@ const DEFAULTS = {
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
   aquarisRippleHits: {},
-  aquarisBrowser: "aeris",    // where web pages open: "aeris" or "meridian"
+  aquarisBrowser: "aeris",
+  aquarisAerisMode: "inside",
+  aquarisMeridianMode: "inside", // Meridian: "inside" Aquaris (a Meridian-style window) or the real "app"
+  aquarisMeridianNt: {},      // Meridian's New Tab inside Aquaris: { backdrop } // Aeris on a computer: "inside" Aquaris (a window with tabs) or its own "window"    // where web pages open: "aeris" or "meridian"
   aquarisMeridianPath: "",    // meridian.exe, if you picked it yourself
   aquarisAi: {},              // Aqua: { provider, model, pcShell } (the key itself is NOT here: it's in the password store)
   aquarisAiUsage: null,       // Aqua: what's left for your key, and today's use      // Ripple: how often you picked each result (they come first)
@@ -181,7 +184,10 @@ const aerisNewTab = () => {
 };
 const AERIS_APP = inShell ? { id: "aeris", name: "Aeris", about: "The web browser, with Aeris's New Tab and themes", get url() { return aerisNewTab(); }, browser: true, size: [1060, 720] }
   : onWeb ? { id: "aeris", name: "Browser", about: "Opens the web in a new tab", url: "https://duckduckgo.com/", color: "#2a86e8", ui: "globe", size: [1000, 700] }
-  : { id: "aeris", name: "Aeris", about: "The web browser, with all of Aeris", url: NEW_TAB_URL, size: [1180, 760] };
+  : { id: "aeris", name: "Aeris", about: "The web browser, with Aeris's New Tab and themes", url: NEW_TAB_URL, browser: true, size: [1180, 760] };
+// On a computer Aeris opens inside Aquaris (a window with tabs, like every other app) unless you chose
+// the full Aeris in its own window (Settings → Web browser)
+const aerisInside = () => inShell || (inChrome && settings.aquarisAerisMode !== "window");
 // Aquaris's own apps: made by Aquaris, nothing from the internet
 const OWN_APPS = [
   { id: "aquaapps", name: "AquaApps", about: "Get Aquaris apps", color: "#1aa3e8", ui: "store", own: true, pre: true, size: [820, 600] },
@@ -671,7 +677,7 @@ function noteRecent(app) {
 function openApp(app, opts = {}) {
   if (!opts.rect) noteRecent(app);
   if (SYSTEM[app.id]) return openSystem(app.id);
-  if (app.id === "aeris" && !inShell) return showOrOpenAeris();
+  if (app.id === "aeris" && !aerisInside()) return showOrOpenAeris();
   if (app.own) return openOwnApp(app);
   if (onWeb && !app.frame && !inShell) { closeOverlays(); window.open(app.url, "_blank"); return null; }
   const open = wins.find(w => w.app.id === app.id && w.kind === "app");
@@ -709,17 +715,19 @@ function addBrowserBar(win) {
     <button class="ab-btn" data-a="reload" title="Reload (F5)">${icon("reload")}</button>
     <button class="ab-btn" data-a="home" title="Home">${icon("home")}</button>
     <label class="ab-url"><span class="ab-lock"></span><input spellcheck="false" placeholder="Search DuckDuckGo or type a web address"></label>
-    ${AERIS_PANEL || inShell ? `<button class="ab-btn" data-a="customize" title="Customize Aeris: themes, colours and more">${icon("sliders")}</button>` : ""}`);
+    ${AERIS_PANEL || inShell ? `<button class="ab-btn" data-a="customize" title="Customize Aeris: themes, colours and more">${icon("sliders")}</button>` : ""}
+    ${inChrome ? `<button class="ab-btn" data-a="full" title="Open this page in the full Aeris (its own window, with extensions, history and downloads)">${icon("out")}</button>` : ""}`);
   win.body.before(tb);
   win.toolbar = tb;
   win.url = tb.querySelector("input");
-  if (inShell) addTabs(win);
+  if (inShell || inChrome) addTabs(win);
   tb.addEventListener("click", e => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     const v = win.view;
     if (!a) return;
     if (win.napped) wake(win);
     if (!v) return;
+    if (a === "full") return void (win.app.id === "meridian" ? launchMeridian(isNewTab(viewUrl(v)) ? [] : [viewUrl(v)]).catch(e => toast({ title: "Meridian", body: e.message })) : openAerisWindow(isNewTab(viewUrl(v)) ? [] : [viewUrl(v)]));
     if (inShell && a === "customize") return toggleAerisCustomize(win);
     if (inShell) {
       const id = v.dataset.shell;
@@ -765,7 +773,7 @@ function toggleCustomize(win) {
   win.toolbar.querySelector('[data-a="customize"]').classList.add("on");
 }
 
-const isNewTab = url => !url || url === "about:blank" || url === "about:newtab" || url === NEW_TAB_URL || /^moz-extension:\/\/[^/]+\/newtab\//.test(url) || /\/aeris\/newtab\//.test(url);
+const isNewTab = url => (url || "").startsWith("data:") && url.includes("meridian-ntp") || !url || url === "about:blank" || url === "about:newtab" || url === NEW_TAB_URL || /^moz-extension:\/\/[^/]+\/newtab\//.test(url) || /\/aeris\/newtab\//.test(url);
 function updateBrowserBar(win) {
   const v = win.view;
   if (!win.toolbar) return;
@@ -788,6 +796,7 @@ function addTabs(win) {
   win.toolbar.before(strip);
   win.tabStrip = strip;
   win.tabs = [];
+  if (win.app.id === "meridian") { win.el.classList.add("meridian-win"); win.url.placeholder = "Search or type a URL"; return; }
   win.el.classList.add("aeris-win");
   applyAerisLook(win);
 }
@@ -795,7 +804,7 @@ function drawTabs(win) {
   if (win.view && !win.tabs.includes(win.view)) win.tabs.push(win.view);   // the first tab (loadApp made it)
   win.tabs = win.tabs.filter(v => v.isConnected);
   const strip = win.tabStrip;
-  const key = win.tabs.map(v => v.dataset.shell + (v === win.view ? "*" : "") + viewTitle(v)).join("|");
+  const key = win.tabs.map(v => (v.dataset.shell || (v.dataset.tab ||= String(Math.random()).slice(2))) + (v === win.view ? "*" : "") + viewTitle(v)).join("|");
   if (strip.dataset.key === key) return;
   strip.dataset.key = key;
   strip.textContent = "";
@@ -816,7 +825,7 @@ function drawTabs(win) {
   plus.addEventListener("click", () => newTab(win));
   strip.append(plus);
 }
-function newTab(win, url = aerisNewTab()) {
+function newTab(win, url = win.app.id === "meridian" ? win.app.url : inShell ? aerisNewTab() : AERIS_APP.url) {
   const v = makeView(url);
   win.body.prepend(v);
   win.tabs.push(v);
@@ -1022,7 +1031,7 @@ function showAeris(w) {
 }
 // The dock's Aeris icon: open Aeris, or bring it up / put it away
 function showOrOpenAeris() {
-  if (inShell) return openApp(AERIS_APP);
+  if (aerisInside()) return openApp(AERIS_APP);
   const list = aerisWindows();
   if (!list.length) return openAerisWindow();
   const w = list[list.length - 1];
@@ -1033,6 +1042,12 @@ function showOrOpenAeris() {
 function openInAeris(urls) {
   closeOverlays();
   urls = [].concat(urls).filter(Boolean);
+  // Aeris inside Aquaris: each page becomes a tab in the Aeris window
+  if (inChrome && aerisInside()) {
+    if (!urls.length) return openApp(AERIS_APP);
+    for (const u of urls) openInAerisTab(u);
+    return null;
+  }
   const w = aerisWindows().pop();
   if (!w) return openAerisWindow(urls);
   for (const u of urls) w.openTrustedLinkIn(u, "tab");
@@ -1314,15 +1329,16 @@ function drawDock() {
     showMenu(e, [["New Aeris window", () => openAerisWindow()], ...(aw.length ? [null] : []), ...aw.map(w => [aerisTitle(w), () => showAeris(w)]), ...(aw.length ? [null, ["Close Aeris", () => aw.forEach(w => w.close())]] : [])]);
   });
   // In the iPad app, Aeris is a window inside Aquaris: its dock icon shows and switches that window
-  const shellAeris = inShell ? wins.find(w => w.app.id === "aeris" && w.kind === "app") : null;
-  if (inShell) {
+  const shellAeris = aerisInside() ? wins.find(w => w.app.id === "aeris" && w.kind === "app") : null;
+  if (aerisInside()) {
     ab.classList.toggle("running", !!shellAeris);
     ab.classList.toggle("front", !!shellAeris && isFront(shellAeris));
     const fresh = ab.cloneNode(true);       // without the computer version's click and menu
     fresh.addEventListener("click", () => (!shellAeris ? openApp(AERIS_APP) : isFront(shellAeris) ? minimise(shellAeris) : restore(shellAeris)));
     fresh.addEventListener("contextmenu", e => {
       e.preventDefault();
-      showMenu(e, shellAeris ? [["New tab", () => { restore(shellAeris); newTab(shellAeris); }], null, ["Close Aeris", () => closeWin(shellAeris)]] : [["Open Aeris", () => openApp(AERIS_APP)]]);
+      const full = inChrome ? [null, ["Open the full Aeris (own window)", () => openAerisWindow()]] : [];
+      showMenu(e, shellAeris ? [["New tab", () => { restore(shellAeris); newTab(shellAeris); }], ...full, null, ["Close Aeris", () => closeWin(shellAeris)]] : [["Open Aeris", () => openApp(AERIS_APP)], ...full]);
     });
     bar.append(fresh);
   } else bar.append(ab);

@@ -1935,3 +1935,24 @@ body[data-skin="xp"] .ai-usage { color: #0b2e6b; }
 body[data-skin="xp"] .ai-usage .hint, body[data-skin="xp"] .ai-meter small { color: #3a5a8c; }
 
 .ai-wait { margin-left: 34px; padding: 8px 12px; border-radius: 10px; background: var(--hover); color: var(--muted); font-size: 12.5px; }
+
+/* ================= Meridian inside Aquaris ================= */
+/* Meridian's frame: the same colour as the page, hairlines between parts, a filled grey address
+   bar, no accent colour in the frame (from Meridian's UI-REFERENCE) */
+.win.meridian-win { --mf: #ffffff; --mh: #e3e3e3; --mfield: #f1f1f1; --mhover: #f2f2f2; --mactive: #ebebeb; --mtext: #1f1f1f; --micon: #474747; --mfocus: #0b57d0; }
+body[data-mode="dark"] .win.meridian-win { --mf: #1f1f1f; --mh: #333333; --mfield: #2a2a2a; --mhover: #2a2a2a; --mactive: #333333; --mtext: #e8e8e8; --micon: #c7c7c7; --mfocus: #a8c7fa; }
+.win.meridian-win { background: var(--mf); color: var(--mtext); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.win.meridian-win .titlebar { background: var(--mf); color: var(--mtext); box-shadow: none; }
+.win.meridian-win .ab-tabs { background: var(--mf); padding: 4px 8px 0; height: 40px; }
+.win.meridian-win .ab-tab { border-radius: 8px 8px 0 0; color: var(--mtext); opacity: 0.75; }
+.win.meridian-win .ab-tab:hover { background: var(--mhover); opacity: 1; }
+.win.meridian-win .ab-tab.on { background: var(--mactive); opacity: 1; box-shadow: none; }
+.win.meridian-win .ab-tab-num { display: none; }
+.win.meridian-win .ab-tab-new { color: var(--micon); }
+.win.meridian-win .ab-bar { background: var(--mactive); border-top: 0; box-shadow: inset 0 -1px 0 var(--mh); height: 42px; }
+.win.meridian-win .ab-btn { color: var(--micon); border-radius: 50%; }
+.win.meridian-win .ab-btn:hover { background: color-mix(in srgb, var(--mtext) 8%, transparent); }
+.win.meridian-win .ab-url { background: var(--mfield); box-shadow: none; border-radius: 999px; height: 32px; }
+.win.meridian-win .ab-url:focus-within { background: var(--mf); box-shadow: inset 0 0 0 2px var(--mfocus); }
+.win.meridian-win .ab-url input { color: var(--mtext); }
+.win.meridian-win [data-a="customize"] { display: none; }
