@@ -42,6 +42,39 @@ public class AquarisAudio {
 }
 '@
 
+# ---------- Bringing a program's window to the front (PC Games in Aquaris) ----------
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public class AquarisWin {
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  static IntPtr WinOf(int pid) { try { return System.Diagnostics.Process.GetProcessById(pid).MainWindowHandle; } catch { return IntPtr.Zero; } }
+  // "none" (no window yet), "min", "front" or "back"
+  public static string State(int pid) {
+    var h = WinOf(pid);
+    if (h == IntPtr.Zero) return "none";
+    if (IsIconic(h)) return "min";
+    uint fp; GetWindowThreadProcessId(GetForegroundWindow(), out fp);
+    return fp == (uint)pid ? "front" : "back";
+  }
+  public static bool Minimize(int pid) { var h = WinOf(pid); return h != IntPtr.Zero && ShowWindow(h, 6); }
+  public static bool Restore(int pid) { var h = WinOf(pid); return h != IntPtr.Zero && ShowWindow(h, 9); }
+  public static bool Focus(int pid) {
+    var h = WinOf(pid);
+    if (h == IntPtr.Zero) return false;
+    if (IsIconic(h)) ShowWindow(h, 9);
+    // Windows only lets the program you last used take the front; a tap of Alt allows it
+    keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    return SetForegroundWindow(h);
+  }
+}
+'@
+
 # ---------- Windows' newer parts (radios, Bluetooth), used from PowerShell ----------
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $script:asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -179,6 +212,10 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
         } else { throw 'It is not there any more' }
         $true
       }
+      'focusPid'      { [AquarisWin]::Focus([int]$a.pid) }
+      'winState'      { [AquarisWin]::State([int]$a.pid) }
+      'minimizePid'   { [AquarisWin]::Minimize([int]$a.pid) }
+      'restorePid'    { [AquarisWin]::Restore([int]$a.pid) }
       default         { throw "Unknown command" }
     }
     Write-Output (@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 5)

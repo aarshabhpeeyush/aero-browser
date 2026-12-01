@@ -152,6 +152,7 @@ const DEFAULTS = {
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
   aquarisRippleHits: {},
+  aquarisPcGames: [],         // PC Games: { id, name, path, args, follow, closeWith, played, last } (this computer only, not synced)
   aquarisBrowser: "aeris",
   aquarisAerisMode: "inside",
   aquarisMeridianMode: "inside", // Meridian: "inside" Aquaris (a Meridian-style window) or the real "app"
@@ -203,13 +204,14 @@ const OWN_APPS = [
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
   { id: "assistant", name: "Aqua", about: "Your assistant: it can use your apps and the Terminal (asks first for big things)", color: "#6366f1", ui: "chat", own: true, pre: true, size: [980, 700] },
   { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
+  { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] },
   { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
-const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
+const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(onWeb && a.id === "pcgames") && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
 const browserName = () => browserApp().name;   // "Aeris" or "Meridian": what menus call the browser
 const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && settings.aquarisBrowser === "meridian" ? MERIDIAN_APP : AERIS_APP);
-const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps()];
+const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps(), ...(typeof pcGameApps === "function" ? pcGameApps() : [])];
 // Look up any app, installed or not (for AquaApps)
 const anyApp = id => [AERIS_APP, ...OWN_APPS, ...AQUARIS_APPS, ...settings.aquarisApps].find(a => a.id === id);
 const appById = id => everyApp().find(a => a.id === id);
@@ -1350,12 +1352,14 @@ function drawDock() {
   }
   const apps = settings.aquarisPinned.filter(id => id !== "aeris" && id !== "meridian").map(appById).filter(Boolean);
   for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== browserApp().id && !apps.includes(w.app)) apps.push(w.app);
+  // PC games show while they're running (pinned ones always)
+  for (const a of typeof pcRunningApps === "function" ? pcRunningApps() : []) if (!apps.some(x => x.id === a.id)) apps.push(a);
   for (const app of apps) {
     const win = wins.find(w => w.app.id === app.id && w.kind !== "native");
     const b = dockItem(app, app.name + (win?.napped ? " (napping)" : ""));
     b.dataset.app = app.id;
-    b.classList.toggle("running", !!win);
-    b.classList.toggle("front", !!win && isFront(win));
+    b.classList.toggle("running", !!win || (!!app.pcGame && pcGameRunning(app.id)));
+    b.classList.toggle("front", (!!win && isFront(win)) || (!!app.pcGame && pcGameFront(app.id)));
     b.classList.toggle("napping", !!win?.napped);
     b.addEventListener("click", () => {
       if (!win) return openApp(app);
@@ -1386,7 +1390,7 @@ function appMenu(e, app, win) {
   if (app.url && !app.music && (!onWeb || app.frame)) items.push([awake ? "Let it nap when hidden" : "Never nap this app", () => save({ aquarisAwake: awake ? settings.aquarisAwake.filter(i => i !== app.id) : [...settings.aquarisAwake, app.id] })]);
   if (win && !win.napped) items.push(["Nap now", () => { if (!win.state.startsWith("min")) minimise(win); nap(win); }]);
   if (settings.aquarisApps.some(a => a.id === app.id)) items.push(null, ["Change name or icon", () => openAddApp(settings.aquarisApps.find(a => a.id === app.id))], ["Delete app", () => removeApp(app)]);
-  else if (app.id !== "aeris" && app.id !== "aquaapps") items.push(null, ["Delete app", () => uninstall(app)]);
+  else if (app.id !== "aeris" && app.id !== "aquaapps" && !app.pcGame) items.push(null, ["Delete app", () => uninstall(app)]);
   for (const hook of appMenuHooks) hook(items, app, win);
   if (win) items.push(null, ["Close", () => closeWin(win)]);
   showMenu(e, items);
@@ -1730,6 +1734,7 @@ function switchItems() {
   }
   // The real Aeris windows on a computer
   for (const a of aerisWindows()) items.push({ app: AERIS_APP, title: aerisTitle(a), used: a.aquarisUsed || 0, go: () => showAeris(a) });
+  if (typeof pcSwitcherItems === "function") items.push(...pcSwitcherItems());
   return items.sort((x, y) => y.used - x.used);
 }
 function drawSwitcher() {
