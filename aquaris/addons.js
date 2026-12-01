@@ -353,7 +353,7 @@ const ENGINES = {
 };
 const EMOJI = { smile: "😄", laugh: "😂", cry: "😭", heart: "❤️", fire: "🔥", thumbs: "👍", clap: "👏", party: "🎉", cool: "😎", think: "🤔", eyes: "👀", wave: "👋", star: "⭐", sparkle: "✨", rocket: "🚀", skull: "💀", ok: "👌", pray: "🙏", hundred: "💯", check: "✅", cross: "❌", warning: "⚠️", sun: "☀️", moon: "🌙", rain: "🌧️", snow: "❄️", cat: "🐱", dog: "🐶", fish: "🐟", game: "🎮", music: "🎵", book: "📚", pencil: "✏️", computer: "💻", phone: "📱", robot: "🤖", alien: "👽", ghost: "👻", pizza: "🍕", cake: "🎂", coffee: "☕", trophy: "🏆", medal: "🥇", money: "💰", bulb: "💡", lock: "🔒", key: "🔑", bell: "🔔", wrench: "🔧", gear: "⚙️", globe: "🌍", water: "💧", wave2: "🌊", shrug: "🤷", facepalm: "🤦", salute: "🫡", sweat: "😅", angry: "😠", wink: "😉", hug: "🤗", sleep: "😴", nerd: "🤓", brain: "🧠", muscle: "💪", flag: "🏁", calendar: "📅", clock: "⏰", mail: "📧" };
 const RIPPLE_ICON = (ui, color) => ({ id: "rp-" + ui, ui, color });
-const rpWeb = (name, url) => q => [{ icon: RIPPLE_ICON("search", "#2a86e8"), title: q ? `${name}: ${q}` : `Search ${name}`, sub: "Opens in Aeris", key: "", run: () => q && openInAeris([url + encodeURIComponent(q)]) }];
+const rpWeb = (name, url) => q => [{ icon: RIPPLE_ICON("search", "#2a86e8"), title: q ? `${name}: ${q}` : `Search ${name}`, sub: `Opens in ${browserName()}`, key: "", run: () => q && openInAeris([url + encodeURIComponent(q)]) }];
 const RIPPLE_PLUGINS = [
   { kw: "g", name: "Web search", about: "Search the web with your search engine", find: q => rpWeb(ENGINES[addon("ripple").engine]?.[0] || "the web", ENGINES[addon("ripple").engine]?.[1] || ENGINES.duck[1])(q) },
   { kw: "yt", name: "YouTube", about: "Search YouTube", find: q => [{ icon: anyApp("youtube") || RIPPLE_ICON("video", "#e5484d"), title: q ? `YouTube: ${q}` : "Search YouTube", sub: "Opens in the YouTube app", run: () => q && continueAt({ url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(q), app: "youtube" }) }] },
@@ -435,7 +435,7 @@ function rippleAll(q) {
   const sum = quickSum(q.trim());
   if (sum !== null) out.unshift({ icon: RIPPLE_ICON("calc", "#5b6b82"), title: `= ${sum.toLocaleString()}`, sub: "Enter copies the answer", m: 9, run: () => copyText(String(sum)) });
   const R = addon("ripple");
-  out.push({ icon: RIPPLE_ICON("search", "#2a86e8"), title: `Search ${ENGINES[R.engine]?.[0] || "the web"} for “${q}”`, sub: "Opens in Aeris", m: 0.5, last: true, run: () => openInAeris([(ENGINES[R.engine]?.[1] || ENGINES.duck[1]) + encodeURIComponent(q)]) });
+  out.push({ icon: RIPPLE_ICON("search", "#2a86e8"), title: `Search ${ENGINES[R.engine]?.[0] || "the web"} for “${q}”`, sub: `Opens in ${browserName()}`, m: 0.5, last: true, run: () => openInAeris([(ENGINES[R.engine]?.[1] || ENGINES.duck[1]) + encodeURIComponent(q)]) });
   return out;
 }
 const hits = () => settings.aquarisRippleHits || {};

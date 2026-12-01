@@ -1234,7 +1234,8 @@ body.web:not(.has-mouse) .tool { width: 34px; height: 32px; }
 
 /* ===== Aeris in the iPad app: themes, tab layouts, Mods, Customize ===== */
 .aeris-win { --vl: 0px; --vr: 0px; }
-.aeris-win .view { left: var(--vl); right: var(--vr); width: calc(100% - var(--vl) - var(--vr)) !important; }
+.aeris-win .view:not(.ab-drawer) { left: var(--vl); right: var(--vr); width: calc(100% - var(--vl) - var(--vr)) !important; }
+.aeris-win.drawer-open .view:not(.ab-drawer) { width: calc(100% - var(--vl) - 360px) !important; }
 .aeris-win.ab-bars-left { --vl: 200px; }
 .aeris-win.ab-bars-right { --vr: 200px; }
 .aeris-win.ab-custom-open { --vr: 300px; }
@@ -1942,7 +1943,8 @@ body[data-skin="xp"] .ai-usage .hint, body[data-skin="xp"] .ai-meter small { col
 .win.meridian-win { --mf: #ffffff; --mh: #e3e3e3; --mfield: #f1f1f1; --mhover: #f2f2f2; --mactive: #ebebeb; --mtext: #1f1f1f; --micon: #474747; --mfocus: #0b57d0; }
 body[data-mode="dark"] .win.meridian-win { --mf: #1f1f1f; --mh: #333333; --mfield: #2a2a2a; --mhover: #2a2a2a; --mactive: #333333; --mtext: #e8e8e8; --micon: #c7c7c7; --mfocus: #a8c7fa; }
 .win.meridian-win { background: var(--mf); color: var(--mtext); font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-.win.meridian-win .titlebar { background: var(--mf); color: var(--mtext); box-shadow: none; }
+.win.meridian-win .titlebar { background: var(--mf) !important; color: var(--mtext) !important; box-shadow: none !important; }
+.win.meridian-win .titlebar :is(.title, .tool, .caption button) { color: var(--mtext) !important; }
 .win.meridian-win .ab-tabs { background: var(--mf); padding: 4px 8px 0; height: 40px; }
 .win.meridian-win .ab-tab { border-radius: 8px 8px 0 0; color: var(--mtext); opacity: 0.75; }
 .win.meridian-win .ab-tab:hover { background: var(--mhover); opacity: 1; }
@@ -1955,4 +1957,29 @@ body[data-mode="dark"] .win.meridian-win { --mf: #1f1f1f; --mh: #333333; --mfiel
 .win.meridian-win .ab-url { background: var(--mfield); box-shadow: none; border-radius: 999px; height: 32px; }
 .win.meridian-win .ab-url:focus-within { background: var(--mf); box-shadow: inset 0 0 0 2px var(--mfocus); }
 .win.meridian-win .ab-url input { color: var(--mtext); }
-.win.meridian-win [data-a="customize"] { display: none; }
+
+
+/* Aeris inside Aquaris on a computer: the colours of the Aeris theme you picked */
+.aeris-win.lwt .ab-tab.on { background: var(--ab-tab-on, #fff); color: var(--ab-tab-on-text, #04345c); text-shadow: none; border-color: color-mix(in srgb, var(--ab-tab-on-text, #000) 18%, transparent); }
+.aeris-win.lwt .ab-bar { background: var(--ab-bar, var(--ab-tab-on)); color: var(--ab-tab-on-text); }
+.aeris-win.lwt .ab-bar .ab-btn { color: var(--ab-tab-on-text); }
+.aeris-win.lwt .ab-url { background: var(--ab-field, rgba(255,255,255,0.9)); }
+.aeris-win.lwt .ab-url input { color: var(--ab-field-text, inherit); }
+.aeris-win.lwt .ab-tab-new { color: var(--ab-text); }
+
+/* Meridian settings: a sidebar in its window */
+.mer-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 300px; display: none; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; background: var(--mf); color: var(--mtext); border-left: 1px solid var(--mh); font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; z-index: 3; }
+.meridian-win.mer-open .mer-drawer { display: flex; }
+.meridian-win.mer-open .view { width: calc(100% - 300px) !important; }
+.mer-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.mer-x { width: 28px; height: 28px; border-radius: 50%; font-size: 18px; color: var(--micon); }
+.mer-x:hover, .mer-look:hover, .mer-bd:hover { background: var(--mhover); }
+.mer-drawer h4 { margin: 10px 0 2px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--mtext) 65%, var(--mf)); }
+.mer-looks, .mer-bds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mer-look, .mer-bd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 10px; color: var(--mtext); font-size: 11.5px; }
+.mer-look i, .mer-bd i { width: 100%; height: 34px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--mh); }
+.mer-look.on, .mer-bd.on { box-shadow: inset 0 0 0 2px var(--mfocus); }
+.mer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.mer-hint { margin: 0; color: color-mix(in srgb, var(--mtext) 65%, var(--mf)); font-size: 12px; }
+.mer-drawer .btn { align-self: flex-start; }
+.meridian-win [data-a="customize"].on { background: color-mix(in srgb, var(--mtext) 12%, transparent); }

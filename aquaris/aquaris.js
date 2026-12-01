@@ -207,6 +207,7 @@ const OWN_APPS = [
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
 const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
+const browserName = () => browserApp().name;   // "Aeris" or "Meridian": what menus call the browser
 const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && settings.aquarisBrowser === "meridian" ? MERIDIAN_APP : AERIS_APP);
 const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps()];
 // Look up any app, installed or not (for AquaApps)
@@ -350,7 +351,7 @@ function makeWindow({ app, title, kind, rect, state = "normal" }) {
   bar.append(name);
   const tools = html("span", "tools");
   setHTML(tools, `<button class="tool t-split" title="Split screen: this on the left, pick what goes on the right">${icon("split")}</button>` +
-    (kind === "app" ? `<button class="tool t-reload" title="Reload">${icon("reload")}</button><button class="tool t-out" title="Open in Aeris">${icon("out")}</button>` : ""));
+    (kind === "app" ? `<button class="tool t-reload" title="Reload">${icon("reload")}</button><button class="tool t-out" title="Open in the browser">${icon("out")}</button>` : ""));
   bar.append(tools);
   const caption = html("span", "caption");
   setHTML(caption, `<button class="c-min" title="Minimise">${icon("min")}</button><button class="c-max" title="Maximise">${icon("max")}</button><button class="c-close" title="Close">${icon("close")}</button>`);
@@ -729,6 +730,7 @@ function addBrowserBar(win) {
     if (win.napped) wake(win);
     if (!v) return;
     if (a === "full") return void (win.app.id === "meridian" ? launchMeridian(isNewTab(viewUrl(v)) ? [] : [viewUrl(v)]).catch(e => toast({ title: "Meridian", body: e.message })) : openAerisWindow(isNewTab(viewUrl(v)) ? [] : [viewUrl(v)]));
+    if (a === "customize" && win.app.id === "meridian") return toggleMeridianSettings(win);
     if (inShell && a === "customize") return toggleAerisCustomize(win);
     if (inShell) {
       const id = v.dataset.shell;
@@ -797,7 +799,7 @@ function addTabs(win) {
   win.toolbar.before(strip);
   win.tabStrip = strip;
   win.tabs = [];
-  if (win.app.id === "meridian") { win.el.classList.add("meridian-win"); win.url.placeholder = "Search or type a URL"; return; }
+  if (win.app.id === "meridian") { win.el.classList.add("meridian-win"); win.url.placeholder = "Search or type a URL"; meridianWindowExtras(win); return; }
   win.el.classList.add("aeris-win");
   applyAerisLook(win);
 }
@@ -1183,21 +1185,21 @@ function webMenu() {
   const short = s => (s.length > 24 ? s.slice(0, 24) + "…" : s);
   if (c.onLink && c.linkURL) {
     items.push(["Open link here", () => loadView(view, c.linkURL)]);
-    if (!win?.app.browser) items.push(["Open link in Aeris", () => openInAeris([c.linkURL])]);
+    if (!win?.app.browser) items.push([`Open link in ${browserName()}`, () => openInAeris([c.linkURL])]);
     items.push(["Copy link", () => clipboard(c.linkURL)], null);
   }
   if (c.onImage && c.mediaURL) {
-    items.push(["Open picture in Aeris", () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
+    items.push([`Open picture in ${browserName()}`, () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
   }
   if (c.onEditable) {
     items.push(["Cut", () => windowUtils.sendContentCommandEvent("cut")], ["Copy", () => windowUtils.sendContentCommandEvent("copy")],
       ["Paste", () => windowUtils.sendContentCommandEvent("paste")], null);
   } else if (sel) {
-    items.push(["Copy", () => clipboard(sel)], [`Search Aeris for “${short(sel)}”`, () => openInAeris([webSearchUrl(sel)])], null);
+    items.push(["Copy", () => clipboard(sel)], [`Search ${browserName()} for “${short(sel)}”`, () => openInAeris([webSearchUrl(sel)])], null);
   }
   if (!c.onLink && !c.onImage && !c.onEditable && !sel) {
     items.push(["Back", () => view.canGoBack && view.goBack()], ["Forward", () => view.canGoForward && view.goForward()], ["Reload", () => view.reload()], null);
-    if (win && !win.app.browser && view === win.view) items.push(["Open this page in Aeris", () => openInAeris([viewUrl(view)])]);
+    if (win && !win.app.browser && view === win.view) items.push([`Open this page in ${browserName()}`, () => openInAeris([viewUrl(view)])]);
     items.push(["Copy page address", () => clipboard(viewUrl(view))]);
     if (win?.app.browser && AERIS_PANEL) items.push(null, ["Customize Aeris…", () => toggleCustomize(win)]);
   }
@@ -1378,7 +1380,7 @@ function appMenu(e, app, win) {
   const awake = settings.aquarisAwake.includes(app.id);
   const onDesktop = !settings.aquarisHidden.includes(app.id);
   const items = [[win ? "Show" : "Open", () => openApp(app)]];
-  if (app.url && app.id !== "aeris" && !onWeb) items.push(["Open in Aeris", () => openInAeris([app.url])]);
+  if (app.url && app.id !== "aeris" && !onWeb) items.push([`Open in ${browserName()}`, () => openInAeris([app.url])]);
   items.push(null, [onDesktop ? "Remove app" : "Show on desktop", () => save({ aquarisHidden: onDesktop ? [...settings.aquarisHidden, app.id] : settings.aquarisHidden.filter(i => i !== app.id) })]);
   if (app.id !== "aeris") items.push([pinned ? "Remove from the dock" : "Keep in the dock", () => save({ aquarisPinned: pinned ? settings.aquarisPinned.filter(i => i !== app.id) : [...settings.aquarisPinned, app.id] })]);
   if (app.url && !app.music && (!onWeb || app.frame)) items.push([awake ? "Let it nap when hidden" : "Never nap this app", () => save({ aquarisAwake: awake ? settings.aquarisAwake.filter(i => i !== app.id) : [...settings.aquarisAwake, app.id] })]);
@@ -1507,7 +1509,7 @@ function menuItems(name) {
       ["All Apps", () => toggleOverlay("#launcher", true)],
       ["Add an App…", () => openSystem("add")],
       null,
-      ...(w?.view ? [["Reload Page", () => w.view.reload(), ctrl("R")], ["Open in Aeris", () => openInAeris([viewUrl(w.view)])], null] : []),
+      ...(w?.view ? [["Reload Page", () => w.view.reload(), ctrl("R")], [`Open in ${browserName()}`, () => openInAeris([viewUrl(w.view)])], null] : []),
       ...(f.kind === "aeris" ? [["New Aeris Window", () => openAerisWindow(), ctrl("N")], null] : []),
       ["Open Files", () => openApp(appById("files"))],
       null,

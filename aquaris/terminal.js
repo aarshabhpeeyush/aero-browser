@@ -30,11 +30,11 @@ const AQ_COMMANDS = {
   help: ["help", "What you can type", () => Object.entries(AQ_COMMANDS).map(([, [use, what]]) => `  ${use.padEnd(22)} ${what}`).join("\n") + (inChrome ? `\n\n  Type "pc" to use ${PC_SHELL}, and "aq" to come back.` : "")],
   clear: ["clear", "Empty the screen", () => { term.lines = []; return ""; }],
   apps: ["apps", "Your apps", () => everyApp().map(a => `  ${a.name}`).join("\n")],
-  open: ["open <app or website>", "Open an app (or a website in Aeris)", (arg) => {
+  open: ["open <app or website>", "Open an app (or a website in the browser)", (arg) => {
     if (!arg) throw new Error("Open what? Like: open youtube");
     const app = everyApp().find(a => a.name.toLowerCase() === arg.toLowerCase()) || everyApp().find(a => a.name.toLowerCase().includes(arg.toLowerCase()));
     if (app) { openApp(app); return `Opened ${app.name}`; }
-    if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(arg) || /^https?:\/\//.test(arg)) { openInAeris([/^https?:/.test(arg) ? arg : "https://" + arg]); return `Opened ${arg} in Aeris`; }
+    if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(arg) || /^https?:\/\//.test(arg)) { openInAeris([/^https?:/.test(arg) ? arg : "https://" + arg]); return `Opened ${arg} in ${browserName()}`; }
     throw new Error(`No app called "${arg}". Type "apps" to see them.`);
   }],
   windows: ["windows", "The windows that are open", () => wins.map((w, i) => `  ${String(i + 1).padStart(2)}  ${w.app.name}${w.view ? "  ·  " + (viewTitle(w.view) || "") : ""}`).join("\n") || "  No windows are open."],
