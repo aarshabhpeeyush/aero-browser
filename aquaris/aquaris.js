@@ -151,7 +151,9 @@ const DEFAULTS = {
   aquarisDrops: [],           // AquaDrop: what was sent and received (no file contents)
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
-  aquarisRippleHits: {},      // Ripple: how often you picked each result (they come first)
+  aquarisRippleHits: {},
+  aquarisAi: {},              // Aqua: { provider, model, pcShell } (the key itself is NOT here: it's in the password store)
+  aquarisAiUsage: null,       // Aqua: what's left for your key, and today's use      // Ripple: how often you picked each result (they come first)
   aquarisSync: {},            // computer: { server, code }; iPad: { address, code }
   aquarisSyncStamps: {},      // when each synced setting last changed
   // Aeris in the iPad app: its Customize options (the same ones as Aeris on a computer)
@@ -191,6 +193,8 @@ const OWN_APPS = [
   { id: "capture", name: "Capture", about: "Screenshots and screen recordings", color: "#e8487b", ui: "camera", own: true, pre: true, size: [620, 560] },
   { id: "aquadrop", name: "AquaDrop", about: "Send links, text and files to your iPad or computer", color: "#14b8a6", ui: "up", own: true, pre: true, size: [560, 600] },
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
+  { id: "assistant", name: "Aqua", about: "Your assistant: it can use your apps and the Terminal (asks first for big things)", color: "#6366f1", ui: "chat", own: true, pre: true, size: [980, 700] },
+  { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
   { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
