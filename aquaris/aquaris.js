@@ -152,6 +152,8 @@ const DEFAULTS = {
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
   aquarisRippleHits: {},
+  aquarisBrowser: "aeris",    // where web pages open: "aeris" or "meridian"
+  aquarisMeridianPath: "",    // meridian.exe, if you picked it yourself
   aquarisAi: {},              // Aqua: { provider, model, pcShell } (the key itself is NOT here: it's in the password store)
   aquarisAiUsage: null,       // Aqua: what's left for your key, and today's use      // Ripple: how often you picked each result (they come first)
   aquarisSync: {},            // computer: { server, code }; iPad: { address, code }
@@ -198,7 +200,7 @@ const OWN_APPS = [
   { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
-const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop"))).filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
+const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(a.id === "meridian" && (!inChrome || settings.aquarisBrowser !== "meridian"))).filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
 const everyApp = () => [AERIS_APP, ...ownInstalled(), ...allApps()];
 // Look up any app, installed or not (for AquaApps)
 const anyApp = id => [AERIS_APP, ...OWN_APPS, ...AQUARIS_APPS, ...settings.aquarisApps].find(a => a.id === id);
@@ -3533,6 +3535,7 @@ function openSettings() {
       <p class="hint">A napping app is unloaded, so it uses no memory. It wakes up when you open it. Music apps keep playing.</p>
     </section>
     ${accountsSettingsSection()}
+    ${browserSettingsSection()}
     ${syncSettingsSection()}
     <section class="computer-only">
       <h3>Aquaris on your computer</h3>
@@ -3629,6 +3632,7 @@ function openSettings() {
     }
   });
   wireSyncSettings(page);
+  wireBrowserSettings(page);
   wireWallpaperExtras(page, sync);
   wireAccountsSettings(page);
   sync();

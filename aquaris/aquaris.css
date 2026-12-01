@@ -1933,3 +1933,5 @@ body[data-theme="aqua"] .ai-compose { border-radius: 999px; }
 @media (max-width: 640px) { .ai { grid-template-columns: 1fr; } .ai-side { display: none; } }
 body[data-skin="xp"] .ai-usage { color: #0b2e6b; }
 body[data-skin="xp"] .ai-usage .hint, body[data-skin="xp"] .ai-meter small { color: #3a5a8c; }
+
+.ai-wait { margin-left: 34px; padding: 8px 12px; border-radius: 10px; background: var(--hover); color: var(--muted); font-size: 12.5px; }
