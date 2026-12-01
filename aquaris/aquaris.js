@@ -206,8 +206,9 @@ const OWN_APPS = [
   { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
-const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(a.id === "meridian" && (!inChrome || settings.aquarisBrowser !== "meridian"))).filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
-const everyApp = () => [AERIS_APP, ...ownInstalled(), ...allApps()];
+const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
+const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && settings.aquarisBrowser === "meridian" ? MERIDIAN_APP : AERIS_APP);
+const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps()];
 // Look up any app, installed or not (for AquaApps)
 const anyApp = id => [AERIS_APP, ...OWN_APPS, ...AQUARIS_APPS, ...settings.aquarisApps].find(a => a.id === id);
 const appById = id => everyApp().find(a => a.id === id);
@@ -1317,7 +1318,9 @@ function drawDock() {
   if (!bar) return;
   setTimeout(() => typeof paintBadges === "function" && paintBadges(), 0);
   bar.textContent = "";
-  // Aeris first
+  // The browser first: Meridian in Aeris's spot when it's your browser
+  if (browserApp().id === "meridian") bar.append(meridianDockItem());
+  else {
   const aw = aerisWindows();
   const ab = dockItem(AERIS_APP, aw.length ? aerisTitle(aw[aw.length - 1]) : "Aeris");
   ab.dataset.app = "aeris";
@@ -1342,8 +1345,9 @@ function drawDock() {
     });
     bar.append(fresh);
   } else bar.append(ab);
-  const apps = settings.aquarisPinned.filter(id => id !== "aeris").map(appById).filter(Boolean);
-  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== "aeris" && !apps.includes(w.app)) apps.push(w.app);
+  }
+  const apps = settings.aquarisPinned.filter(id => id !== "aeris" && id !== "meridian").map(appById).filter(Boolean);
+  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== browserApp().id && !apps.includes(w.app)) apps.push(w.app);
   for (const app of apps) {
     const win = wins.find(w => w.app.id === app.id && w.kind !== "native");
     const b = dockItem(app, app.name + (win?.napped ? " (napping)" : ""));

@@ -171,3 +171,19 @@ function openInMeridianTab(url) {
   restore(win);
   newTab(win, url);
 }
+
+// Meridian in the dock, in Aeris's spot: shows and switches its window
+function meridianDockItem() {
+  const win = wins.find(w => w.app.id === "meridian" && w.kind === "app");
+  const b = dockItem(MERIDIAN_APP, (win?.view && viewTitle(win.view)) || "Meridian");
+  b.dataset.app = "meridian";
+  b.classList.toggle("running", !!win);
+  b.classList.toggle("front", !!win && isFront(win));
+  b.addEventListener("click", () => (!win ? openApp(MERIDIAN_APP) : isFront(win) ? minimise(win) : restore(win)));
+  b.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    const real = inChrome ? [null, ["Open the real Meridian app", () => launchMeridian().catch(err => toast({ title: "Meridian", body: err.message }))]] : [];
+    showMenu(e, win ? [["New tab", () => { restore(win); newTab(win); }], ...real, null, ["Close Meridian", () => closeWin(win)]] : [["Open Meridian", () => openApp(MERIDIAN_APP)], ...real]);
+  });
+  return b;
+}

@@ -1234,13 +1234,13 @@ body.web:not(.has-mouse) .tool { width: 34px; height: 32px; }
 
 /* ===== Aeris in the iPad app: themes, tab layouts, Mods, Customize ===== */
 .aeris-win { --vl: 0px; --vr: 0px; }
-.aeris-win .view { width: auto !important; left: var(--vl); right: var(--vr); }
+.aeris-win .view { left: var(--vl); right: var(--vr); width: calc(100% - var(--vl) - var(--vr)) !important; }
 .aeris-win.ab-bars-left { --vl: 200px; }
 .aeris-win.ab-bars-right { --vr: 200px; }
 .aeris-win.ab-custom-open { --vr: 300px; }
 .aeris-win.ab-custom-open.ab-bars-right { --vr: 500px; }
 .aeris-win.ab-mod-floating .body { background: var(--ab-frame-b, var(--surface-2)); }
-.aeris-win.ab-mod-floating .view { top: 8px; bottom: 8px; left: calc(var(--vl) + 8px); right: calc(var(--vr) + 8px); height: auto !important; border-radius: 12px; }
+.aeris-win.ab-mod-floating .view { top: 8px; bottom: 8px; left: calc(var(--vl) + 8px); right: calc(var(--vr) + 8px); width: calc(100% - var(--vl) - var(--vr) - 16px) !important; height: calc(100% - 16px) !important; border-radius: 12px; }
 
 /* Aeris's frame, like Aero's (ui/browser.css): everything comes from these variables, which the
    colour themes set, and custom themes add their own styles on top (themes/<id>/ipad-frame.css) */
