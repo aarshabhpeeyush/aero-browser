@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb2ff"/><stop offset="1" stop-color="#1f6fe0"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".28"/></filter>
+<clipPath id="clip"><path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z"/></clipPath>
+<radialGradient id="sun" cx=".4" cy=".35"><stop offset="0" stop-color="#fff59a"/><stop offset="1" stop-color="#ffc21a"/></radialGradient><linearGradient id="cl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dce8f7"/></linearGradient>
+</defs>
+<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="url(#bg)"/>
+<g clip-path="url(#clip)"><circle cx="62" cy="38" r="16" fill="url(#sun)"/><circle cx="62" cy="38" r="22" fill="#ffd54a" opacity=".25"/>
+ <g filter="url(#sh)"><path d="M28 74a12 12 0 0 1 1-24 16 16 0 0 1 30-5 12 12 0 0 1 13 12 10 10 0 0 1-1 17Z" fill="url(#cl)"/></g></g>
+<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="url(#sheen)"/>
+<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".8"/>
+</svg>

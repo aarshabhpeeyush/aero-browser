@@ -124,58 +124,80 @@ async function addPcGame() {
   return g;
 }
 function buildPcGames(page, win) {
-  setHTML(page, `<div class="pcg">
-    <div class="pcg-head"><div><b>PC Games</b><p class="hint">Games on this computer, linked to Aquaris: they start from here, minimise and come back with Aquaris, and close with it. The dock icon brings a game up or puts it away.</p></div>
-      <button class="btn primary pcg-add">${icon("plus")} Add a game…</button></div>
-    <div class="pcg-list"></div></div>`);
-  const list = page.querySelector(".pcg-list");
-  let open = null;   // the game whose settings are showing
+  setHTML(page, `<div class="mx-app"><header class="mx-toolbar"><b>Library</b><span class="mx-flex"></span><button class="mx-btn pcg-add" title="Add a game">${icon("plus")} Add Game</button></header>
+    <main class="mx-pane pcg-pane"></main></div>`);
+  const pane = page.querySelector(".pcg-pane");
   win.drawGames = () => {
-    list.textContent = "";
-    if (!pcGames().length) list.append(html("p", "hint pcg-empty", "No games yet. Press “Add a game…” and pick the game's .exe file (for a mod, the one in the mod's folder)."));
+    pane.textContent = "";
+    if (!pcGames().length) {
+      const e = html("div", "mx-empty");
+      e.append(html("b", "", "No Games"), html("small", "", "Add a game's .exe to start it from here."));
+      const add = html("button", "mx-btn", "Add Game…");
+      add.addEventListener("click", addAndOpen);
+      e.append(add);
+      return pane.append(e);
+    }
+    const group = html("div", "mx-group");
     for (const g of pcGames()) {
-      const card = html("div", "pcg-card" + (pcRunning.has(g.id) ? " running" : ""));
+      const running = pcRunning.has(g.id);
+      const row = html("div", "mx-row pcg-row" + (running ? " running" : ""));
       const pic = html("img", "pcg-icon");
       pic.src = pcIcon(g.path);
       pic.alt = "";
-      const text = html("div", "pcg-text");
-      text.append(html("b", "", g.name), html("small", "", pcRunning.has(g.id) ? "Playing now" : g.played ? `Played ${playedText(g.played)}${g.last ? " · last " + ago(g.last) : ""}` : "Not played yet"));
-      const play = html("button", "btn primary", pcRunning.has(g.id) ? "Show" : "Play");
-      if (pcRunning.has(g.id)) play.addEventListener("click", e => { e.stopImmediatePropagation(); const run = pcRunning.get(g.id); if (run.state === "front") return; focusPcGame(g); }, true);
+      const t = html("div", "mx-row-text");
+      t.append(html("b", "", g.name), html("small", "", running ? "Playing" : g.played ? `${playedText(g.played)} played${g.last ? " · " + ago(g.last) : ""}` : "Not played"));
+      const play = html("button", "mx-btn" + (running ? "" : " primary"), running ? "Show" : "Play");
       play.addEventListener("click", () => launchPcGame(g));
-      const more = html("button", "btn", open === g.id ? "Done" : "Settings");
-      more.addEventListener("click", () => { open = open === g.id ? null : g.id; win.drawGames(); });
-      card.append(pic, text, play, more);
-      if (pcRunning.has(g.id)) { const stop = html("button", "btn", "Close it"); stop.addEventListener("click", () => closePcGame(g)); card.append(stop); }
-      list.append(card);
-      if (open === g.id) list.append(gameSettings(g));
+      const more = html("button", "mx-btn mx-icon-btn", "⋯");
+      more.title = "Options";
+      more.addEventListener("click", e => {
+        const items = [["Game Settings…", () => gameSheet(g)], ["Show in Folder", () => { try { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(g.path); f.reveal(); } catch {} }]];
+        if (running) items.push(null, ["Quit Game", () => closePcGame(g)]);
+        items.push(null, ["Remove from Library", () => savePcGames(pcGames().filter(x => x.id !== g.id))]);
+        const r = more.getBoundingClientRect();
+        showMenu({ clientX: r.left, clientY: r.bottom + 4 }, items);
+      });
+      row.append(pic, t, play, more);
+      group.append(row);
     }
+    pane.append(group);
   };
-  const gameSettings = g => {
-    const box = html("div", "pcg-set");
+  // A game's settings, as a sheet over the window
+  const gameSheet = g => {
+    page.querySelector(".mx-sheet-bg")?.remove();
+    const bg = html("div", "mx-sheet-bg"), sheet = html("div", "mx-sheet");
     const upd = changes => savePcGames(pcGames().map(x => (x.id === g.id ? { ...x, ...changes } : x)));
-    const row = (label, el) => { const r = html("label", "pcg-row"); r.append(html("span", "", label), el); return r; };
-    const name = Object.assign(html("input", "ao-input"), { value: g.name, maxLength: 40 });
+    const row = (label, el) => { const r = html("label", "mx-row"); r.append(html("span", "mx-label", label), el); return r; };
+    const name = Object.assign(html("input", "mx-field"), { value: g.name, maxLength: 40 });
     name.addEventListener("change", () => name.value.trim() && upd({ name: name.value.trim() }));
-    const args = Object.assign(html("input", "ao-input"), { value: g.args || "", placeholder: "(none)" });
+    const args = Object.assign(html("input", "mx-field"), { value: g.args || "", placeholder: "None" });
     args.addEventListener("change", () => upd({ args: args.value }));
-    const check = (key, def) => { const c = Object.assign(html("input"), { type: "checkbox", checked: g[key] ?? def }); c.addEventListener("change", () => upd({ [key]: c.checked })); return c; };
-    const where = html("div", "pcg-path");
-    where.append(html("small", "", g.path));
-    const change = html("button", "btn", "Change…");
+    const check = (key) => { const c = Object.assign(html("input", "mx-switch"), { type: "checkbox", checked: g[key] ?? true }); c.addEventListener("change", () => upd({ [key]: c.checked })); return c; };
+    const where = html("div", "mx-path");
+    where.append(html("span", "", g.path));
+    const change = html("button", "mx-btn", "Change…");
     change.addEventListener("click", async () => {
-      const p = (await aquarisPick({ title: "Choose the game's .exe", start: PathUtils.parent(g.path), filters: OS === "WINNT" ? [{ title: "Programs", exts: ["exe", "bat", "lnk"] }] : [] }))?.[0];
-      if (p) upd({ path: p });
+      const p = (await aquarisPick({ title: "Choose the game", start: PathUtils.parent(g.path), filters: OS === "WINNT" ? [{ title: "Programs", exts: ["exe", "bat", "lnk"] }] : [] }))?.[0];
+      if (p) { await upd({ path: p }); where.firstChild.textContent = p; }
     });
     where.append(change);
-    const del = html("button", "btn", "Take it out of Aquaris");
-    del.addEventListener("click", () => savePcGames(pcGames().filter(x => x.id !== g.id)));
-    box.append(row("Name", name), row("Extra options for the game", args),
-      row("Minimises and comes back with Aquaris", check("follow", true)), row("Closing Aquaris closes the game too", check("closeWith", true)),
-      where, html("small", "hint", "Aquaris only starts the game; it doesn't change it. The file stays where it is."), del);
-    return box;
+    const g1 = html("div", "mx-group");
+    g1.append(row("Name", name), row("Launch options", args));
+    const g2 = html("div", "mx-group");
+    g2.append(row("Follow Aquaris (minimise and restore with it)", check("follow")), row("Quit when Aquaris closes", check("closeWith")));
+    const g3 = html("div", "mx-group");
+    g3.append(where);
+    const done = html("button", "mx-btn primary", "Done");
+    done.addEventListener("click", () => bg.remove());
+    const foot = html("div", "mx-sheet-foot");
+    foot.append(done);
+    sheet.append(html("b", "mx-sheet-title", g.name), g1, g2, g3, foot);
+    bg.append(sheet);
+    bg.addEventListener("pointerdown", e => { if (e.target === bg) bg.remove(); });
+    page.append(bg);
   };
-  page.querySelector(".pcg-add").addEventListener("click", async () => { const g = await addPcGame(); if (g) { open = g.id; win.drawGames(); } });
+  const addAndOpen = async () => { const g = await addPcGame(); if (g) { win.drawGames(); gameSheet(g); } };
+  page.querySelector(".pcg-add").addEventListener("click", addAndOpen);
   win.drawGames();
 }
 ownBuilders.pcgames = buildPcGames;

@@ -547,30 +547,38 @@ toggleOverlay = function (sel, open) {
 // ======================================================================================
 
 const ADDON_INFO = [
-  ["bar", "Aqua Bar", "A status bar made of modules. Put desktops, the window title, weather, processor, memory and more on the left, middle or right, as one bar, a floating bar or separate islands.", "sliders", "#0ea5e9"],
-  ["tiler", "Tide Tiler", "Windows tile themselves side by side, with no overlapping, and you drive them with the keyboard. Float any window to move it freely.", "grid", "#22c55e"],
-  ["ripple", "Ripple", "A launcher for the keyboard: Alt+Space, then type. Keywords do one thing fast (g search, yt YouTube, = sums, em emoji, t timer, > run a command), and what you pick often comes first.", "search", "#a35cff"]
+  ["bar", "Aqua Bar", "A status bar for the top of the screen, made of modules.", "sliders", "#0ea5e9"],
+  ["tiler", "Tide Tiler", "Windows tile side by side, driven by the keyboard.", "grid", "#22c55e"],
+  ["ripple", "Ripple", "A keyboard launcher with keywords (Alt+Space).", "search", "#a35cff"]
 ];
 function buildAddons(page, win) {
-  setHTML(page, `<div class="addons"><div class="ao-head"><b>Add-ons</b><p class="hint">Change how Aquaris itself works. Turn one on and it starts straight away.</p></div><div class="ao-list"></div></div>`);
-  const list = page.querySelector(".ao-list");
+  setHTML(page, `<div class="mx-split"><aside class="mx-side ao-side"></aside><main class="mx-pane ao-pane"></main></div>`);
+  const side = page.querySelector(".ao-side"), pane = page.querySelector(".ao-pane");
+  let pick = ADDON_INFO[0][0];
   const draw = () => {
-    list.textContent = "";
-    for (const [id, name, about, ui, color] of ADDON_INFO) {
-      const A = addon(id);
-      const card = html("section", "ao-card" + (A.on ? " on" : ""));
-      const top = html("div", "ao-top");
-      const text = html("div", "ao-text");
-      text.append(html("b", "", name), html("p", "hint", about));
-      const sw = html("label", "switch ao-switch");
-      const box = Object.assign(html("input"), { type: "checkbox", checked: A.on });
-      box.addEventListener("change", async () => { await setAddon(id, { on: box.checked }); draw(); });
-      sw.append(box);
-      top.append(tile({ id: "ao-" + id, ui, color }), text, sw);
-      card.append(top);
-      if (A.on) card.append(ADDON_SETTINGS[id](draw));
-      list.append(card);
+    side.textContent = "";
+    side.append(html("small", "mx-side-h", "Add-ons"));
+    for (const [id, name, , ui] of ADDON_INFO) {
+      const b = html("button", "mx-item" + (id === pick ? " on" : ""));
+      setHTML(b, icon(ui));
+      b.append(html("span", "", name));
+      if (addon(id).on) b.append(html("i", "mx-dot"));
+      b.addEventListener("click", () => { pick = id; draw(); });
+      side.append(b);
     }
+    const [id, name, about] = ADDON_INFO.find(x => x[0] === pick);
+    const A = addon(id);
+    pane.textContent = "";
+    const head = html("div", "mx-group");
+    const r = html("label", "mx-row");
+    const t = html("div", "mx-row-text");
+    t.append(html("b", "", name), html("small", "", about));
+    const box = Object.assign(html("input", "mx-switch"), { type: "checkbox", checked: A.on });
+    box.addEventListener("change", async () => { await setAddon(id, { on: box.checked }); draw(); });
+    r.append(t, box);
+    head.append(r);
+    pane.append(head);
+    if (A.on) { const s = ADDON_SETTINGS[id](draw); s.classList.add("mx-group", "mx-form"); pane.append(s); }
   };
   draw();
   win.drawAddons = draw;

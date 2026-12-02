@@ -192,7 +192,7 @@ setTimeout(() => { if (addon("bar").on) applyBar(); paintWallButton(); if ((sett
 // Blurs everything except the window you're using. Turn it on in Add-ons; then shake the pointer
 // on the desktop, or press Ctrl+Alt+F, to switch it on and off. How much blur is up to you.
 ADDON_DEFAULTS.focus = { on: false, blur: 10, dim: 15, shake: true, active: false };
-ADDON_INFO.push(["focus", "Focus", "Blurs everything except the window you're using. Shake the pointer or press Ctrl+Alt+F to switch it on and off.", "view", "#0f766e"]);
+ADDON_INFO.push(["focus", "Focus", "Blur everything except the window you're using (Ctrl+Alt+F).", "view", "#0f766e"]);
 function applyFocus() {
   const F = addon("focus"), w = activeWin();
   const on = F.on && F.active && !!w;
@@ -247,7 +247,7 @@ ADDON_SETTINGS.focus = redraw => {
 // (the click or scrape of the switch, the keycap hitting the plate, the case's low "thock"), with a
 // little variation every time so it never sounds like one recording on repeat.
 ADDON_DEFAULTS.keys = { on: false, switch: "linear", volume: 60, up: true };
-ADDON_INFO.push(["keys", "Keyboard sounds", "The sound of a real mechanical keyboard as you type: creamy linear, tactile, clicky or a typewriter.", "speaker", "#475569"]);
+ADDON_INFO.push(["keys", "Keyboard sounds", "Mechanical keyboard sounds as you type.", "speaker", "#475569"]);
 const KEY_SWITCHES = {
   // body: the case's resonance (Hz, how long), tick: the plate/keycap transient (Hz band, how long),
   // click: a clicky switch's sharp click, up: the softer sound of the key coming back up
@@ -361,12 +361,11 @@ ADDON_SETTINGS.keys = redraw => {
 OWN_APPS.push({ id: "prompter", name: "Prompter", about: "A teleprompter for videos and talks", color: "#0f172a", ui: "film", own: true, pre: true, size: [900, 620] });
 const prompts = () => settings.aquarisPrompts || [];
 function buildPrompter(page, win) {
-  setHTML(page, `<div class="pr">
-    <aside class="pr-side"><button class="btn primary pr-new">${icon("plus")} New script</button><div class="pr-list"></div></aside>
+  setHTML(page, `<div class="pr mx-split">
+    <aside class="mx-side pr-side"><div class="mx-side-row"><small class="mx-side-h">Scripts</small><button class="mx-icon-btn pr-new" title="New script">${icon("plus")}</button></div><div class="pr-list"></div></aside>
     <main class="pr-main">
-      <input class="pr-title" maxlength="60" placeholder="Script name">
-      <textarea class="pr-text" placeholder="Write or paste what you want to say…"></textarea>
-      <div class="pr-bar"><button class="btn primary pr-go">${icon("play")} Start</button><span class="hint pr-count"></span></div>
+      <header class="mx-toolbar"><input class="pr-title" maxlength="60" placeholder="Untitled"><span class="mx-flex"></span><span class="pr-count"></span><button class="mx-btn primary pr-go">${icon("play")} Start</button></header>
+      <textarea class="pr-text" placeholder="Start writing…"></textarea>
     </main>
     <div class="pr-stage" hidden><div class="pr-roll"><div class="pr-words"></div></div><div class="pr-line"></div>
       <div class="pr-ctrl"><button class="pr-b" data-a="play" title="Play / pause (Space)"></button>
@@ -383,7 +382,7 @@ function buildPrompter(page, win) {
     const list = $p(".pr-list");
     list.textContent = "";
     for (const s of prompts()) {
-      const b = html("button", "pr-item" + (s.id === current ? " on" : ""), s.title || "Untitled");
+      const b = html("button", "mx-item" + (s.id === current ? " on" : ""), s.title || "Untitled");
       b.addEventListener("click", () => { current = s.id; show(); });
       b.addEventListener("contextmenu", e => { e.preventDefault(); showMenu(e, [["Delete script", async () => { await save({ aquarisPrompts: prompts().filter(x => x.id !== s.id) }); if (current === s.id) current = prompts()[0]?.id || null; show(); }]]); });
       list.append(b);
@@ -396,7 +395,7 @@ function buildPrompter(page, win) {
     count();
     drawList();
   };
-  const count = () => { const n = ($p(".pr-text").value.match(/\S+/g) || []).length; $p(".pr-count").textContent = n ? `${n} words · about ${Math.max(1, Math.round(n / 140))} min to read aloud` : ""; };
+  const count = () => { const n = ($p(".pr-text").value.match(/\S+/g) || []).length; $p(".pr-count").textContent = n ? `${n} words · about ${Math.max(1, Math.round(n / 140))} min` : ""; };
   let saveT;
   const keep = () => {
     clearTimeout(saveT);

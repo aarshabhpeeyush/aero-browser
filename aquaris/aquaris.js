@@ -280,8 +280,18 @@ const webIcons = url => {
       `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=128`];
   } catch { return []; }
 };
+// Aquaris's own apps have designed icons (icons/apps/<id>.svg), each its own object, not a template
+const APP_ART = new Set(["files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "addons", "terminal", "pcgames", "prompter", "aquaapps", "settings", "about", "add"]);
 function tile(app, size = "") {
   const t = html("span", "tile" + (size ? " " + size : ""));
+  if (APP_ART.has(app.id) && !app.image) {
+    t.classList.add("art");
+    const img = html("img");
+    img.alt = "";
+    img.src = `icons/apps/${app.id}.svg`;
+    t.append(img);
+    return t;
+  }
   if (app.id === "aeris" && (!onWeb || inShell)) {
     t.classList.add("img");
     const img = html("img");

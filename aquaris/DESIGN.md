@@ -94,3 +94,29 @@ everywhere), motion that explains what happened, spatial layering, and accessibi
 - Web desktops: https://browos.site/ , https://linuxlinks.com/daedalos-desktop-environment-web-browser
 - Trends: https://www.pixelmatters.com/insights/7-UI-design-trends-to-watch-in-2026 ,
   https://www.wearetenet.com/blog/ui-ux-design-trends
+
+## Following macOS (December 2026)
+
+The user found Aquaris's own apps and icons "AI-looking": one template icon for everything (a
+coloured square with a white line drawing), a sentence of explanation on every screen, the same
+soft card and blue button everywhere. Aeris and Meridian never felt like that, because they copy
+real conventions. So Aquaris's own apps now follow **macOS's habits** (not its look). Aquaris is its own design: we
+borrow conventions that are common across good desktops (sidebars, grouped settings, few words,
+calm colour), never Apple's identity: no SF fonts or SF Symbols, no traffic-light window buttons,
+no icons that copy Apple's (Finder face, the Settings gear, Notes' yellow strip…), no Apple
+wallpapers or names.
+
+- **Icons:** each app gets its own designed icon in a rounded squircle (continuous corners), with
+  depth: a lit object (a folder, a legal pad, a clock face, a gamepad…) on its own background, light
+  from the top, a soft shadow. Never one template with a different colour. Files: icons/apps/*.svg.
+- **Windows:** a sidebar on the left (slightly tinted, list rows 28px with a small icon), content on
+  the right, a unified toolbar at the top with the window title. No big headings inside the window
+  repeating the window's name.
+- **Lists and forms:** grouped rows on rounded "inset" groups (like System Settings): label on the
+  left, control on the right, hairline separators, 13px text. Section headers small and muted.
+- **Buttons:** mostly plain/bordered; one filled accent button only for the main action of a sheet.
+  Small (24-28px high), not chunky pills.
+- **Words:** short labels. No sentences explaining what's obvious from the layout; help text only
+  where something is genuinely surprising, one short line, muted.
+- **Type:** the system font, 13px body, 11px secondary, semibold for titles only.
+- **Colour:** neutral greys; the accent only for selection and the one main action.
