@@ -82,7 +82,7 @@ jobs:
         run: |
           version=$(cat aeris/version.txt)
           numver=${version%%-*}
-          python3 -c "from PIL import Image; Image.open('build/icon.png').save('/mnt/aeris/aeris.ico', sizes=[(16,16),(32,32),(48,48),(256,256)])"
+          python3 -c "from PIL import Image; Image.open('build/icon.png').save('/mnt/aeris/aeris.ico', sizes=[(16,16),(20,20),(24,24),(32,32),(40,40),(48,48),(256,256)], bitmap_format='bmp')"
           # The setup copies the browser itself (Firefox's own installer would ask for admin rights)
           mkdir -p /mnt/aeris/app && unzip -q -o /mnt/aeris/firefox/aeris-*.win64.zip -d /mnt/aeris/app
           mkdir -p /mnt/aeris/out

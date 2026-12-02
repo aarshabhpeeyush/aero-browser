@@ -44,7 +44,10 @@ for f in branding.rglob("*"):
         sized(w, h).save(f)
     elif f.suffix == ".ico":
         sizes = sorted(Image.open(f).info.get("sizes") or [(16, 16), (32, 32), (48, 48), (256, 256)])
-        icon.save(f, format="ICO", sizes=sizes)
+        # Classic (bitmap) icons, not PNG ones: the Windows taskbar shows a blank page for an app whose
+        # small icons are PNG-compressed. Also 20, 24 and 40 px, the sizes the taskbar asks for.
+        sizes = sorted(set(sizes) | {(20, 20), (24, 24), (40, 40)})
+        icon.save(f, format="ICO", sizes=sizes, bitmap_format="bmp")
     elif f.suffix == ".icns":
         # The Mac app icon (Pillow makes every size it needs from the big one)
         sized(1024, 1024).save(f, format="ICNS")
