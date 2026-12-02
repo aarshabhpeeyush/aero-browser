@@ -1978,3 +1978,6 @@ body.aquabar.ab-islands.ab-glassy #topbar .ab-sec, body.aquabar.ab-glassy:not(.a
 .pr-title { flex: 0 1 320px; min-width: 80px; border: 0; background: none; outline: none; font: 600 13px var(--font); color: var(--text); user-select: text; }
 .pr-count { font-size: 11.5px; color: var(--muted); }
 .pr-text { flex: 1; resize: none; border: 0; padding: 22px 26px; background: var(--surface-2); color: var(--text); font: 15px/1.65 var(--font); outline: none; user-select: text; }
+/* Website icons: the site's own icon on its own, like Aquaris's icons (no white square or frame around it) */
+.tile.site, [data-theme] .tile.site, body[data-skin] .tile.site, .tile.img, [data-theme] .tile.img, body[data-skin] .tile.img { background: none !important; box-shadow: none !important; border-radius: 0 !important; clip-path: none !important; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.22)); }
+.tile.site img, .tile.site.small img, .tile.site.tiny img { width: 100% !important; height: 100% !important; border-radius: 22%; object-fit: contain; }
