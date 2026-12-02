@@ -151,15 +151,17 @@ const DEFAULTS = {
   aquarisDrops: [],           // AquaDrop: what was sent and received (no file contents)
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
-  aquarisRippleHits: {},
+  aquarisRippleHits: {},      // Ripple: how often you picked each result (they come first)
+  aquarisWallLib: [],         // your own wallpapers: { id, name, thumb } (the pictures are in Aquaris's storage)
+  aquarisWallShow: null,      // wallpaper slideshow: { on, minutes, shuffle }
+  aquarisPrompts: [],         // Prompter scripts: { id, title, text }
+  aquarisPrompter: null,      // Prompter: { speed, size, mirror }
   aquarisPcGames: [],         // PC Games: { id, name, path, args, follow, closeWith, played, last } (this computer only, not synced)
-  aquarisBrowser: "aeris",
-  aquarisAerisMode: "inside",
+  aquarisBrowser: "aeris",    // where web pages open: "aeris" or "meridian"
+  aquarisAerisMode: "inside", // Aeris on a computer: "inside" Aquaris (a window with tabs) or its own "window"
   aquarisMeridianMode: "inside", // Meridian: "inside" Aquaris (a Meridian-style window) or the real "app"
-  aquarisMeridianNt: {},      // Meridian's New Tab inside Aquaris: { backdrop } // Aeris on a computer: "inside" Aquaris (a window with tabs) or its own "window"    // where web pages open: "aeris" or "meridian"
+  aquarisMeridianNt: {},      // Meridian inside Aquaris: { look, backdrop, greet, tiles }
   aquarisMeridianPath: "",    // meridian.exe, if you picked it yourself
-  aquarisAi: {},              // Aqua: { provider, model, pcShell } (the key itself is NOT here: it's in the password store)
-  aquarisAiUsage: null,       // Aqua: what's left for your key, and today's use      // Ripple: how often you picked each result (they come first)
   aquarisSync: {},            // computer: { server, code }; iPad: { address, code }
   aquarisSyncStamps: {},      // when each synced setting last changed
   // Aeris in the iPad app: its Customize options (the same ones as Aeris on a computer)
@@ -202,7 +204,6 @@ const OWN_APPS = [
   { id: "capture", name: "Capture", about: "Screenshots and screen recordings", color: "#e8487b", ui: "camera", own: true, pre: true, size: [620, 560] },
   { id: "aquadrop", name: "AquaDrop", about: "Send links, text and files to your iPad or computer", color: "#14b8a6", ui: "up", own: true, pre: true, size: [560, 600] },
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
-  { id: "assistant", name: "Aqua", about: "Your assistant: it can use your apps and the Terminal (asks first for big things)", color: "#6366f1", ui: "chat", own: true, pre: true, size: [980, 700] },
   { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
   { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] },
   { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
@@ -1844,7 +1845,7 @@ function quickSum(text) {
 }
 
 const SETTING_HITS = [
-  ["Wallpaper", "Change the desktop picture"], ["Dark mode", "Light, dark or automatic"], ["Themes", "Minimal, Frutiger Aqua and Aeris themes"],
+  ["Wallpaper", "Change the desktop picture"], ["Dark mode", "Light, dark or automatic"], ["Themes", "Minimal, Frutiger Aqua and your own (Theme Studio)"],
   ["Dock size", "Make the dock bigger or smaller"], ["Pointer", "Change the mouse pointer"], ["Start with my computer", "Open Aquaris when the computer starts"]
 ];
 let spItems = [], spAt = 0;
@@ -1923,7 +1924,7 @@ function drawQuick() {
 $("#qsMode").addEventListener("click", e => e.target.dataset.v && save({ aquarisMode: e.target.dataset.v }).then(drawQuick));
 $("#qsStyle").addEventListener("click", e => {
   const v = e.target.dataset.v;
-  if (v === "more") return closeOverlays(), openSystem("settings");
+  if (v === "more") return closeOverlays(), openApp(anyApp("studio"));
   if (v) save({ aquarisTheme: v }).then(drawQuick);
 });
 $("#qsGlass").addEventListener("input", e => { settings.aquarisGlass = +e.target.value; applyLook(); });
@@ -3529,8 +3530,6 @@ function openSettings() {
         <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, soft depth, light or dark</small></button>
         <button data-v="aqua" class="card c-aqua"><i></i><b>Frutiger Aqua</b><small>Shiny, bubbly candy-blue gel</small></button>
       </div>
-      <h3>Aeris themes</h3>
-      <div class="theme-grid" id="setThemes"></div>
       <div class="row between"><span>Appearance</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       <div class="row between"><span>Glass</span><div class="qs-slider"><small>Clear</small><input id="setGlass" type="range" min="0" max="100"><small>Frosted</small></div></div>
       <label class="row between switch"><span>Less motion</span><input type="checkbox" id="setMotion"></label>
@@ -3571,7 +3570,7 @@ function openSettings() {
       <div class="row"><button class="btn" id="makeShortcut">Put an Aquaris shortcut on the desktop</button><span class="hint" id="shortcutMsg"></span></div>
     </section>`);
   const sync = () => {
-    page.querySelectorAll("#setStyle .card, #setThemes .theme-chip").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisTheme));
+    page.querySelectorAll("#setStyle .card").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisTheme));
     page.querySelectorAll("#setMode button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisMode));
     page.querySelector("#setGlass").value = settings.aquarisGlass;
     page.querySelector("#setMotion").checked = settings.aquarisLessMotion;
@@ -3589,15 +3588,6 @@ function openSettings() {
     page.querySelectorAll(".walls button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisWall));
   };
   page.querySelector("#setStyle").addEventListener("click", e => { const b = e.target.closest(".card"); if (b) save({ aquarisTheme: b.dataset.v }).then(sync); });
-  for (const th of aerisThemes) {
-    const b = html("button", "theme-chip");
-    b.dataset.v = th.id;
-    b.style.background = `linear-gradient(135deg, ${th.a}, ${th.b})`;
-    b.style.color = th.light ? "#18202c" : "#fff";
-    b.append(html("span", "", th.name));
-    b.addEventListener("click", () => save({ aquarisTheme: th.id }).then(sync));
-    page.querySelector("#setThemes").append(b);
-  }
   page.querySelector("#setMode").addEventListener("click", e => e.target.dataset.v && save({ aquarisMode: e.target.dataset.v }).then(sync));
   page.querySelector("#setGlass").addEventListener("input", e => { settings.aquarisGlass = +e.target.value; applyLook(); });
   page.querySelector("#setGlass").addEventListener("change", e => save({ aquarisGlass: +e.target.value }));

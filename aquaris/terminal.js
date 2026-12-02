@@ -1,8 +1,6 @@
 // Terminal: one window with two shells.
 //  - Aquaris: Aquaris's own commands (open apps, windows, sound, look, files…), on every device
 //  - PC: your computer's real shell (PowerShell on Windows, bash/sh on Linux and Mac), computer only
-// The assistant uses this same terminal (you see everything it runs, marked with its name), and it
-// always has to ask you before running anything in the PC shell.
 
 const term = {
   mode: "aquaris",          // "aquaris" or "pc"
@@ -77,7 +75,6 @@ const AQ_COMMANDS = {
   }],
   notify: ["notify <text>", "Send yourself a notification", arg => { notify({ app: "terminal", title: "Terminal", body: arg || "Hello!" }); return "Sent"; }],
   history: ["history", "What you typed before", () => term.history.slice(-30).map((h, i) => `  ${String(i + 1).padStart(3)}  ${h}`).join("\n")],
-  ai: ["ai <question>", "Ask the assistant", arg => { openAssistant(arg); return arg ? "Asked the assistant" : "Opened the assistant"; }],
   pc: ["pc", inChrome ? `Switch to ${PC_SHELL} (your computer's shell)` : "(computer only)", () => { if (!inChrome) throw new Error("The PC shell is only on a computer"); term.mode = "pc"; return `Now in ${PC_SHELL}. Type "aq" to go back to Aquaris commands.`; }],
   aq: ["aq", "Back to Aquaris commands", () => { term.mode = "aquaris"; return "Aquaris commands"; }]
 };
