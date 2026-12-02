@@ -260,7 +260,6 @@ function loadView(v, url) {
 const viewUrl = v => (inChrome ? v.currentURI?.spec : v.src || v.dataset.url) || v.dataset.first || "";
 const viewTitle = v => (inChrome ? v.contentTitle : v.dataset.title) || "";
 const viewLoading = v => (inChrome ? !!v.webProgress?.isLoadingDocument : v.dataset.loading === "1");
-const pageIcon = url => (inChrome && /^https?:/.test(url) ? "page-icon:" + url : "");
 
 // Turn what someone typed into an address (a website, or a web search)
 function fixup(text) {
@@ -311,10 +310,18 @@ function tile(app, size = "") {
     t.append(img);
     return t;
   }
-  // Web apps wear the website's own icon (the one in its browser tab), in high resolution. If it
-  // can't load (offline), Aquaris's own drawing for the app shows instead.
-  const icons = app.url && !app.own && !SYSTEM[app.id] && app.id !== "aeris" && /^https?:/.test(app.url) ? webIcons(app.url) : [];
-  if (icons.length && !app.symbol && !app.letter) {
+  // Web apps wear the website's own icon, unless someone designed one for the app themselves
+  // (iconPick "own"). On the computer the icon is found and kept in Aquaris's storage (tools.js),
+  // so it still shows offline; until one is found, or if the site has none, Aquaris's own drawing shows.
+  const host = isWebApp(app) && app.iconPick !== "own" ? siteHost(app.url) : "";
+  if (host && inChrome) {
+    t.dataset.ih = host;
+    const known = siteIcons.get(host);
+    if (known) { wearSiteIcon(t, known.src); return t; }
+    findSiteIcon(host, app.url);
+  }
+  const icons = host && !inChrome ? webIcons(app.url) : [];
+  if (icons.length) {
     const img = html("img");
     img.alt = "";
     img.decoding = "async";
@@ -332,19 +339,24 @@ function tile(app, size = "") {
   else if (app.letter) t.textContent = app.letter;
   else if (app.glyph) setHTML(t, `<svg viewBox="0 0 24 24" class="glyph">${app.glyph}</svg>`);
   else if (app.ui) setHTML(t, `<svg class="glyph ui"><use href="#i-${app.ui}"/></svg>`);
-  else {
-    t.textContent = (app.name || "?").trim()[0].toUpperCase();
-    const src = app.url && pageIcon(app.url);
-    if (src) {
-      // The website's own little picture, on a white square, once it's known
-      const img = html("img");
-      img.alt = "";
-      img.addEventListener("load", () => { t.textContent = ""; t.classList.add("site"); t.append(img); });
-      img.src = src;
-    }
-  }
+  else t.textContent = (app.name || "?").trim()[0].toUpperCase();
   return t;
 }
+// Website icons found so far: host → { src, score } (filled from storage and kept up to date by tools.js)
+const siteIcons = new Map();
+const isWebApp = app => !!(app?.url && !app.own && !SYSTEM[app.id] && app.id !== "aeris" && app.id !== "meridian" && /^https?:/.test(app.url));
+const siteHost = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+function wearSiteIcon(t, src) {
+  const img = html("img");
+  img.alt = "";
+  img.decoding = "async";
+  img.src = src;
+  t.replaceChildren(img);
+  t.classList.add("site");
+}
+// Replaced by tools.js (which loads last); until then, remember who asked
+const siteIconAsked = new Map();
+let findSiteIcon = (host, url) => siteIconAsked.set(host, url);
 
 // ================= Windows =================
 // kind: "app" (a web app) or "native" (Settings, About, Add an app)
@@ -3413,9 +3425,10 @@ function openAddApp(edit = null) {
       <h3>Icon</h3>
       <div class="im-top">
         <span class="im-preview"></span>
-        <div class="seg im-tabs"><button data-t="design" class="on">Design one</button><button data-t="picture">Use a picture</button></div>
+        <div class="seg im-tabs"><button data-t="site" class="on">Website's icon</button><button data-t="design">Design one</button><button data-t="picture">Use a picture</button></div>
       </div>
-      <div class="im-design">
+      <p class="hint im-site">The icon the website uses itself. Aquaris keeps a copy, so it shows even offline. If the site has none, Aquaris draws one.</p>
+      <div class="im-design" hidden>
         <label class="row between"><span>Colour</span><input id="imColor" type="color"></label>
         <div class="im-symbols"></div>
         <label class="row between"><span>Or a letter or two</span><input id="imLetter" type="text" maxlength="2" placeholder="Aa"></label>
@@ -3434,7 +3447,9 @@ function openAddApp(edit = null) {
   name.value = edit?.name || "";
   const preview = page.querySelector(".im-preview");
   const draw = () => {
-    preview.replaceChildren(tile({ ...draft, name: name.value || "?", url: null }, "big"));
+    let u = url.value.trim();
+    if (u && !/^https?:\/\//.test(u)) u = "https://" + u;
+    preview.replaceChildren(tile({ ...draft, name: name.value || "?", url: draft.iconPick === "own" || draft.image ? null : u || null }, "big"));
     page.querySelectorAll(".im-symbol").forEach(b => b.classList.toggle("on", b.dataset.s === draft.symbol));
   };
   // Symbols to choose from
@@ -3444,33 +3459,44 @@ function openAddApp(edit = null) {
     b.dataset.s = s;
     b.title = s;
     setHTML(b, icon(s));
-    b.addEventListener("click", () => { Object.assign(draft, { symbol: s, letter: "", image: "" }); page.querySelector("#imLetter").value = ""; draw(); });
+    b.addEventListener("click", () => { Object.assign(draft, { symbol: s, letter: "", image: "", iconPick: "own" }); page.querySelector("#imLetter").value = ""; draw(); });
     grid.append(b);
   }
   const color = page.querySelector("#imColor");
   color.value = draft.color || "#2a86e8";
-  color.addEventListener("input", () => { draft.color = color.value; draw(); });
+  color.addEventListener("input", () => { Object.assign(draft, { color: color.value, iconPick: "own", image: "" }); draw(); });
   const letter = page.querySelector("#imLetter");
   letter.value = draft.letter || "";
-  letter.addEventListener("input", () => { Object.assign(draft, { letter: letter.value.trim(), symbol: "", image: "" }); draw(); });
+  letter.addEventListener("input", () => { Object.assign(draft, { letter: letter.value.trim(), symbol: "", image: "", iconPick: "own" }); draw(); });
   name.addEventListener("input", draw);
   // Design / picture tabs
   const tabs = page.querySelector(".im-tabs");
   const showTab = which => {
     tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === which));
+    page.querySelector(".im-site").hidden = which !== "site";
     page.querySelector(".im-design").hidden = which !== "design";
     page.querySelector(".im-picture").hidden = which !== "picture";
   };
-  tabs.addEventListener("click", e => e.target.dataset.t && showTab(e.target.dataset.t));
+  tabs.addEventListener("click", e => {
+    const which = e.target.dataset.t;
+    if (!which) return;
+    showTab(which);
+    // Choosing a tab chooses that kind of icon
+    if (which === "site") Object.assign(draft, { iconPick: "", image: "" });
+    if (which === "design") Object.assign(draft, { iconPick: "own", image: "" });
+    draw();
+  });
   if (draft.image) showTab("picture");
+  else if (draft.iconPick === "own") showTab("design");
   page.querySelector("#imPick").addEventListener("click", () => page.querySelector("#imFile").click());
   page.querySelector("#imFile").addEventListener("change", async e => {
     const file = e.target.files[0];
     if (!file) return;
     draft.image = await squareIcon(file);
-    Object.assign(draft, { symbol: "", letter: "" });
+    Object.assign(draft, { symbol: "", letter: "", iconPick: "" });
     draw();
   });
+  url.addEventListener("input", () => { clearTimeout(url.wait); url.wait = setTimeout(draw, 500); });
   url.addEventListener("change", () => {
     try { if (!name.value) name.value = new URL(/^https?:/.test(url.value) ? url.value : "https://" + url.value).hostname.replace(/^www\./, "").split(".")[0].replace(/^./, c => c.toUpperCase()); } catch {}
     draw();

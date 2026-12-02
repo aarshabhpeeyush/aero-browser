@@ -323,6 +323,8 @@ const keyKind = k => (k === " " ? "space" : k === "Enter" || k === "Backspace" ?
 addEventListener("keydown", e => { if (!e.repeat && !(e.target?.localName === "browser")) playKey(keyKind(e.key)); }, true);
 addEventListener("keyup", e => { if (!(e.target?.localName === "browser")) playKey("up"); }, true);
 // …and in the websites in its windows (a tiny listener in each page tells Aquaris a key was pressed)
+// App windows' pages talk to Aquaris through their group's messenger ("browsers"), not the window's own
+const pageMessages = () => window.getGroupMessageManager?.("browsers") || window.messageManager;
 const KEY_LISTENER = "data:application/javascript," + encodeURIComponent(`addEventListener("keydown", e => { if (!e.repeat) sendAsyncMessage("Aquaris:Key", { k: e.key, up: false }); }, true); addEventListener("keyup", e => sendAsyncMessage("Aquaris:Key", { k: e.key, up: true }), true);`);
 let keyListening = false;
 function applyKeySounds() {
@@ -330,8 +332,8 @@ function applyKeySounds() {
   if (K.on) loadKeySwitch(K.switch);
   if (!inChrome || !K.on || keyListening) return;
   keyListening = true;
-  window.messageManager.loadFrameScript(KEY_LISTENER, true);
-  window.messageManager.addMessageListener("Aquaris:Key", m => playKey(m.data.up ? "up" : keyKind(m.data.k)));
+  pageMessages().loadFrameScript(KEY_LISTENER, true);
+  pageMessages().addMessageListener("Aquaris:Key", m => playKey(m.data.up ? "up" : keyKind(m.data.k)));
 }
 ADDON_SETTINGS.keys = redraw => {
   const K = addon("keys"), box = html("div", "ao-set");
@@ -489,3 +491,136 @@ function copyDockGlass() {
 lookHooks.push(() => setTimeout(copyDockGlass, 30));
 setTimeout(copyDockGlass, 0);
 wallMenu.classList.add("dock-glass");
+
+// ================= Website icons: the real one, kept for offline =================
+// Web apps wear their website's own icon. Aquaris looks for the best one it can find (Google's icon
+// service, the icons the site's page and web-app manifest list, its apple-touch-icon, its favicon),
+// keeps a copy in its storage, and swaps it in everywhere that app's icon shows. While an app is open,
+// its page also tells Aquaris about the icons it uses: some sites only add them from their own scripts,
+// or after you sign in. With no icon to be found (or none reachable yet), Aquaris's drawing stays.
+const SITE_ICON_KEY = "site-icons";   // one record in Aquaris's storage: host → { blob, score }
+let siteIconStore = {};
+const siteIconTried = new Set();
+const siteIconLog = [];   // the last few problems, for testing
+window.Aquaris.siteIcons = () => ({ known: [...siteIcons].map(([h, v]) => `${h} ${v.score}`), tried: [...siteIconTried], log: [...siteIconLog] });
+const baseOf = h => h.split(".").slice(-2).join(".");
+const sameIconSite = (a, b) => a === b || baseOf(a) === baseOf(b);
+
+function showSiteIcon(host, blob, score) {
+  const src = URL.createObjectURL(blob);
+  siteIcons.set(host, { src, score });
+  for (const t of document.querySelectorAll(`.tile[data-ih="${CSS.escape(host)}"]`)) wearSiteIcon(t, src);
+}
+function keepSiteIcon(host, found) {
+  siteIconStore[host] = found;
+  mediaDB.put(SITE_ICON_KEY, siteIconStore).catch(() => {});
+  showSiteIcon(host, found.blob, found.score);
+}
+// One picture → { blob, score } (score = its size in pixels; a drawing that scales, like SVG, counts as 512),
+// or null if it isn't a picture, can't be reached, or is too small to look good (under 32 pixels)
+async function iconFrom(url, beat = 0) {
+  try {
+    const r = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    if (!/^image\//.test(blob.type)) return null;
+    if (/svg/.test(blob.type)) return beat < 512 ? { blob, score: 512 } : null;
+    const bmp = await createImageBitmap(blob);
+    const s = Math.min(bmp.width, bmp.height);
+    if (s < 32 || s <= beat) return bmp.close(), null;
+    // Kept at most 256 pixels square, as a PNG
+    const n = Math.min(256, Math.max(bmp.width, bmp.height));
+    const c = new OffscreenCanvas(n, n), k = n / Math.max(bmp.width, bmp.height);
+    c.getContext("2d").drawImage(bmp, (n - bmp.width * k) / 2, (n - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+    bmp.close();
+    return { blob: await c.convertToBlob({ type: "image/png" }), score: s };
+  } catch (e) { siteIconLog.push(`${url.slice(0, 80)}: ${e}`); siteIconLog.splice(0, siteIconLog.length - 30); return null; }
+}
+// Icon links (from a page, or reported by an open one) → picture addresses, the most promising first
+async function rankIconLinks(links) {
+  const out = [];
+  const sizeOf = (sizes, rel, href, type) => {
+    if (/any/i.test(sizes) || /svg/i.test(type) || /\.svg(\?|$)/i.test(href)) return 512;
+    const n = Math.max(0, ...String(sizes).split(/\s+/).map(s => parseInt(s, 10) || 0));
+    return n || (/apple-touch/.test(rel) ? 180 : 32);
+  };
+  for (const l of links) {
+    if (/manifest/.test(l.rel)) {
+      try {
+        const m = await (await fetch(l.href, { credentials: "include", signal: AbortSignal.timeout(8000) })).json();
+        for (const i of m.icons || []) if (!/monochrome/.test(i.purpose || "")) out.push({ href: new URL(i.src, l.href).href, size: sizeOf(i.sizes || "", "", i.src, i.type || "") - (/maskable/.test(i.purpose || "") ? 1 : 0) });
+      } catch {}
+    } else if (/icon/.test(l.rel) && !/mask-icon/.test(l.rel)) out.push({ href: l.href, size: sizeOf(l.sizes, l.rel, l.href, l.type || "") });
+  }
+  return [...new Set(out.sort((a, b) => b.size - a.size).map(i => i.href))];
+}
+// The icon links a website's page lists (read without opening it)
+async function pageIconLinks(url) {
+  try {
+    const r = await fetch(url, { credentials: "include", signal: AbortSignal.timeout(8000) });
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    return [...doc.querySelectorAll("link[rel][href]")].map(l => ({ href: new URL(l.getAttribute("href"), r.url).href, rel: l.rel.toLowerCase(), sizes: l.getAttribute("sizes") || "", type: l.type || "" }));
+  } catch { return []; }
+}
+async function lookUpSiteIcon(host, url) {
+  await siteIconsLoaded;
+  if (siteIcons.has(host)) return;
+  let best = null;
+  const good = () => best && best.score >= 128;
+  const tryOne = async u => { const got = await iconFrom(u, best?.score || 0); if (got) best = got; return good(); };
+  const google = `https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(url)}&size=128`;
+  if (!(await tryOne(google))) {
+    for (const u of await rankIconLinks(await pageIconLinks(url))) if (await tryOne(u)) break;
+    const origin = new URL(url).origin;
+    if (!good()) await tryOne(origin + "/apple-touch-icon.png");
+    if (!best) await tryOne(origin + "/favicon.ico");
+  }
+  if (best) keepSiteIcon(host, best);
+  else setTimeout(() => siteIconTried.delete(host), 10 * 60000);   // nothing found (offline?): look again in 10 minutes
+}
+// A page open in an app's window says which icons it uses: keep a better one than Aquaris has
+const ICON_REPORTER = "data:application/javascript," + encodeURIComponent(`(() => {
+  let wait = 0;
+  const report = () => { if (!content) return; content.clearTimeout(wait); wait = content.setTimeout(() => {
+    const d = content.document;
+    if (!d || !/^https?:/.test(d.URL)) return;
+    const links = [...d.querySelectorAll("link[rel][href]")].filter(l => /icon|manifest/i.test(l.rel)).map(l => ({ href: l.href, rel: l.rel.toLowerCase(), sizes: l.getAttribute("sizes") || "", type: l.type || "" }));
+    sendAsyncMessage("Aquaris:Icons", { page: d.URL, links });
+  }, 1500); };
+  addEventListener("DOMLinkAdded", report, true);
+  addEventListener("DOMContentLoaded", report, true);
+  addEventListener("pageshow", report, true);
+})()`);
+const iconReports = new Set();
+async function improveSiteIcon(host, links) {
+  await siteIconsLoaded;
+  const have = siteIconStore[host]?.score || 0;
+  if (have >= 180) return;
+  let best = null;
+  for (const u of await rankIconLinks(links)) {
+    const got = await iconFrom(u, Math.max(have, best?.score || 0));
+    if (got) best = got;
+    if (best?.score >= 180) break;
+  }
+  if (best) keepSiteIcon(host, best);
+}
+const siteIconsLoaded = inChrome ? mediaDB.get(SITE_ICON_KEY).then(all => {
+  siteIconStore = all || {};
+  for (const [h, v] of Object.entries(siteIconStore)) if (v?.blob) showSiteIcon(h, v.blob, v.score);
+}).catch(() => {}) : Promise.resolve();
+if (inChrome) {
+  findSiteIcon = (host, url) => { if (siteIconTried.has(host)) return; siteIconTried.add(host); lookUpSiteIcon(host, url); };
+  for (const [h, u] of siteIconAsked) findSiteIcon(h, u);
+  pageMessages().loadFrameScript(ICON_REPORTER, true);
+  pageMessages().addMessageListener("Aquaris:Icons", m => {
+    const w = wins.find(w => w.view === m.target);
+    siteIconLog.push(`report ${m.data.page?.slice(0, 60)} ${m.data.links?.length} links ${w ? w.app.id : "no window"}`);
+    if (!w || !isWebApp(w.app) || w.app.iconPick === "own" || w.app.image) return;
+    const host = siteHost(w.app.url);
+    if (!host || !sameIconSite(host, siteHost(m.data.page)) || !m.data.links?.length) return;
+    const key = host + " " + m.data.links.map(l => l.href).join(" ");
+    if (iconReports.has(key)) return;
+    iconReports.add(key);
+    improveSiteIcon(host, m.data.links);
+  });
+}

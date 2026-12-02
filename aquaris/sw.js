@@ -1,6 +1,6 @@
 // The web version's offline copy: Aquaris itself keeps working without internet
 // (the apps that are websites still need it). A new version replaces the old copy.
-const VERSION = "aquaris-web-18";
+const VERSION = "aquaris-web-19";
 const FILES = ["./", "index.html", "aquaris.js", "live.js", "extras.js", "accounts.js", "wallpapers.js", "desk.js", "share.js", "studio.js", "addons.js", "picker.js", "browser.js", "games.js", "tools.js", "meridian.png", "meridian-ui/base.css", "meridian-ui/newtab.css", "meridian-ui/backdrops.js", "meridian-ui/newtab.js", "terminal.js", "apps.js", "aquaris.css", "aqua.css", "skins.css", "skins-retro.css", "minimal.css", "icon-256.png", "manifest.webmanifest",
   "walls/tide-light.svg", "walls/tide-dark.svg", "walls/dusk.svg", "walls/aqua.svg", "walls/waves.svg", "walls/aero-shine.svg", "walls/woodland.svg", "walls/metro-tiles.svg", "walls/neon-grid.svg", "walls/green-hill.svg", "../themes/index.json", "../icons/aeris-128.png",
   "icons/apps/about.svg", "icons/apps/add.svg", "icons/apps/addons.svg", "icons/apps/aquaapps.svg", "icons/apps/aquadrop.svg", "icons/apps/arcade.svg", "icons/apps/calculator.svg", "icons/apps/capture.svg", "icons/apps/clock.svg", "icons/apps/files.svg", "icons/apps/notepad.svg", "icons/apps/paint.svg", "icons/apps/pcgames.svg", "icons/apps/prompter.svg", "icons/apps/settings.svg", "icons/apps/studio.svg", "icons/apps/terminal.svg", "icons/apps/weather.svg"];
