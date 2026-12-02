@@ -89,7 +89,7 @@ const inkOn = hex => { const n = parseInt((hex || "#000000").slice(1), 16); retu
 function styleBar(B) {
   const b = document.body;
   const vars = ["--ab-bg", "--ab-ink", "--ab-radius", "--ab-font", "--ab-title-w"];
-  for (const c of ["ab-flat", "ab-icons-only", "ab-coloured"]) b.classList.toggle(c, false);
+  for (const c of ["ab-flat", "ab-icons-only", "ab-coloured", "ab-glassy"]) b.classList.toggle(c, false);
   if (!B) { for (const v of vars) b.style.removeProperty(v); return; }
   const bg = B.colour === "solid" ? B.custom : B.colour === "accent" ? "var(--accent)" : B.colour === "clear" ? "transparent" : "var(--glass-strong)";
   b.style.setProperty("--ab-bg", B.colour === "clear" ? "transparent" : `color-mix(in srgb, ${bg} ${B.opacity}%, transparent)`);
@@ -102,6 +102,7 @@ function styleBar(B) {
   b.classList.toggle("ab-flat", !B.shadow);
   b.classList.toggle("ab-icons-only", B.iconsOnly);
   b.classList.toggle("ab-coloured", B.colour === "solid" || B.colour === "accent");
+  b.classList.toggle("ab-glassy", B.colour === "glass");
 }
 function drawBarClock() {
   const el = BAR_NEW.clock, B = addon("bar");
@@ -508,6 +509,7 @@ function styleRipple() {
   s.setProperty("--rp-r", R.radius + "px");
   s.setProperty("--rp-fs", R.textSize + "px");
   ripple.classList.toggle("middle", R.place === "middle");
+  ripple.classList.toggle("solid-look", R.look !== "glass");
   ripple.classList.toggle("no-subs", !R.subs);
   ripple.classList.toggle("no-icons", !R.icons);
   ripple.classList.toggle("no-foot", !R.foot);

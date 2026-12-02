@@ -411,15 +411,20 @@ function buildPrompter(page, win) {
   $p(".pr-title").addEventListener("input", keep);
   $p(".pr-text").addEventListener("input", keep);
   $p(".pr-new").addEventListener("click", () => { current = null; show(); $p(".pr-text").focus(); });
-  // ----- Reading -----
-  const stage = $p(".pr-stage"), roll = $p(".pr-roll"), words = $p(".pr-words");
+  // ----- Reading: a floating glass panel near the top of the screen (by the webcam), always the
+  // same size, outside the windows (so the tiler leaves it alone) -----
+  const stage = $p(".pr-stage");
+  stage.classList.add("pr-hud", "dock-glass");
+  document.body.append(stage);
+  const $s = s => stage.querySelector(s);
+  const roll = $s(".pr-roll"), words = $s(".pr-words");
   let playing = false, pos = 0, last = 0, raf = 0;
   const setStyle = () => {
     const o = P();
     words.style.fontSize = o.size + "px";
     roll.classList.toggle("mirror", o.mirror);
-    $p(".pr-speed").value = o.speed; $p(".pr-size").value = o.size; $p(".pr-mirror").checked = o.mirror;
-    $p('[data-a="play"]').textContent = playing ? "❚❚" : "▶";
+    $s(".pr-speed").value = o.speed; $s(".pr-size").value = o.size; $s(".pr-mirror").checked = o.mirror;
+    $s('[data-a="play"]').textContent = playing ? "❚❚" : "▶";
   };
   const tick = t => {
     if (!playing) return;
@@ -438,15 +443,15 @@ function buildPrompter(page, win) {
     stage.hidden = false;
     pos = 0; roll.scrollTop = 0;
     setStyle();
-    if (win.state !== "max") maximise(win, true);
-    const c = $p(".pr-count3");
+    if (!win.state.startsWith("min")) minimise(win);
+    const c = $s(".pr-count3");
     c.hidden = false;
     for (const n of [3, 2, 1]) { c.textContent = n; await new Promise(r => setTimeout(r, 700)); if (stage.hidden) return; }
     c.hidden = true;
     play(true);
     stage.focus();
   };
-  const stop = () => { play(false); stage.hidden = true; };
+  const stop = () => { play(false); stage.hidden = true; restore(win); };
   $p(".pr-go").addEventListener("click", start);
   stage.tabIndex = 0;
   stage.addEventListener("keydown", e => {
@@ -455,18 +460,33 @@ function buildPrompter(page, win) {
     if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); save({ aquarisPrompter: { ...P(), speed: Math.max(10, Math.min(200, P().speed + (e.key === "ArrowUp" ? 10 : -10))) } }).then(setStyle); }
   });
   roll.addEventListener("wheel", () => { pos = roll.scrollTop; });
-  $p(".pr-ctrl").addEventListener("click", e => {
+  $s(".pr-ctrl").addEventListener("click", e => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a === "play") play(!playing);
     if (a === "restart") { pos = 0; roll.scrollTop = 0; }
     if (a === "exit") stop();
     stage.focus();
   });
-  $p(".pr-speed").addEventListener("input", e => save({ aquarisPrompter: { ...P(), speed: +e.target.value } }));
-  $p(".pr-size").addEventListener("input", e => save({ aquarisPrompter: { ...P(), size: +e.target.value } }).then(setStyle));
-  $p(".pr-mirror").addEventListener("change", e => save({ aquarisPrompter: { ...P(), mirror: e.target.checked } }).then(setStyle));
-  win.onClose = () => cancelAnimationFrame(raf);
+  $s(".pr-speed").addEventListener("input", e => save({ aquarisPrompter: { ...P(), speed: +e.target.value } }));
+  $s(".pr-size").addEventListener("input", e => save({ aquarisPrompter: { ...P(), size: +e.target.value } }).then(setStyle));
+  $s(".pr-mirror").addEventListener("change", e => save({ aquarisPrompter: { ...P(), mirror: e.target.checked } }).then(setStyle));
+  win.onClose = () => { cancelAnimationFrame(raf); stage.remove(); };
   show();
 }
 ownBuilders.prompter = buildPrompter;
 drawIcons();
+
+// ======================================================================================
+// The dock's glass, for the things add-ons put on screen (the wallpaper menu, Ripple, Aqua Bar's
+// islands, the Prompter): read from the dock itself, so it matches in every look
+function copyDockGlass() {
+  const cs = getComputedStyle($("#dock")), b = document.body.style;
+  b.setProperty("--dock-bg", cs.backgroundColor === "rgba(0, 0, 0, 0)" && cs.backgroundImage === "none" ? "var(--glass)" : cs.backgroundColor);
+  b.setProperty("--dock-bg-image", cs.backgroundImage === "none" ? "none" : cs.backgroundImage);
+  b.setProperty("--dock-blur", cs.backdropFilter === "none" ? "blur(30px) saturate(1.8)" : cs.backdropFilter);
+  b.setProperty("--dock-shadow", cs.boxShadow === "none" ? "var(--rim), var(--shadow-2)" : cs.boxShadow);
+  b.setProperty("--dock-border", cs.border);
+}
+lookHooks.push(() => setTimeout(copyDockGlass, 30));
+setTimeout(copyDockGlass, 0);
+wallMenu.classList.add("dock-glass");
