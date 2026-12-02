@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
-<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e7ee"/></linearGradient>
-<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".28"/></filter>
-<clipPath id="clip"><path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z"/></clipPath>
-
+<radialGradient id="body" cx=".5" cy=".62" r=".72"><stop offset="0" stop-color="#ffc2dc"/><stop offset=".55" stop-color="#ff5aa0"/><stop offset="1" stop-color="#c4136a"/></radialGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#eaff9a" stop-opacity=".95"/><stop offset="1" stop-color="#b8ff4a" stop-opacity="0"/></radialGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+<clipPath id="c"><path d="M50 6a44 44 0 1 1 0 88 44 44 0 1 1 0-88Z"/></clipPath>
+<filter id="sh" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#00163a" flood-opacity=".35"/></filter>
 </defs>
-<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="url(#bg)"/>
-<g clip-path="url(#clip)"><g filter="url(#sh)"><g transform="rotate(-36 50 74)"><rect x="40" y="20" width="20" height="56" rx="4" fill="#ff5e7e" stroke="#fff" stroke-width="1.5"/></g><g transform="rotate(-12 50 74)"><rect x="40" y="20" width="20" height="56" rx="4" fill="#ffb02e" stroke="#fff" stroke-width="1.5"/></g><g transform="rotate(12 50 74)"><rect x="40" y="20" width="20" height="56" rx="4" fill="#2ec4a6" stroke="#fff" stroke-width="1.5"/></g><g transform="rotate(36 50 74)"><rect x="40" y="20" width="20" height="56" rx="4" fill="#6b5bff" stroke="#fff" stroke-width="1.5"/></g></g><circle cx="50" cy="74" r="3.2" fill="#fff" stroke="#8a93a3" stroke-width="1.2"/></g>
-<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="url(#sheen)"/>
-<path d="M50 3C86.5 3 97 13.5 97 50S86.5 97 50 97 3 86.5 3 50 13.5 3 50 3Z" fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".8"/>
+<g transform="translate(50 50) scale(1) translate(-50 -50)">
+<g filter="url(#sh)"><path d="M50 6a44 44 0 1 1 0 88 44 44 0 1 1 0-88Z" fill="url(#body)"/></g>
+<g clip-path="url(#c)"><path d="M50 50L50 6A44 44 0 0 1 88 28Z" fill="#ffcc33" opacity=".9"/><path d="M50 50L88 28A44 44 0 0 1 90 64Z" fill="#47c94a" opacity=".9"/><path d="M50 50L90 64A44 44 0 0 1 64 92Z" fill="#1d8fe8" opacity=".9"/><circle cx="50" cy="50" r="12" fill="#fff"/><ellipse cx="50" cy="16" rx="44" ry="22" fill="url(#hl)" clip-path="url(#c)"/></g>
+<path d="M50 6a44 44 0 1 1 0 88 44 44 0 1 1 0-88Z" fill="none" stroke="#8f0c4d" stroke-width="2.20" stroke-linejoin="round"/>
+</g>
 </svg>
