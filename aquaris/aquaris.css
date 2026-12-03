@@ -2125,8 +2125,8 @@ body.aquabar.ab-islands.ab-glassy #topbar .ab-sec, body.aquabar.ab-glassy:not(.a
 #island[hidden] { display: none; }
 #island.isl-look-black { background: #000; color: #f5f5f7; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 22px rgba(0, 0, 0, 0.35); }
 #island.isl-look-glass { background: var(--dock-bg, var(--glass)); background-image: var(--dock-bg-image, none); backdrop-filter: var(--dock-blur, blur(30px)); box-shadow: var(--dock-shadow, var(--shadow-2)); color: var(--text); }
-#island.isl-idle { min-width: 110px; }
-#island.isl-compact { min-width: 190px; }
+#island.isl-idle { min-width: 80px; }
+#island.isl-compact { min-width: 120px; }
 #island.isl-banner { min-width: 360px; height: 58px; border-radius: 22px; padding: 0 14px; animation: isl-pop 0.4s var(--spring); }
 #island.isl-open { min-width: 380px; height: auto; border-radius: 24px; padding: 12px; display: block; animation: isl-pop 0.35s var(--spring); }
 @keyframes isl-pop { from { transform: translateX(-50%) scale(0.9); opacity: 0.6; } }
@@ -2260,3 +2260,6 @@ body.island-rec #recBar { display: none; }
 .st-picked { flex: 1; font-size: 12.5px; }
 .tidy-storage { margin-top: 8px; width: 100%; }
 .own-storage .mx-sheet-bg { position: absolute; }
+.isl-title { flex: 1; min-width: 0; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+#island.isl-idle { justify-content: center; }
+#island .isl-clock { font-size: 12.5px; font-variant-numeric: tabular-nums; font-weight: 600; opacity: 0.85; }

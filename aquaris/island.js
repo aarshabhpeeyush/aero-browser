@@ -40,7 +40,7 @@ function islandNow() {
   if (I.rec && typeof rec !== "undefined" && rec.on) out.push({ kind: "rec", left: Date.now() - rec.started });
   if (I.timers) for (const t of allTimers()) out.push({ kind: "timer", t });
   const m = I.media && typeof media !== "undefined" ? media.get(mediaFront) : null;
-  if (m && (m.playing || Date.now() - m.at < 5 * 60000)) out.push({ kind: "media", m });
+  if (m) out.push({ kind: "media", m });   // playing or paused: whatever the top bar's Now Playing shows
   return out;
 }
 
@@ -62,9 +62,10 @@ function islandCompact(a, small = false) {
     art.append(a.m.art ? Object.assign(html("img"), { src: a.m.art, alt: "" }) : tile(a.m.app, "tiny"));
     box.append(art);
     if (!small) {
+      box.append(html("span", "isl-title", a.m.title));
       const bars = html("span", "isl-bars" + (a.m.playing ? " on" : ""));
       for (let i = 0; i < 4; i++) bars.append(html("i"));
-      box.append(html("span", "isl-gap"), bars);
+      box.append(bars);
     }
   }
   if (a.kind === "timer") {
@@ -149,8 +150,9 @@ function drawIsland(force = false) {
     const nums = island.querySelectorAll(".isl-num, .isl-time");
     const times = acts.filter(a => a.kind !== "media").map(a => islandTime(a.kind === "rec" ? a.left : a.t.left));
     if (state === "compact") { if (nums[0] && times[0]) nums[0].textContent = times[0]; }
+    else if (state === "idle") { const c = island.querySelector(".isl-clock"); if (c) c.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     else if (state === "open") nums.forEach((n, i) => { if (times[i]) n.textContent = times[i]; });
-    return;
+    return placeIsland(state);
   }
   islandSig = sig;
   island.textContent = "";
@@ -164,11 +166,24 @@ function drawIsland(force = false) {
     island.append(row);
   } else if (state === "open") {
     island.append(islandCard(acts));
+  } else if (state === "idle") {
+    island.append(html("b", "isl-clock", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })));
   } else if (state === "compact") {
     island.append(islandCompact(acts[0]));
     if (acts[1]) island.append(islandCompact(acts[1], true));
   }
+  placeIsland(state);
 }
+
+// Where the island sits: always just under the top bar, in the middle, so it never covers anything
+// in the bar (when it opens or shows a notification it grows downwards from there)
+function placeIsland() {
+  if (island.hidden) return;
+  const bar = $("#topbar").getBoundingClientRect();
+  island.style.left = innerWidth / 2 + "px";
+  island.style.top = bar.bottom + 6 + "px";
+}
+addEventListener("resize", () => drawIsland(true));
 
 function showIslandBanner(b, ms = 4500) {
   islandBanner = { id: Math.random(), ...b };
