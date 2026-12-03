@@ -3,7 +3,7 @@
 // ======================================================================================
 // Aquaris runs on Firefox's engine, so real Firefox extensions work in it: uBlock Origin blocks
 // ads in every app window and Aeris tab, Dark Reader darkens websites, and so on.
-// Add-ons → Browser extensions lists the ones you have (turn on/off, settings, remove) and finds
+// Aqua Store → Extensions lists the ones you have (turn on/off, settings, remove) and finds
 // new ones on addons.mozilla.org, Mozilla's official extension shop. Before anything is added,
 // Aquaris says in plain words what the extension will be allowed to do.
 // (Only on a computer: the iPad app runs on Apple's engine, which can't run them.)
@@ -54,15 +54,14 @@ async function installExtension(info, pane) {
   return addon;
 }
 
-ADDON_PAGES.push({
-  id: "browser-extensions", name: "Browser extensions", ui: "globe", heading: "Browser",
-  draw(pane, redraw) {
+// Aqua Store → Extensions
+function drawExtensionsPage(pane) {
+  {
     if (!inChrome) {
       setHTML(pane, `<div class="mx-group ext-note"><b>Browser extensions</b><small>They need Aquaris on a computer: the iPad runs on Apple's engine, which can't run Firefox extensions.</small></div>`);
       return;
     }
-    setHTML(pane, `<div class="mx-group ext-head"><div class="mx-row-text"><b>Browser extensions</b><small>Firefox extensions like uBlock Origin work in every app window and Aeris tab.</small></div></div>
-      <h4 class="ext-h">Yours</h4><div class="ext-mine mx-group"></div>
+    setHTML(pane, `<h4 class="ext-h">Yours</h4><div class="ext-mine mx-group"></div>
       <h4 class="ext-h">Get more <small>from addons.mozilla.org</small></h4>
       <label class="ext-search"><svg class="i"><use href="#i-search"/></svg><input type="search" placeholder="Search extensions (try uBlock, Dark Reader)" spellcheck="false"></label>
       <div class="ext-results"></div>`);
@@ -128,4 +127,4 @@ ADDON_PAGES.push({
     $e(".ext-search input").addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 350); });
     drawMine().then(() => search(""));
   }
-});
+}

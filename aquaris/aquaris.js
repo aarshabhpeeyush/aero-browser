@@ -137,8 +137,8 @@ const DEFAULTS = {
   aquarisNight: { on: false, warmth: 50 },  // Aquaris's night light
   aquarisRamLimit: { on: false, gb: 4 },    // like Opera GX's RAM limiter
   aquarisCpuLimit: { on: false, pct: 50 },  // like Opera GX's CPU limiter
-  aquarisRemoved: [],         // apps you uninstalled (get them back in AquaApps)
-  aquarisGot: [],             // Aquaris apps you got from AquaApps
+  aquarisRemoved: [],         // apps you uninstalled (get them back in the Aqua Store)
+  aquarisGot: [],             // Aquaris apps you got from the Aqua Store
   aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "aquaris", cursorSize: 24, ownCursor: "", intro: true },
   aquarisRecent: [],          // apps you opened lately, newest first
   aquarisQuickAccess: null,   // folders pinned in Files' Quick access (null = the usual ones)
@@ -198,7 +198,7 @@ const AERIS_APP = inShell ? { id: "aeris", name: "Aeris", about: "The web browse
 const aerisInside = () => inShell || (inChrome && settings.aquarisAerisMode !== "window");
 // Aquaris's own apps: made by Aquaris, nothing from the internet
 const OWN_APPS = [
-  { id: "aquaapps", name: "AquaApps", about: "Get Aquaris apps", color: "#1aa3e8", ui: "store", own: true, pre: true, size: [820, 600] },
+  { id: "aquaapps", name: "Aqua Store", about: "Apps, web apps and extensions", color: "#1aa3e8", ui: "store", own: true, pre: true, size: [820, 600] },
   { id: "files", name: "Files", about: "Your folders and files", color: "#f0a81c", ui: "folder", own: true, pre: true, size: [900, 600] },
   { id: "notepad", name: "Notepad", about: "Write notes (they save by themselves)", color: "#f2b01e", ui: "pencil", own: true, pre: true, size: [620, 520] },
   { id: "calculator", name: "Calculator", about: "Do sums", color: "#5b6b82", ui: "calc", own: true, pre: true, size: [340, 520] },
@@ -218,7 +218,7 @@ const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && 
 const browserName = () => browserApp().name;   // "Aeris" or "Meridian": what menus call the browser
 const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && settings.aquarisBrowser === "meridian" ? MERIDIAN_APP : AERIS_APP);
 const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps(), ...(typeof pcGameApps === "function" ? pcGameApps() : [])];
-// Look up any app, installed or not (for AquaApps)
+// Look up any app, installed or not (for the Aqua Store)
 const anyApp = id => [AERIS_APP, ...OWN_APPS, ...AQUARIS_APPS, ...settings.aquarisApps].find(a => a.id === id);
 const appById = id => everyApp().find(a => a.id === id);
 const SYSTEM = {
@@ -1634,7 +1634,7 @@ function menuItems(name) {
       ["About This Aquaris", () => openSystem("about")],
       null,
       ["System Settings…", () => openSystem("settings")],
-      ["AquaApps…", () => openApp(appById("aquaapps"))],
+      ["Aqua Store…", () => openApp(appById("aquaapps"))],
       null,
       ...(recent.length ? [["Recent Apps", null], ...recent.map(a => ["   " + a.name, () => openApp(a)])] : []),
       ...(recent.length ? [null] : []),
@@ -2953,22 +2953,25 @@ function openOwnApp(app) {
   return win;
 }
 
-// ----- AquaApps: the Aquaris app shop -----
+// ----- Aqua Store (was AquaApps): Aquaris apps, web apps and Firefox extensions -----
 function buildStore(page, win) {
   setHTML(page, `<div class="store">
     <aside class="store-nav">
       <button data-tab="aquaris" class="on">Aquaris apps</button>
       <button data-tab="web">Web apps</button>
+      <button data-tab="extensions">Extensions</button>
       <button data-tab="library">Your library</button>
     </aside>
     <div class="store-main">
       <header class="store-head"><h2></h2><p class="hint"></p></header>
       <div class="store-grid"></div>
+      <div class="store-ext" hidden></div>
     </div></div>`);
   let tab = "aquaris";
   const heads = {
     aquaris: ["Aquaris apps", "Made by Aquaris, for Aquaris. Nothing from the internet, nothing to sign in to."],
     web: ["Web apps", "Websites that work great as apps, including ones that do the job of programs on Windows and Mac. Get any you like, or add your own."],
+    extensions: ["Extensions", "Firefox extensions work everywhere in Aquaris: in every app, window and Aeris tab. uBlock Origin blocks ads in all of them at once."],
     library: ["Your library", "Everything you have in Aquaris."]
   };
   const isIn = a => everyApp().some(x => x.id === a.id);
@@ -2976,12 +2979,25 @@ function buildStore(page, win) {
     page.querySelectorAll(".store-nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
     page.querySelector(".store-head h2").textContent = heads[tab][0];
     page.querySelector(".store-head p").textContent = heads[tab][1];
-    const grid = page.querySelector(".store-grid");
+    const grid = page.querySelector(".store-grid"), ext = page.querySelector(".store-ext");
+    grid.hidden = tab === "extensions";
+    ext.hidden = tab !== "extensions";
+    if (tab === "extensions") { if (!ext.dataset.drawn && typeof drawExtensionsPage === "function") { ext.dataset.drawn = "1"; drawExtensionsPage(ext); } return; }
     grid.textContent = "";
     const list = tab === "aquaris" ? OWN_APPS.filter(a => a.id !== "aquaapps")
-      : tab === "web" ? [...AQUARIS_APPS, ...settings.aquarisApps]
+      : tab === "web" ? AQUARIS_APPS   // the store's own; websites you added yourself are in Your library
       : everyApp().filter(a => a.id !== "aquaapps");
-    for (const app of list) {
+    // Web apps come in sections (School & work, Calls & chat…); anything not in one goes at the end
+    const sections = tab !== "web" ? [[null, list]] : (() => {
+      const placed = new Set(WEB_APP_SECTIONS.flatMap(x => x[1]));
+      const out = WEB_APP_SECTIONS.map(([t, ids]) => [t, ids.map(id => list.find(a => a.id === id)).filter(Boolean)]);
+      const rest = list.filter(a => !placed.has(a.id));
+      if (rest.length) out.push(["More", rest]);
+      return out.filter(x => x[1].length);
+    })();
+    for (const [title, apps] of sections) {
+    if (title) grid.append(html("h3", "store-cat", title));
+    for (const app of apps) {
       const card = html("div", "store-card");
       card.append(tile(app, "big"));
       const words = html("div", "store-words");
@@ -3012,6 +3028,7 @@ function buildStore(page, win) {
       }
       card.append(btns);
       grid.append(card);
+    }
     }
     if (tab === "web") {
       const add = html("button", "store-card store-add");
@@ -4131,7 +4148,7 @@ function squareIcon(file) {
   });
 }
 
-// Take an app out of Aquaris (AquaApps can bring it back)
+// Take an app out of Aquaris (the Aqua Store can bring it back)
 async function uninstall(app) {
   for (const w of wins.filter(w => w.app.id === app.id)) closeWin(w);
   await save({ aquarisRemoved: [...new Set([...settings.aquarisRemoved, app.id])], aquarisGot: settings.aquarisGot.filter(i => i !== app.id), aquarisPinned: settings.aquarisPinned.filter(i => i !== app.id) });
@@ -4331,6 +4348,7 @@ function openAbout() {
   setHTML(made.page, `
     <div class="about-head"><span class="about-logo"></span><div><h2>Aquaris</h2><p class="hint">A desktop made of web apps, running on Aeris's engine</p></div></div>
     <p>Apps like Discord and Zoom on your computer are really websites, each packed with its own copy of a whole browser. Five of them means five browsers running at once. In Aquaris they're the website versions, all sharing <b>one</b> engine, so they use much less memory.</p>
+    <p>That engine is <b>Gecko</b>, Firefox's own (made by Mozilla, a non-profit). So Aquaris isn't a Google Chrome extension that dresses up a new-tab page: it's its own program, with real windows, your Wi-Fi, sound and files, and Firefox extensions that work across the whole desktop.</p>
     <h3>Tips</h3>
     <ul>
       <li>Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> to search for anything.</li>

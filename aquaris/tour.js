@@ -18,8 +18,9 @@ const WHATS_NEW = [
     ["folder", "App folders", "Drag an app onto another app, on the desktop or in the start menu, to make a folder, just like on a phone."],
     ["view", "Tab pictures", "In Aeris, hold Ctrl and tap Tab to see pictures of your tabs. Let go to jump to one."],
     ["globe", "Aeris looks like Aeris", "The Aeris window follows your Customize choices, has tab groups, and links can open in a new tab, window, desktop or group."],
-    ["store", "24 more web apps", "AquaApps → Web apps now has websites that do the job of computer programs: Microsoft 365, Canva, draw.io, Desmos, Tinkercad, Scratch, a PDF toolbox and more."],
-    ["box", "Firefox extensions", "Add uBlock Origin, Dark Reader and more from Add-ons → Browser extensions."],
+    ["store", "Aqua Store", "AquaApps is now the Aqua Store. Web apps has new websites that do the job of computer programs, picking private ones where possible (Proton Mail, CryptPad, Jitsi, Ente…), plus Teams, Meet, StreamYard instead of OBS, and Claude, Gemini and ChatGPT."],
+    ["wifi", "Internet speed test", "Open the Wi-Fi menu and press \"Test my speed\" to see your download, upload and ping, like fast.com."],
+    ["box", "Firefox extensions", "Add uBlock Origin, Dark Reader and more from Aqua Store → Extensions. They work in every app and window."],
     ["clock", "A Bauhaus clock", "The Clock app is made of bold shapes now, with three faces and four colour sets. Click the gear to change it."],
     ["star", "The Aquaris pointer", "Aquaris's own pointer is on by default, and it stays the same inside app windows. Over links and buttons it turns into a hand."],
     ["search", "Spotlight is an add-on", "Spotlight (Ctrl+Space) replaced Ripple. It's on by default, and you can turn it off in Add-ons."]

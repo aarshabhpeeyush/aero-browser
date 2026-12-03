@@ -56,32 +56,53 @@ const AQUARIS_APPS = [
 const AQUARIS_PINNED = ["discord", "ytmusic", "whatsapp", "photopea"];
 
 // ----- Websites that can stand in for programs on Windows and Mac -----
-// Not on your desktop to begin with: get them from AquaApps → Web apps. Each one wears its website's
+// Not on your desktop to begin with: get them from Aqua Store → Web apps. Each one wears its website's
 // own icon (the symbol only shows until that's found). "instead" says which program it replaces.
 const AQUARIS_EXTRA_APPS = [
-  ["office", "Microsoft 365", "https://www.office.com/", "#d83b01", "file", "Word, Excel and PowerPoint, free online", "Microsoft Office"],
-  ["sheets", "Google Sheets", "https://docs.google.com/spreadsheets/", "#0f9d58", "grid", "Spreadsheets", "Excel or Numbers"],
-  ["slides", "Google Slides", "https://docs.google.com/presentation/", "#f4b400", "view", "Presentations", "PowerPoint or Keynote"],
-  ["outlook", "Outlook", "https://outlook.live.com/mail/", "#0078d4", "mail", "Email and calendar", "Outlook or Mail"],
-  ["gcal", "Google Calendar", "https://calendar.google.com/", "#1a73e8", "clock", "Your calendar", "Calendar"],
-  ["keep", "Google Keep", "https://keep.google.com/", "#fbbc04", "pencil", "Notes, lists and reminders", "OneNote or Notes"],
-  ["gphotos", "Google Photos", "https://photos.google.com/", "#ea4335", "camera", "Your photos, backed up", "Photos"],
+  // Where there's a good one, these are the PRIVATE choice: open source, end-to-end encrypted, or
+  // they do their work on your own computer instead of uploading your files.
+  ["teams", "Microsoft Teams", "https://teams.microsoft.com/", "#5059c9", "chat", "Chats, calls and classes", "the Teams app"],
+  ["classroom", "Google Classroom", "https://classroom.google.com/", "#1e8e3e", "school", "Classes and homework", "the Classroom app"],
+  ["cryptpad", "CryptPad", "https://cryptpad.fr/", "#0087ff", "grid", "Encrypted documents, spreadsheets, slides and whiteboards", "Word, Excel or PowerPoint"],
+  ["protonmail", "Proton Mail", "https://mail.proton.me/", "#6d4aff", "mail", "Encrypted email", "Outlook or Mail"],
+  ["protoncal", "Proton Calendar", "https://calendar.proton.me/", "#6d4aff", "clock", "An encrypted calendar", "Calendar"],
+  ["protondrive", "Proton Drive", "https://drive.proton.me/", "#6d4aff", "drive", "Encrypted cloud storage", "OneDrive or iCloud Drive"],
+  ["stdnotes", "Standard Notes", "https://app.standardnotes.com/", "#086dd6", "pencil", "Encrypted notes", "OneNote or Notes"],
+  ["bentopdf", "BentoPDF", "https://bentopdf.com/", "#e23b3b", "book", "PDF tools that never upload your files", "Adobe Acrobat"],
+  ["meet", "Google Meet", "https://meet.google.com/", "#00897b", "video", "Video calls", "the Meet app"],
+  ["jitsi", "Jitsi Meet", "https://meet.jit.si/", "#1d76ba", "video", "Free, private video calls, no account needed", "Zoom or FaceTime"],
   ["canva", "Canva", "https://www.canva.com/", "#00c4cc", "brush", "Posters, slides, videos and more", "Publisher or Pages"],
-  ["excalidraw", "Excalidraw", "https://excalidraw.com/", "#6965db", "pencil", "A hand-drawn whiteboard", "Whiteboard or Freeform"],
-  ["diagrams", "draw.io", "https://app.diagrams.net/", "#f08705", "split", "Flowcharts and diagrams", "Visio"],
-  ["clipchamp", "Clipchamp", "https://app.clipchamp.com/", "#7e57c2", "film", "Video editing", "Clipchamp or iMovie"],
-  ["audiomass", "AudioMass", "https://audiomass.co/", "#2d3748", "speaker", "Record and edit sound", "Audacity"],
+  ["penpot", "Penpot", "https://design.penpot.app/", "#1f1f1f", "brush", "Open-source design and prototypes", "Figma or Sketch"],
+  ["excalidraw", "Excalidraw", "https://excalidraw.com/", "#6965db", "pencil", "A hand-drawn whiteboard (encrypted when shared)", "Whiteboard or Freeform"],
+  ["diagrams", "draw.io", "https://app.diagrams.net/", "#f08705", "split", "Flowcharts and diagrams, kept on your computer", "Visio"],
+  ["streamyard", "StreamYard", "https://streamyard.com/", "#2b6cf6", "film", "Stream live or record shows, with guests and layouts", "OBS"],
+  ["audiomass", "AudioMass", "https://audiomass.co/", "#2d3748", "speaker", "Record and edit sound, on your computer", "Audacity"],
   ["bandlab", "BandLab", "https://www.bandlab.com/studio", "#f12c18", "music", "Make music with instruments and loops", "GarageBand"],
-  ["squoosh", "Squoosh", "https://squoosh.app/", "#ff3385", "down", "Shrink and convert pictures", "Paint's Resize or Preview"],
-  ["pdf24", "PDF24 Tools", "https://tools.pdf24.org/en/", "#e53935", "book", "Merge, split, sign and convert PDFs", "Adobe Acrobat"],
-  ["ezyzip", "ezyZip", "https://www.ezyzip.com/", "#43a047", "box", "Open and make .zip, .rar and .7z files", "WinRAR or 7-Zip"],
-  ["desmos", "Desmos", "https://www.desmos.com/calculator", "#2f7a3c", "calc", "A graphing calculator", "a graphing calculator"],
-  ["tinkercad", "Tinkercad", "https://www.tinkercad.com/dashboard", "#1477d1", "box", "3D design, circuits and code blocks", "3D design programs"],
+  ["squoosh", "Squoosh", "https://squoosh.app/", "#ff3385", "down", "Shrink and convert pictures, on your computer", "Paint's Resize or Preview"],
   ["jupyter", "Python (JupyterLite)", "https://jupyter.org/try-jupyter/lab/", "#f37626", "code", "Python that runs right in Aquaris", "Python and IDLE"],
   ["scratch", "Scratch", "https://scratch.mit.edu/projects/editor/", "#ff8c1a", "game", "Make games and stories with blocks", "the Scratch app"],
-  ["gtranslate", "Google Translate", "https://translate.google.com/", "#4285f4", "chat", "Translate words and pages", "Translator"],
-  ["gmaps", "Google Maps", "https://www.google.com/maps", "#34a853", "globe", "Maps and directions", "Maps"],
+  ["desmos", "Desmos", "https://www.desmos.com/calculator", "#2f7a3c", "calc", "A graphing calculator", "a graphing calculator"],
+  ["tinkercad", "Tinkercad", "https://www.tinkercad.com/dashboard", "#1477d1", "box", "3D design, circuits and code blocks", "3D design programs"],
+  ["ente", "Ente Photos", "https://web.ente.io/", "#00b33c", "camera", "Encrypted photo backup", "Google Photos or iCloud Photos"],
+  ["libretranslate", "LibreTranslate", "https://libretranslate.com/", "#2c7be5", "chat", "Open-source translation", "Translator"],
+  ["osm", "OpenStreetMap", "https://www.openstreetmap.org/", "#7ebc6f", "globe", "Free maps made by people everywhere", "Maps"],
   ["remote", "Chrome Remote Desktop", "https://remotedesktop.google.com/access", "#1a73e8", "pc", "Use another computer from here", "Remote Desktop"],
-  ["fast", "Fast.com", "https://fast.com/", "#e50914", "wifi", "How fast is my internet?", "a speed test app"]
+  ["ezyzip", "ezyZip", "https://www.ezyzip.com/", "#43a047", "box", "Open and make .zip, .rar and .7z files, on your computer", "WinRAR or 7-Zip"],
+  ["bitwarden", "Bitwarden", "https://vault.bitwarden.com/", "#175ddc", "lock", "An open-source, encrypted password manager", "a password manager"],
+  // AI helpers (no "private" swap for these)
+  ["claude", "Claude", "https://claude.ai/", "#d97757", "star", "Claude, the AI assistant by Anthropic", ""],
+  ["gemini", "Gemini", "https://gemini.google.com/", "#4285f4", "star", "Google's AI assistant", ""],
+  ["chatgpt", "ChatGPT", "https://chatgpt.com/", "#10a37f", "chat", "OpenAI's AI assistant", ""]
 ].map(([id, name, url, color, symbol, about, instead]) => ({ id, name, url, color, symbol, about, instead, extra: true }));
 AQUARIS_APPS.push(...AQUARIS_EXTRA_APPS);
+
+// Sections on the Web apps page, so similar apps sit together (Docs next to Sheets and Slides)
+const WEB_APP_SECTIONS = [
+  ["School & work", ["gmail", "docs", "classroom", "teams", "cryptpad", "protonmail", "protoncal", "protondrive", "stdnotes", "bentopdf"]],
+  ["Calls & chat", ["discord", "whatsapp", "zoom", "meet", "jitsi"]],
+  ["AI", ["claude", "gemini", "chatgpt"]],
+  ["Music & videos", ["ytmusic", "youtube"]],
+  ["Create", ["photopea", "canva", "penpot", "excalidraw", "diagrams", "opencut", "streamyard", "audiomass", "bandlab", "squoosh"]],
+  ["Code & science", ["vscode", "jupyter", "scratch", "desmos", "tinkercad"]],
+  ["Handy tools", ["ente", "libretranslate", "osm", "remote", "ezyzip", "bitwarden"]]
+];
