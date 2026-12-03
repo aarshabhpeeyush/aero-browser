@@ -152,7 +152,7 @@ const DEFAULTS = {
   aquarisSpace: "s1",         // the desktop you're on
   aquarisDrops: [],           // AquaDrop: what was sent and received (no file contents)
   aquarisMyThemes: [],        // Theme Studio: your own themes
-  aquarisAddons: {},          // Add-ons: { bar, tiler, ripple } each { on, …its settings }
+  aquarisAddons: {},          // Add-ons: { bar, tiler, spotlight, island… } each { on, …its settings }
   aquarisRippleHits: {},      // Ripple: how often you picked each result (they come first)
   aquarisWallLib: [],         // your own wallpapers: { id, name, thumb } (the pictures are in Aquaris's storage)
   aquarisWallShow: null,      // wallpaper slideshow: { on, minutes, shuffle }
@@ -208,7 +208,7 @@ const OWN_APPS = [
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
   { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
   { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] },
-  { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler and Ripple: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
+  { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler, Spotlight and more: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
 const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(onWeb && a.id === "pcgames") && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));

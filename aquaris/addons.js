@@ -2,22 +2,33 @@
 // Add-ons app, and each has its own settings (kept in aquarisAddons, which syncs).
 //  - Aqua Bar: the top bar as a status bar made of modules, in sections or "islands"
 //  - Tide Tiler: a tiling window manager (windows fill the screen side by side, keyboard driven)
-//  - Ripple: a keyboard launcher with action keywords (g, yt, >, =, em, t…) that learns what you pick
+//  - Spotlight: the search box (on unless you turn it off)
 
 const ADDON_DEFAULTS = {
   bar: { on: false, style: "islands", height: 36, left: ["launcher", "workspaces", "title"], center: ["clock"], right: ["media", "weather", "cpu", "memory", "wifi", "volume", "battery", "bell", "control"], text: "Stay curious",
     colour: "glass", custom: "#1e293b", opacity: 90, radius: 12, textSize: 13, shadow: true, iconsOnly: false, clock: "24", seconds: false, showDate: true, ws: "numbers", titleWidth: 360 },
   tiler: { on: false, layout: "dwindle", gap: 8, outer: 8, ratio: 0.55, floatNew: false,
-    border: true, borderColour: "", borderWidth: 2, dim: 0, corners: 12, animate: true },
-  ripple: { on: false, engine: "duck", max: 8, off: [],
-    place: "top", width: 680, look: "glass", custom: "#0f172a", opacity: 92, radius: 18, textSize: 22, subs: true, icons: true, foot: true, hint: "Search apps, windows, files… or type ? for keywords" }
+    border: true, borderColour: "", borderWidth: 2, dim: 0, corners: 12, animate: true }
 };
 const addon = id => ({ ...ADDON_DEFAULTS[id], ...(settings.aquarisAddons?.[id] || {}) });
 async function setAddon(id, changes) {
   await save({ aquarisAddons: { ...(settings.aquarisAddons || {}), [id]: { ...addon(id), ...changes } } });
   applyAddons();
 }
-function applyAddons() { applyBar(); styleTiler(); tilerKick(true); styleRipple(); }
+ADDON_DEFAULTS.spotlight = { on: true };
+// Spotlight is Aquaris's search box. It's an add-on so you can turn it off: then the search button
+// goes and Ctrl+Space does nothing.
+function applySpotlight() {
+  const on = addon("spotlight").on;
+  $("#tbSearch").hidden = !on;
+  if (!on) $("#spotlight").hidden = true;
+}
+const _toggleOverlaySpotlight = toggleOverlay;
+toggleOverlay = function (sel, open) {
+  if (sel === "#spotlight" && !addon("spotlight").on) return;
+  return _toggleOverlaySpotlight.apply(this, arguments);
+};
+function applyAddons() { applyBar(); styleTiler(); tilerKick(true); applySpotlight(); }
 
 // ======================================================================================
 // ===================================== AQUA BAR ========================================
@@ -342,214 +353,13 @@ addEventListener("keydown", e => {
 windowHooks.push(() => tilerKick(false));
 
 // ======================================================================================
-// ====================================== RIPPLE =========================================
-// ======================================================================================
-// A launcher you drive with the keyboard: type to find apps, windows, files and settings, or start
-// with a keyword to do one thing (g cats = search the web for cats). Alt+Space opens it (it takes
-// over from Spotlight while it's on). What you pick often comes first next time.
-
-const ENGINES = {
-  duck: ["DuckDuckGo", "https://duckduckgo.com/?q="], google: ["Google", "https://www.google.com/search?q="], bing: ["Bing", "https://www.bing.com/search?q="],
-  brave: ["Brave", "https://search.brave.com/search?q="], ecosia: ["Ecosia", "https://www.ecosia.org/search?q="]
-};
-const EMOJI = { smile: "😄", laugh: "😂", cry: "😭", heart: "❤️", fire: "🔥", thumbs: "👍", clap: "👏", party: "🎉", cool: "😎", think: "🤔", eyes: "👀", wave: "👋", star: "⭐", sparkle: "✨", rocket: "🚀", skull: "💀", ok: "👌", pray: "🙏", hundred: "💯", check: "✅", cross: "❌", warning: "⚠️", sun: "☀️", moon: "🌙", rain: "🌧️", snow: "❄️", cat: "🐱", dog: "🐶", fish: "🐟", game: "🎮", music: "🎵", book: "📚", pencil: "✏️", computer: "💻", phone: "📱", robot: "🤖", alien: "👽", ghost: "👻", pizza: "🍕", cake: "🎂", coffee: "☕", trophy: "🏆", medal: "🥇", money: "💰", bulb: "💡", lock: "🔒", key: "🔑", bell: "🔔", wrench: "🔧", gear: "⚙️", globe: "🌍", water: "💧", wave2: "🌊", shrug: "🤷", facepalm: "🤦", salute: "🫡", sweat: "😅", angry: "😠", wink: "😉", hug: "🤗", sleep: "😴", nerd: "🤓", brain: "🧠", muscle: "💪", flag: "🏁", calendar: "📅", clock: "⏰", mail: "📧" };
-const RIPPLE_ICON = (ui, color) => ({ id: "rp-" + ui, ui, color });
-const rpWeb = (name, url) => q => [{ icon: RIPPLE_ICON("search", "#2a86e8"), title: q ? `${name}: ${q}` : `Search ${name}`, sub: `Opens in ${browserName()}`, key: "", run: () => q && openInAeris([url + encodeURIComponent(q)]) }];
-const RIPPLE_PLUGINS = [
-  { kw: "g", name: "Web search", about: "Search the web with your search engine", find: q => rpWeb(ENGINES[addon("ripple").engine]?.[0] || "the web", ENGINES[addon("ripple").engine]?.[1] || ENGINES.duck[1])(q) },
-  { kw: "yt", name: "YouTube", about: "Search YouTube", find: q => [{ icon: anyApp("youtube") || RIPPLE_ICON("video", "#e5484d"), title: q ? `YouTube: ${q}` : "Search YouTube", sub: "Opens in the YouTube app", run: () => q && continueAt({ url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(q), app: "youtube" }) }] },
-  { kw: "wiki", name: "Wikipedia", about: "Look something up on Wikipedia", find: rpWeb("Wikipedia", "https://en.wikipedia.org/w/index.php?search=") },
-  { kw: "gh", name: "GitHub", about: "Search GitHub", find: rpWeb("GitHub", "https://github.com/search?q=") },
-  { kw: "=", name: "Calculator", about: "Do sums: = 12*(4+3)", find: q => {
-    const n = q ? quickSum(q.includes("+") || q.includes("-") || q.includes("*") || q.includes("/") || q.includes("^") || q.includes("%") ? q : q + "+0") : null;
-    return [{ icon: RIPPLE_ICON("calc", "#5b6b82"), title: n === null ? "Type a sum" : `= ${n.toLocaleString()}`, sub: n === null ? "Like 12*(4+3) or 2^10" : "Enter copies the answer", run: () => n !== null && copyText(String(n)) }];
-  } },
-  { kw: ">", name: "Run a command", about: "Run a command in a terminal (computer only)", pc: true, find: q => [{ icon: RIPPLE_ICON("code", "#1f2937"), title: q ? `Run: ${q}` : "Type a command", sub: "Opens a terminal window and runs it there", run: () => q && runInTerminal(q) }] },
-  { kw: "w", name: "Windows", about: "Jump to an open window", find: q => wins.filter(w => match(w.app.name + " " + ((w.view && viewTitle(w.view)) || ""), q) > 0).map(w => ({ icon: w.app, title: (w.view && viewTitle(w.view)) || w.app.name, sub: `${w.app.name} · ${spaceList().find(s => s.id === (w.space || "s1"))?.name || ""}`, run: () => restore(w) })) },
-  { kw: "x", name: "Close", about: "Close an open window", find: q => wins.filter(w => match(w.app.name, q) > 0).map(w => ({ icon: w.app, title: `Close ${w.app.name}`, sub: (w.view && viewTitle(w.view)) || "", run: () => closeWin(w) })) },
-  { kw: "c", name: "Clipboard", about: "Paste something you copied earlier", find: q => clipHistory.filter(t => match(t, q) > 0).slice(0, 20).map(t => ({ icon: RIPPLE_ICON("paste", "#64748b"), title: t.replace(/\s+/g, " ").slice(0, 90), sub: "Enter pastes it", run: () => pasteText(t) })) },
-  { kw: "em", name: "Emoji", about: "Find an emoji and copy it", find: q => Object.entries(EMOJI).filter(([n]) => !q || n.includes(q.toLowerCase())).slice(0, 24).map(([n, e]) => ({ emoji: e, title: `${e}  ${n}`, sub: "Enter copies it", run: () => copyText(e) })) },
-  { kw: "t", name: "Timer", about: "t 5m tea: a reminder in 5 minutes", find: q => {
-    const m = q.match(/^(\d+(?:\.\d+)?)\s*(s|sec|m|min|h|hr)?\s*(.*)$/i);
-    if (!m) return [{ icon: RIPPLE_ICON("clock", "#2a86e8"), title: "Type a time", sub: "Like 5m, 30s or 1h, then what it's for", run: () => {} }];
-    const unit = (m[2] || "m")[0].toLowerCase(), ms = +m[1] * (unit === "s" ? 1000 : unit === "h" ? 3600000 : 60000);
-    const what = m[3] || "Time's up";
-    return [{ icon: RIPPLE_ICON("clock", "#2a86e8"), title: `Remind me in ${m[1]}${unit}: ${what}`, sub: "You get a notification", run: () => { setTimeout(() => notify({ app: "clock", title: "Timer", body: what }), ms); toast({ title: "Timer set", body: `${what}, in ${m[1]}${unit}` }); } }];
-  } },
-  { kw: "s", name: "Settings", about: "Change a setting quickly", find: q => [
-    ["Dark mode", "Switch light and dark", () => save({ aquarisMode: document.body.dataset.mode === "dark" ? "light" : "dark" })],
-    ["Do Not Disturb", settings.aquarisDnd ? "On: turn it off" : "Off: turn it on", () => save({ aquarisDnd: !settings.aquarisDnd })],
-    ["Night light", settings.aquarisNight.on ? "On: turn it off" : "Off: turn it on", () => save({ aquarisNight: { ...settings.aquarisNight, on: !settings.aquarisNight.on } }).then(() => applyNight())],
-    ["Settings", "Open Aquaris Settings", () => openSystem("settings")],
-    ["Add-ons", "Aqua Bar, Tide Tiler, Ripple", () => openApp(anyApp("addons"))],
-    ["Theme Studio", "Design your own look", () => openApp(anyApp("studio"))]
-  ].filter(([n]) => match(n, q) > 0).map(([title, sub, run]) => ({ icon: SYSTEM.settings, title, sub, run })) },
-  { kw: "sys", name: "System", about: "Lock, task manager, screenshot, reload…", find: q => [
-    ["Lock", "Lock the screen", () => lockScreen()],
-    ["Switch account", "Pick who's using Aquaris", () => lockScreen()],
-    ["Task manager", "What's using memory and the processor", () => toggleOverlay("#tasks", true)],
-    ["Control Centre", "Wi-Fi, sound, brightness", () => toggleOverlay("#quick", true)],
-    ["Screenshot", "Capture the whole screen", () => typeof takeShot === "function" && takeShot()],
-    ["New desktop", "Add a desktop (Space)", () => goToSpace(spaceList().length + 1)],
-    ["Reload Aquaris", "Start Aquaris again", () => location.reload()]
-  ].filter(([n]) => match(n, q) > 0).map(([title, sub, run]) => ({ icon: RIPPLE_ICON("power", "#6b7a8f"), title, sub, run })) },
-  { kw: "?", name: "Help", about: "What Ripple can do", find: () => ripplePlugins().filter(p => p.kw !== "?").map(p => ({ icon: RIPPLE_ICON("info", "#2a86e8"), title: `${p.kw}  ${p.name}`, sub: p.about, keep: true, run: () => setRipple(p.kw + " ") })) }
-];
-const ripplePlugins = () => RIPPLE_PLUGINS.filter(p => !(p.pc && !inChrome) && !addon("ripple").off.includes(p.kw));
-function copyText(t) { inChrome ? clipboard(t) : navigator.clipboard?.writeText(t).catch(() => {}); toast({ title: "Copied", body: t.slice(0, 60) }); }
-// How well text matches: start of the text > start of a word > anywhere > letters in order
-function match(text, q) {
-  if (!q) return 1;
-  const t = String(text).toLowerCase(), s = q.toLowerCase().trim();
-  if (!s) return 1;
-  if (t.startsWith(s)) return 4;
-  if (t.split(/[\s\-_.·:]+/).some(w => w.startsWith(s))) return 3;
-  if (t.includes(s)) return 2;
-  let i = 0;
-  for (const ch of t) if (ch === s[i]) i++;
-  return i === s.length ? 1 : 0;
-}
-async function runInTerminal(cmd) {
-  try {
-    if (OS === "WINNT") await run("cmd.exe", ["/c", "start", "Ripple", "cmd.exe", "/k", cmd]);
-    else if (OS === "Darwin") await run("osascript", ["-e", `tell application "Terminal" to do script ${JSON.stringify(cmd)}`, "-e", 'tell application "Terminal" to activate']);
-    else {
-      for (const term of ["x-terminal-emulator", "konsole", "gnome-terminal", "xterm"]) {
-        if (!(await has(term))) continue;
-        const args = term === "gnome-terminal" ? ["--", "sh", "-c", cmd + "; exec sh"] : ["-e", "sh", "-c", cmd + "; exec sh"];
-        run(term, args).catch(() => {});
-        return;
-      }
-      throw new Error("No terminal found");
-    }
-  } catch (e) { toast({ title: "Ripple", body: `Couldn't run that: ${e.message}` }); }
-}
-// Everything without a keyword: apps, windows, Spotlight's finds, a sum, the web
-function rippleAll(q) {
-  const out = [];
-  for (const app of everyApp()) { const m = Math.max(match(app.name, q), match(app.about || "", q) > 1 ? 1 : 0); if (m) out.push({ icon: app, title: app.name, sub: app.about || "App", key: "app:" + app.id, m: m + 1, run: () => openApp(app) }); }
-  if (!q) return out;
-  for (const w of wins) { const t = (w.view && viewTitle(w.view)) || ""; const m = match(w.app.name + " " + t, q); if (m) out.push({ icon: w.app, title: t || w.app.name, sub: `Open window · ${w.app.name}`, key: "win:" + w.app.id, m, run: () => restore(w) }); }
-  for (const hook of spotlightHooks) {
-    try { for (const [group, items] of hook(q)) for (const it of items) out.push({ icon: it.app, title: it.title, sub: `${group}${it.kind ? " · " + it.kind : ""}`, m: 1.5, run: it.go }); } catch {}
-  }
-  const sum = quickSum(q.trim());
-  if (sum !== null) out.unshift({ icon: RIPPLE_ICON("calc", "#5b6b82"), title: `= ${sum.toLocaleString()}`, sub: "Enter copies the answer", m: 9, run: () => copyText(String(sum)) });
-  const R = addon("ripple");
-  out.push({ icon: RIPPLE_ICON("search", "#2a86e8"), title: `Search ${ENGINES[R.engine]?.[0] || "the web"} for “${q}”`, sub: `Opens in ${browserName()}`, m: 0.5, last: true, run: () => openInAeris([(ENGINES[R.engine]?.[1] || ENGINES.duck[1]) + encodeURIComponent(q)]) });
-  return out;
-}
-const hits = () => settings.aquarisRippleHits || {};
-function rippleResults(text) {
-  const sp = text.indexOf(" ");
-  const kw = sp > 0 ? text.slice(0, sp) : text.length <= 1 && ["=", ">", "?"].includes(text) ? text : null;
-  const plugin = kw && ripplePlugins().find(p => p.kw === kw.toLowerCase());
-  if (plugin) return { plugin, items: plugin.find(text.slice(kw.length).trim()) || [] };
-  const q = text.trim();
-  let items = rippleAll(q);
-  // Keywords that start with what you typed show as suggestions
-  if (q && q.length <= 4) for (const p of ripplePlugins()) if (p.kw.startsWith(q.toLowerCase()) && p.kw !== "?") items.push({ icon: RIPPLE_ICON("info", "#2a86e8"), title: `${p.kw}  ${p.name}`, sub: p.about, m: 1.2, keep: true, run: () => setRipple(p.kw + " ") });
-  const H = hits();
-  items = items.map((it, i) => ({ ...it, score: it.last ? -1 : (it.m || 1) * 10 + Math.log2(1 + (H[it.key] || 0)) * 4 - i * 0.001 })).sort((a, b) => b.score - a.score);
-  // The same thing found twice (an app and its open window): keep the better one
-  const seen = new Set();
-  items = items.filter(it => { const k = it.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-  return { plugin: null, items };
-}
-
-// ----- Ripple's window -----
-const ripple = html("div", "ripple");
-ripple.id = "ripple";
-ripple.hidden = true;
-setHTML(ripple, `<div class="rp-box"><div class="rp-bar">${icon("search")}<input class="rp-in" spellcheck="false" autocomplete="off" placeholder="Search apps, windows, files… or type ? for keywords"><span class="rp-kw" hidden></span></div><div class="rp-list" role="listbox"></div><div class="rp-foot"><span>↑↓ choose</span><span>↵ open</span><span>Tab fills in</span><span>? keywords</span></div></div>`);
-document.body.append(ripple);
-overlays.push("#ripple");
-const rpIn = ripple.querySelector(".rp-in"), rpList = ripple.querySelector(".rp-list"), rpKw = ripple.querySelector(".rp-kw");
-let rpItems = [], rpSel = 0;
-function drawRipple() {
-  const { plugin, items } = rippleResults(rpIn.value);
-  rpKw.hidden = !plugin;
-  rpKw.textContent = plugin ? plugin.name : "";
-  rpItems = items.slice(0, addon("ripple").max);
-  rpSel = Math.min(rpSel, Math.max(0, rpItems.length - 1));
-  rpList.textContent = "";
-  rpItems.forEach((it, i) => {
-    const row = html("button", "rp-item" + (i === rpSel ? " on" : ""));
-    row.setAttribute("role", "option");
-    const pic = it.emoji ? html("span", "rp-emoji", it.emoji) : tile(it.icon || RIPPLE_ICON("globe", "#6b7a8f"), "small");
-    const text = html("div", "rp-text");
-    text.append(html("b", "", it.emoji ? it.title.replace(it.emoji, "").trim() : it.title), html("small", "", it.sub || ""));
-    row.append(pic, text, html("kbd", "", i === rpSel ? "↵" : i < 9 ? `Alt+${i + 1}` : ""));
-    row.addEventListener("pointermove", () => { if (rpSel !== i) { rpSel = i; markRipple(); } });
-    row.addEventListener("click", () => pickRipple(i));
-    rpList.append(row);
-  });
-  if (!rpItems.length) rpList.append(html("p", "rp-none", "Nothing found"));
-}
-function markRipple() { [...rpList.children].forEach((r, i) => { r.classList.toggle("on", i === rpSel); const k = r.querySelector("kbd"); if (k) k.textContent = i === rpSel ? "↵" : i < 9 ? `Alt+${i + 1}` : ""; }); rpList.children[rpSel]?.scrollIntoView({ block: "nearest" }); }
-function pickRipple(i) {
-  const it = rpItems[i];
-  if (!it) return;
-  if (it.key) {
-    const H = { ...hits(), [it.key]: (hits()[it.key] || 0) + 1 };
-    const keys = Object.keys(H);
-    if (keys.length > 200) for (const k of keys.sort((a, b) => H[a] - H[b]).slice(0, keys.length - 200)) delete H[k];
-    save({ aquarisRippleHits: H });
-  }
-  if (!it.keep) toggleRipple(false);
-  it.run?.();
-}
-function setRipple(text) { rpIn.value = text; rpSel = 0; drawRipple(); rpIn.focus(); }
-function styleRipple() {
-  const R = addon("ripple"), s = ripple.style;
-  const bg = R.look === "solid" ? R.custom : R.look === "accent" ? "color-mix(in srgb, var(--accent) 35%, var(--glass-strong))" : "var(--glass-strong)";
-  s.setProperty("--rp-bg", `color-mix(in srgb, ${bg} ${R.opacity}%, transparent)`);
-  if (R.look === "solid") s.setProperty("--rp-ink", inkOn(R.custom)); else s.removeProperty("--rp-ink");
-  s.setProperty("--rp-w", R.width + "px");
-  s.setProperty("--rp-r", R.radius + "px");
-  s.setProperty("--rp-fs", R.textSize + "px");
-  ripple.classList.toggle("middle", R.place === "middle");
-  ripple.classList.toggle("solid-look", R.look !== "glass");
-  ripple.classList.toggle("no-subs", !R.subs);
-  ripple.classList.toggle("no-icons", !R.icons);
-  ripple.classList.toggle("no-foot", !R.foot);
-  rpIn.placeholder = R.hint || ADDON_DEFAULTS.ripple.hint;
-}
-function toggleRipple(open = ripple.hidden) {
-  closeOverlays("#ripple");
-  ripple.hidden = !open;
-  if (open) { rpIn.value = ""; rpSel = 0; drawRipple(); setTimeout(() => rpIn.focus(), 20); }
-}
-rpIn.addEventListener("input", () => { rpSel = 0; drawRipple(); });
-rpIn.addEventListener("keydown", e => {
-  if (e.key === "ArrowDown") { e.preventDefault(); rpSel = Math.min(rpItems.length - 1, rpSel + 1); markRipple(); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); rpSel = Math.max(0, rpSel - 1); markRipple(); }
-  else if (e.key === "Enter") { e.preventDefault(); pickRipple(rpSel); }
-  else if (e.key === "Escape") { e.preventDefault(); toggleRipple(false); }
-  else if (e.key === "Tab") {
-    e.preventDefault();
-    const it = rpItems[rpSel];
-    const kw = it?.keep && it.title.split(/\s+/)[0];
-    if (kw) setRipple(kw + " ");
-    else if (it) setRipple(it.title.replace(/^[^\w]*\s+/, ""));
-  } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); pickRipple(+e.code.slice(5) - 1); }
-});
-ripple.addEventListener("pointerdown", e => { if (e.target === ripple) toggleRipple(false); });
-// While Ripple is on, it opens wherever Spotlight would
-const _toggleOverlayRipple = toggleOverlay;
-toggleOverlay = function (sel, open) {
-  if (sel === "#spotlight" && addon("ripple").on) return toggleRipple(open ?? ripple.hidden);
-  return _toggleOverlayRipple.apply(this, arguments);
-};
-
-// ======================================================================================
 // =================================== THE ADD-ONS APP ===================================
 // ======================================================================================
 
 const ADDON_INFO = [
   ["bar", "Aqua Bar", "A status bar for the top of the screen, made of modules.", "sliders", "#0ea5e9"],
   ["tiler", "Tide Tiler", "Windows tile side by side, driven by the keyboard.", "grid", "#22c55e"],
-  ["ripple", "Ripple", "A keyboard launcher with keywords (Alt+Space).", "search", "#a35cff"]
+  ["spotlight", "Spotlight", "One search box for apps, windows, files, sums and the web (Ctrl+Space).", "search", "#a35cff"]
 ];
 function buildAddons(page, win) {
   setHTML(page, `<div class="mx-split"><aside class="mx-side ao-side"></aside><main class="mx-pane ao-pane"></main></div>`);
@@ -726,40 +536,11 @@ const ADDON_SETTINGS = {
     box.append(keys);
     return box;
   },
-  ripple(redraw) {
-    const R = addon("ripple"), box = html("div", "ao-set");
-    const eng = html("select", "ao-input");
-    for (const [id, [name]] of Object.entries(ENGINES)) eng.append(new Option(name, id, false, id === R.engine));
-    eng.addEventListener("change", () => setAddon("ripple", { engine: eng.value }));
-    box.append(row("Web search with", eng));
-    box.append(slider("Results shown", 4, 14, R.max, "", v => setAddon("ripple", { max: v })));
-    box.append(html("p", "hint", "Alt+Space (or the search button) opens Ripple while it's on. Keywords:"));
-    const kws = html("div", "ao-kws");
-    for (const p of RIPPLE_PLUGINS) {
-      if (p.pc && !inChrome) continue;
-      const l = html("label", "ao-kw");
-      const cb = Object.assign(html("input"), { type: "checkbox", checked: !R.off.includes(p.kw) });
-      cb.addEventListener("change", () => setAddon("ripple", { off: cb.checked ? R.off.filter(k => k !== p.kw) : [...R.off, p.kw] }));
-      l.append(cb, html("kbd", "", p.kw), html("b", "", p.name), html("small", "", p.about));
-      kws.append(l);
-    }
-    box.append(kws);
-    const set = (c, again) => setAddon("ripple", c).then(again ? redraw : undefined);
-    box.append(lookBox("ripple", L => {
-      L.append(row("Where", seg([["top", "Near the top"], ["middle", "Middle"]], R.place, v => set({ place: v }, true))));
-      L.append(row("Colour", seg([["glass", "Glass"], ["accent", "Accent tint"], ["solid", "Your colour"]], R.look, v => set({ look: v }, true))));
-      if (R.look === "solid") L.append(colour("Your colour", R.custom, v => set({ custom: v })));
-      L.append(slider("How solid", 40, 100, R.opacity, "%", v => set({ opacity: v })));
-      L.append(slider("Width", 480, 960, R.width, "px", v => set({ width: v })));
-      L.append(slider("Corner roundness", 4, 30, R.radius, "px", v => set({ radius: v })));
-      L.append(slider("Typing size", 15, 32, R.textSize, "px", v => set({ textSize: v })));
-      L.append(toggle("Show icons", R.icons, v => set({ icons: v })));
-      L.append(toggle("Show the second line under results", R.subs, v => set({ subs: v })));
-      L.append(toggle("Show the key hints at the bottom", R.foot, v => set({ foot: v })));
-      L.append(textIn("Hint in the box", R.hint, v => set({ hint: v }), 80));
-    }));
-    const open = html("button", "btn", "Try Ripple");
-    open.addEventListener("click", () => toggleRipple(true));
+  spotlight(redraw) {
+    const box = html("div", "ao-set");
+    box.append(html("p", "hint", "Ctrl+Space or Alt+Space, the search button in the top bar, or a three-finger tap on the iPad opens it. Type to find apps, open windows and tabs, settings, notes, captures and files, do sums, or search the web."));
+    const open = html("button", "btn", "Try Spotlight");
+    open.addEventListener("click", () => toggleOverlay("#spotlight", true));
     box.append(open);
     return box;
   }
@@ -773,4 +554,4 @@ storeHooks.push(changes => { if ("aquarisAddons" in changes) setTimeout(() => { 
 
 // For Aquaris's own tests
 const _stateAddons = window.Aquaris.state;
-window.Aquaris.state = () => ({ ..._stateAddons(), addon, setAddon, rippleResults, tileOrder: () => tileOrder });
+window.Aquaris.state = () => ({ ..._stateAddons(), addon, setAddon, tileOrder: () => tileOrder });
