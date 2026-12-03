@@ -217,7 +217,18 @@ function paintAerisFrame(win) {
   set("--ab-field", t.toolbar_field);
   set("--ab-field-text", t.toolbar_field_text || t.toolbar_text);
 }
-const paintAerisFrames = () => aerisWins().forEach(paintAerisFrame);
+// The colours in use in Aeris (its colour theme and the accent you picked), on top of the theme's
+function paintAerisColours(win) {
+  const c = window.aerisPcLook?.colors;
+  if (!c || !win?.el) return;
+  const set = (k, v) => v && win.el.style.setProperty(k, v);
+  set("--ab-frame-a", c["frame-a"]);
+  set("--ab-frame-b", c["frame-b"]);
+  set("--ab-accent", c.accent);
+  set("--ab-picked", c.accent);
+  set("--ab-text", c.text);
+}
+const paintAerisFrames = () => aerisWins().forEach(w => { paintAerisFrame(w); paintAerisColours(w); });
 if (inChrome) {
   try {
     const { LightweightThemeManager } = ChromeUtils.importESModule("resource://gre/modules/LightweightThemeManager.sys.mjs");
@@ -232,7 +243,14 @@ if (inChrome) {
   addEventListener("unload", () => Services.obs.removeObserver(onTheme, "lightweight-theme-styling-update"));
   // Each new Aeris window gets the colours too (after Aquaris's own look for it)
   const _applyAerisLookPc = applyAerisLook;
-  applyAerisLook = function (win) { _applyAerisLookPc(win); paintAerisFrame(win); };
+  applyAerisLook = function (win) { _applyAerisLookPc(win); paintAerisFrame(win); paintAerisColours(win); };
+  // Your Customize choices: Aeris writes them to a setting whenever you change one, and Aquaris
+  // reads it (and watches it), so the Aeris window here changes the moment you pick something
+  const readLook = () => { try { window.aerisPcLook = JSON.parse(Services.prefs.getStringPref("aeris.aquaris.look", "") || "null"); } catch { window.aerisPcLook = null; } };
+  readLook();
+  const onLook = () => { readLook(); aerisWins().forEach(w => applyAerisLook(w)); };
+  Services.prefs.addObserver("aeris.aquaris.look", onLook);
+  addEventListener("unload", () => Services.prefs.removeObserver("aeris.aquaris.look", onLook));
   lookHooks.push(paintAerisFrames);
 }
 

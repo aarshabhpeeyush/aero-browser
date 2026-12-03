@@ -41,7 +41,8 @@ const PREFS = {
   "browser.tabs.notes.enabled": "bool",
   "browser.tabs.unloadOnLowMemory": "bool",
   "browser.shell.checkDefaultBrowser": "bool",
-  "extensions.unifiedExtensions.button.always_visible": "bool"
+  "extensions.unifiedExtensions.button.always_visible": "bool",
+  "aeris.aquaris.look": "string"   // your Customize choices, for the Aeris window inside Aquaris
 };
 // Firefox's own pages (Settings, Add-ons…) in Aero style: one sheet, registered once for the whole app.
 // Its rules only match those pages (they're wrapped in @-moz-document), and it isn't swapped on every

@@ -2237,3 +2237,50 @@ body.island-rec #recBar { display: none; }
 .isl-title { flex: 1; min-width: 0; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 #island.isl-idle { justify-content: center; }
 #island .isl-clock { font-size: 12.5px; font-variant-numeric: tabular-nums; font-weight: 600; opacity: 0.85; }
+
+/* ================= Aeris inside Aquaris: tab groups, glossy buttons, round corners ================= */
+.ab-group { flex: none; align-self: center; height: 22px; min-width: 14px; max-width: 140px; padding: 0 9px; border-radius: 11px; background: var(--gc); color: #fff; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.2); }
+.ab-group:empty { padding: 0; width: 14px; }
+.ab-group.closed { opacity: 0.85; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 2px color-mix(in srgb, var(--gc) 45%, transparent); }
+.ab-group-name { flex: none; align-self: center; width: 110px; height: 22px; padding: 0 8px; border-radius: 11px; border: 2px solid var(--gc); background: #fff; color: #111; font-size: 11.5px; }
+.ab-tab.in-group { box-shadow: inset 0 -3px 0 var(--gc); }
+.aeris-win:is(.ab-bars-left, .ab-bars-right) .ab-group { align-self: stretch; max-width: none; border-radius: 6px; margin: 4px 0 2px; }
+/* Glossy window buttons, the way Aeris draws them */
+.aeris-win.ab-btns-glossy .caption button { border-radius: 5px; margin: 0 1px; color: #fff; border: 1px solid rgba(0, 20, 50, 0.45);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.15) 49%, rgba(0, 0, 0, 0.05) 51%, rgba(255, 255, 255, 0.25) 100%), color-mix(in srgb, var(--accent, #3d8bd4) 80%, #0b2a4a);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.aeris-win.ab-btns-glossy .caption .c-close { background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.12) 49%, rgba(0, 0, 0, 0.05) 51%, rgba(255, 255, 255, 0.25) 100%), #c9302c; padding: 0 14px; }
+.aeris-win.ab-btns-glossy .caption button:hover { filter: brightness(1.15) saturate(1.1); }
+.aeris-win.ab-mod-roundWindow { border-radius: 16px; overflow: hidden; }
+
+/* ================= Ctrl+Tab tab switcher (DockDoor style: pictures of your tabs) ================= */
+#tabSwitch { position: fixed; inset: 0; z-index: 100004; display: grid; place-items: center; }
+#tabSwitch[hidden] { display: none; }
+.ts-box { max-width: min(94vw, 1180px); padding: 14px; border-radius: 22px; background: var(--glass-strong); backdrop-filter: blur(36px) saturate(1.8); box-shadow: var(--rim), var(--shadow-2); }
+.ts-list { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+.ts-card { width: 224px; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 14px; color: var(--text); text-align: left; }
+.ts-card:hover { background: var(--hover); }
+.ts-card.on { background: var(--press); box-shadow: inset 0 0 0 2px var(--accent); }
+.ts-shot { height: 128px; border-radius: 9px; background: #fff left top / cover no-repeat; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--hairline, rgba(0, 0, 0, 0.12)), 0 4px 12px rgba(0, 0, 0, 0.18); overflow: hidden; }
+.ts-shot .tile.big { --size: 56px; }
+.ts-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ts-title { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ================= App folders (desktop and Start), like a phone's ================= */
+.folder-tile { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: calc(var(--size) * 0.07); padding: calc(var(--size) * 0.12); place-items: center;
+  background: rgba(255, 255, 255, 0.28) !important; backdrop-filter: blur(14px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 4px 10px rgba(0, 0, 0, 0.15) !important; }
+.folder-tile > .tile { --size: calc(var(--size-outer, 56px) * 0.36); width: 100%; height: 100%; border-radius: 22%; box-shadow: none; }
+.folder-tile > .tile .glyph { width: 70%; height: 70%; }
+.icon .folder-tile { --size-outer: 56px; }
+#launcher .ln-app .folder-tile { --size-outer: 64px; }
+.drop-into .tile { outline: 3px solid rgba(255, 255, 255, 0.85); outline-offset: 3px; transform: scale(1.1); transition: transform 0.15s var(--ease); }
+#folderPop { position: fixed; inset: 0; z-index: 100002; display: grid; place-items: center; background: rgba(0, 0, 0, 0.18); backdrop-filter: blur(8px); animation: fade 0.18s var(--ease); }
+#folderPop[hidden] { display: none; }
+.fp-panel { width: min(460px, 90vw); padding: 18px 18px 14px; border-radius: 28px; background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(40px) saturate(1.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 18px 50px rgba(0, 0, 0, 0.3); animation: pop 0.26s var(--spring); transition: opacity 0.15s; }
+.fp-panel.fp-leaving { opacity: 0.55; }
+.fp-name { display: block; width: 100%; margin: 0 0 12px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 22px; font-weight: 700; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); outline: none; }
+.fp-name:focus { background: rgba(255, 255, 255, 0.18); }
+.fp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; max-height: 60vh; overflow-y: auto; }
+.fp-app { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); background: none !important; }
+.fp-app .tile { --size: 60px; }
+.fp-app.fp-drag { z-index: 2; position: relative; opacity: 0.9; }

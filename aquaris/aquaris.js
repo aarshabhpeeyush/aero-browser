@@ -130,6 +130,7 @@ const DEFAULTS = {
   aquarisAutostart: true,     // start Aquaris when the computer starts
   aquarisHidden: [],          // apps taken off the desktop (still in the launcher)
   aquarisSpots: {},           // where each desktop icon sits: { id: [column, row] }
+  aquarisFolders: [],         // app folders, like a phone's: [{ id, name, apps: [app ids] }] — same on the desktop and Start
   aquarisNotes: [{ id: "first", text: "" }],
   aquarisNight: { on: false, warmth: 50 },  // Aquaris's night light
   aquarisRamLimit: { on: false, gb: 4 },    // like Opera GX's RAM limiter
@@ -833,21 +834,34 @@ function addTabs(win) {
 function drawTabs(win) {
   if (win.view && !win.tabs.includes(win.view)) win.tabs.push(win.view);   // the first tab (loadApp made it)
   win.tabs = win.tabs.filter(v => v.isConnected);
+  win.groups ??= [];
+  win.groups = win.groups.filter(g => win.tabs.some(v => v.dataset.group === g.id));   // empty groups go
   const strip = win.tabStrip;
-  const key = win.tabs.map(v => (v.dataset.shell || (v.dataset.tab ||= String(Math.random()).slice(2))) + (v === win.view ? "*" : "") + viewTitle(v)).join("|");
+  const key = win.tabs.map(v => (v.dataset.shell || (v.dataset.tab ||= String(Math.random()).slice(2))) + (v === win.view ? "*" : "") + (v.dataset.group || "") + viewTitle(v)).join("|")
+    + "#" + win.groups.map(g => g.id + g.name + g.colour + g.closed).join("|");
   if (strip.dataset.key === key) return;
   strip.dataset.key = key;
   strip.textContent = "";
+  let lastGroup = "";
   win.tabs.forEach((v, i) => {
-    const tab = html("div", "ab-tab" + (v === win.view ? " on" : ""));
+    const g = win.groups.find(x => x.id === v.dataset.group);
+    // A group's label, before its first tab
+    if (g && g.id !== lastGroup) strip.append(groupChip(win, g));
+    lastGroup = g?.id || "";
+    if (g?.closed && v !== win.view) return;   // a folded-up group hides its tabs (except the one you're on)
+    const tab = html("div", "ab-tab" + (v === win.view ? " on" : "") + (g ? " in-group" : ""));
+    if (g) tab.style.setProperty("--gc", GROUP_COLOURS[g.colour]);
     tab.setAttribute("role", "button");
     tab.append(html("span", "ab-tab-num", String(i + 1)));
     tab.append(html("span", "ab-tab-title", isNewTab(viewUrl(v)) ? "New Tab" : viewTitle(v) || viewUrl(v).replace(/^https?:\/\/(www\.)?/, "") || "New Tab"));
     const x = html("button", "ab-tab-x", "×");
     x.title = "Close tab";
+    x.addEventListener("pointerdown", e => e.stopPropagation());
     x.addEventListener("click", e => { e.stopPropagation(); closeTab(win, v); });
     tab.append(x);
     tab.addEventListener("click", () => switchTab(win, v));
+    tab.addEventListener("auxclick", e => { if (e.button === 1) { e.preventDefault(); closeTab(win, v); } });   // middle click closes, like Aeris
+    tab.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, tabMenu(win, v)); });
     strip.append(tab);
   });
   const plus = html("button", "ab-tab-new", "+");
@@ -855,15 +869,95 @@ function drawTabs(win) {
   plus.addEventListener("click", () => newTab(win));
   strip.append(plus);
 }
-function newTab(win, url = win.app.id === "meridian" ? win.app.url : inShell ? aerisNewTab() : AERIS_APP.url) {
+
+// ----- Tab groups: tabs that belong together, with a coloured label you can fold up -----
+const GROUP_COLOURS = { blue: "#3b82f6", purple: "#8b5cf6", cyan: "#06b6d4", orange: "#f97316", yellow: "#eab308", pink: "#ec4899", green: "#22c55e", grey: "#6b7280", red: "#ef4444" };
+function newGroup(win, tabs, name = "") {
+  win.groups ??= [];
+  const used = win.groups.map(g => g.colour);
+  const colour = Object.keys(GROUP_COLOURS).find(c => !used.includes(c)) || "blue";
+  const g = { id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, colour, closed: false };
+  win.groups.push(g);
+  for (const v of tabs) v.dataset.group = g.id;
+  keepGroupTogether(win, g);
+  drawTabs(win);
+  return g;
+}
+// A group's tabs sit next to each other
+function keepGroupTogether(win, g) {
+  const inG = win.tabs.filter(v => v.dataset.group === g.id);
+  if (!inG.length) return;
+  const at = win.tabs.indexOf(inG[0]);
+  const rest = win.tabs.filter(v => v.dataset.group !== g.id);
+  rest.splice(Math.min(at, rest.length), 0, ...inG);
+  win.tabs = rest;
+}
+function groupChip(win, g) {
+  const chip = html("button", "ab-group" + (g.closed ? " closed" : ""), g.name || "");
+  chip.style.setProperty("--gc", GROUP_COLOURS[g.colour]);
+  chip.title = g.closed ? "Show this group's tabs" : "Fold this group up";
+  chip.addEventListener("click", () => { g.closed = !g.closed; drawTabs(win); });
+  chip.addEventListener("contextmenu", e => {
+    e.preventDefault(); e.stopPropagation();
+    const tabs = () => win.tabs.filter(v => v.dataset.group === g.id);
+    showMenu(e, [
+      ["Name this group…", () => nameGroup(win, g, chip)],
+      ["Change colour…", () => setTimeout(() => showMenu(e, Object.keys(GROUP_COLOURS).map(c => [(c === g.colour ? "✓ " : "   ") + c[0].toUpperCase() + c.slice(1), () => { g.colour = c; drawTabs(win); }])), 0)],
+      [g.closed ? "Show its tabs" : "Fold it up", () => { g.closed = !g.closed; drawTabs(win); }],
+      ["New tab in this group", () => { const v = newTab(win); v.dataset.group = g.id; keepGroupTogether(win, g); drawTabs(win); }],
+      null,
+      ["Ungroup", () => { tabs().forEach(v => delete v.dataset.group); drawTabs(win); }],
+      ["Close the group", () => tabs().forEach(v => closeTab(win, v))]
+    ]);
+  });
+  chip.addEventListener("dblclick", e => { e.preventDefault(); nameGroup(win, g, chip); });
+  return chip;
+}
+// Name it right there on the label
+function nameGroup(win, g, chip) {
+  const input = Object.assign(html("input", "ab-group-name"), { value: g.name, placeholder: "Name" });
+  input.style.setProperty("--gc", GROUP_COLOURS[g.colour]);
+  chip.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = keep => { if (done) return; done = true; if (keep) g.name = input.value.trim(); win.tabStrip.dataset.key = ""; drawTabs(win); };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); e.stopPropagation(); });
+  input.addEventListener("blur", () => finish(true));
+}
+// Right-click a tab
+function tabMenu(win, v) {
+  const g = win.groups?.find(x => x.id === v.dataset.group);
+  const items = [
+    ["New tab to the right", () => { const n = newTab(win); win.tabs.splice(win.tabs.indexOf(n), 1); win.tabs.splice(win.tabs.indexOf(v) + 1, 0, n); if (g) n.dataset.group = g.id; drawTabs(win); }],
+    ["Duplicate tab", () => { const n = newTab(win, viewUrl(v), { after: v }); if (g) { n.dataset.group = g.id; drawTabs(win); } }],
+    null,
+    ["Add tab to a new group", () => { const ng = newGroup(win, [v]); setTimeout(() => { const chip = [...win.tabStrip.querySelectorAll(".ab-group")].find(c => c.style.getPropertyValue("--gc") === GROUP_COLOURS[ng.colour]); if (chip) nameGroup(win, ng, chip); }, 0); }]
+  ];
+  for (const other of (win.groups || []).filter(x => x !== g)) items.push([`Add tab to “${other.name || "Unnamed group"}”`, () => { v.dataset.group = other.id; keepGroupTogether(win, other); drawTabs(win); }]);
+  if (g) items.push(["Remove from group", () => { delete v.dataset.group; const rest = win.tabs.filter(t => t !== v); rest.push(v); win.tabs = rest; drawTabs(win); }]);
+  items.push(null, ["Close tab", () => closeTab(win, v)]);
+  if (win.tabs.length > 1) items.push(["Close other tabs", () => win.tabs.filter(t => t !== v).forEach(t => closeTab(win, t))]);
+  return items;
+}
+
+function newTab(win, url = win.app.id === "meridian" ? win.app.url : inShell ? aerisNewTab() : AERIS_APP.url, opts = {}) {
   const v = makeView(url);
   win.body.prepend(v);
-  win.tabs.push(v);
+  // Links open next to the tab they came from (and in its group); other new tabs go at the end
+  const from = opts.after || null;
+  if (from && win.tabs.includes(from)) {
+    win.tabs.splice(win.tabs.indexOf(from) + 1, 0, v);
+    if (from.dataset.group && opts.sameGroup !== false) v.dataset.group = from.dataset.group;
+  } else win.tabs.push(v);
   loadView(v, url);
+  if (opts.background) { v.classList.add("tab-off"); drawTabs(win); return v; }
   switchTab(win, v);
   if (isNewTab(url)) setTimeout(() => win.url.focus(), 50);
+  return v;
 }
 function switchTab(win, v) {
+  if (win.view && win.view !== v) tabShot(win.view, win);   // remember how the tab looked, for Ctrl+Tab
   win.view = v;
   v.dataset.used = Date.now();
   for (const t of win.tabs) t.classList.toggle("tab-off", t !== v);
@@ -877,14 +971,37 @@ function closeTab(win, v) {
   if (!win.tabs.length) return closeWin(win);
   if (win.view === v) switchTab(win, win.tabs[Math.max(0, i - 1)]);
   else updateBrowserBar(win);
+  drawTabs(win);
+}
+
+// A second Aeris window inside Aquaris (openApp would bring back the one that's open)
+function newAerisWin(url) {
+  if (!aerisInside()) return openAerisWindow(url ? [url] : []);
+  const app = { ...AERIS_APP };
+  if (url) Object.defineProperty(app, "url", { value: url });
+  const win = makeWindow({ app, title: AERIS_APP.name, kind: "app" });
+  addBrowserBar(win);
+  loadApp(win);
+  saveLayout();
+  return win;
+}
+// A link on a new desktop of its own
+async function openLinkOnNewDesktop(url) {
+  const list = spaceList(), id = "s" + Date.now().toString(36);
+  await save({ aquarisSpaces: [...list, { id, name: `Desktop ${list.length + 1}` }] });
+  await switchSpace(id, 1);
+  newAerisWin(url);
 }
 
 // ----- Aeris's look and Customize panel (iPad app) -----
 const aerisWins = () => wins.filter(w => w.el.classList.contains("aeris-win"));
 function applyAerisLook(win) {
-  const A = settings.aquarisAeris, el = win.el;
-  for (const c of [...el.classList]) if (/^ab-(bars|shape|size|mod)-/.test(c)) el.classList.remove(c);
-  el.classList.add("ab-bars-" + A.bars, "ab-shape-" + A.tabShape, "ab-size-" + A.size);
+  // On a computer, the choices you made in Aeris's own Customize (shared by Aeris, see browser.js);
+  // in the iPad app, the ones kept in Aquaris's settings
+  const pc = window.aerisPcLook;
+  const A = pc ? { ...settings.aquarisAeris, ...pc, theme: "", accent: "", mods: { ...settings.aquarisAeris.mods, ...pc.mods } } : settings.aquarisAeris, el = win.el;
+  for (const c of [...el.classList]) if (/^ab-(bars|shape|size|mod|btns)-/.test(c)) el.classList.remove(c);
+  el.classList.add("ab-bars-" + A.bars, "ab-shape-" + A.tabShape, "ab-size-" + A.size, "ab-btns-" + (A.winButtons || "simple"));
   for (const [k, on] of Object.entries(A.mods)) if (on) el.classList.add("ab-mod-" + k);
   // Where the tabs go: above or below the address bar, in the same row, or down a side
   const strip = win.tabStrip, bar = win.toolbar;
@@ -1109,7 +1226,8 @@ document.addEventListener("keydown", e => {
   if (!win?.toolbar || !isFront(win)) return;
   const v = win.view, ctrl = e.ctrlKey || e.metaKey;
   let done = true;
-  if (ctrl && e.key.toLowerCase() === "l") win.url.focus();
+  if (e.ctrlKey && e.key === "Tab" && win.tabs?.length > 1) stepTabSwitch(win, e.shiftKey ? -1 : 1);
+  else if (ctrl && e.key.toLowerCase() === "l") win.url.focus();
   else if (e.key === "F5" || (ctrl && e.key.toLowerCase() === "r")) v?.reload();
   else if (e.altKey && e.key === "ArrowLeft" && v?.canGoBack) v.goBack();
   else if (e.altKey && e.key === "ArrowRight" && v?.canGoForward) v.goForward();
@@ -1211,9 +1329,16 @@ function webMenu() {
   const items = [];
   const short = s => (s.length > 24 ? s.slice(0, 24) + "…" : s);
   if (c.onLink && c.linkURL) {
-    items.push(["Open link here", () => loadView(view, c.linkURL)]);
-    if (!win?.app.browser) items.push([`Open link in ${browserName()}`, () => openInAeris([c.linkURL])]);
-    items.push(["Copy link", () => clipboard(c.linkURL)], null);
+    const u = c.linkURL, tabbed = win?.tabs && win.app.id === "aeris";
+    if (tabbed) {
+      items.push(["Open link in new tab", () => newTab(win, u, { after: view, background: true })],
+        ["Open link in new window", () => newAerisWin(u)],
+        ["Open link on a new desktop", () => openLinkOnNewDesktop(u)],
+        ["Open link in new tab group", () => { const v = newTab(win, u, { after: view, background: true, sameGroup: false }); newGroup(win, [v]); }],
+        null);
+    } else if (!win?.app.browser) items.push([`Open link in ${browserName()}`, () => openInAeris([u])]);
+    items.push(["Open link here", () => loadView(view, u)]);
+    items.push(["Copy link", () => clipboard(u)], null);
   }
   if (c.onImage && c.mediaURL) {
     items.push([`Open picture in ${browserName()}`, () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
@@ -1411,6 +1536,9 @@ function appMenu(e, app, win) {
   const items = [[win ? "Show" : "Open", () => openApp(app)]];
   if (app.url && app.id !== "aeris" && !onWeb) items.push([`Open in ${browserName()}`, () => openInAeris([app.url])]);
   items.push(null, [onDesktop ? "Remove app" : "Show on desktop", () => save({ aquarisHidden: onDesktop ? [...settings.aquarisHidden, app.id] : settings.aquarisHidden.filter(i => i !== app.id) })]);
+  const inFolder = folderOf(app.id), others = appFolders().filter(f => f !== inFolder);
+  if (inFolder) items.push([`Take out of "${inFolder.name}"`, () => removeFromFolder(app.id)]);
+  if (others.length) items.push(["Put in a folder…", () => showMenu(e, others.map(f => [f.name, () => addToFolder(app.id, f)]))]);
   if (app.id !== "aeris") items.push([pinned ? "Remove from the dock" : "Keep in the dock", () => save({ aquarisPinned: pinned ? settings.aquarisPinned.filter(i => i !== app.id) : [...settings.aquarisPinned, app.id] })]);
   if (app.url && !app.music && (!onWeb || app.frame)) items.push([awake ? "Let it nap when hidden" : "Never nap this app", () => save({ aquarisAwake: awake ? settings.aquarisAwake.filter(i => i !== app.id) : [...settings.aquarisAwake, app.id] })]);
   if (win && !win.napped) items.push(["Nap now", () => { if (!win.state.startsWith("min")) minimise(win); nap(win); }]);
@@ -1713,6 +1841,7 @@ function drawCalendar() {
 
 const overlays = ["#launcher", "#spotlight", "#quick", "#calendar", "#menu", "#tasks", "#notifs", "#nowCard", "#mixer"];
 function closeOverlays(except) {
+  if (typeof closeFolder === "function") closeFolder();
   for (const s of overlays) if (s !== except) $(s).hidden = true;
   document.body.classList.toggle("launcher-open", except === "#launcher" && !$("#launcher").hidden);
 }
@@ -1818,21 +1947,138 @@ document.addEventListener("keydown", e => {
   if (e.key === "F11") { e.preventDefault(); toggleFullscreen(); }
 });
 
+// ----- Ctrl+Tab: the tab switcher, DockDoor style -----
+// Like the Mac's app switcher, but with a picture of each tab. Hold Ctrl and tap Tab to move along
+// (Shift goes back), let go of Ctrl to jump to that tab. Tabs are in "last used" order, so one quick
+// Ctrl+Tab flips back to the tab you were on before. Esc cancels; clicking a picture picks it.
+const tabSw = { open: false, win: null, items: [], index: 0 };
+async function tabShot(v, win) {
+  if (!inChrome || !v?.browsingContext?.currentWindowGlobal) return v?._shot || "";
+  try {
+    const front = win?.view || v, w = front.clientWidth || 1200, h = front.clientHeight || 800;
+    const bmp = await v.browsingContext.currentWindowGlobal.drawSnapshot(new DOMRect(0, 0, w, h), 0.3, "white");
+    const cv = document.createElement("canvas");
+    cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext("2d").drawImage(bmp, 0, 0);
+    bmp.close?.();
+    return (v._shot = cv.toDataURL("image/jpeg", 0.75));
+  } catch { return v._shot || ""; }
+}
+function tabSwitchBox() {
+  let box = $("#tabSwitch");
+  if (box) return box;
+  box = html("div");
+  box.id = "tabSwitch";
+  box.hidden = true;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Switch tab");
+  box.append(html("div", "ts-box"));
+  box.firstChild.append(html("div", "ts-list"));
+  box.addEventListener("pointerdown", e => { if (e.target === box) finishTabSwitch(false); });
+  document.body.append(box);
+  return box;
+}
+function stepTabSwitch(win, step) {
+  const box = tabSwitchBox();
+  if (!tabSw.open || tabSw.win !== win) {
+    const used = v => (v === win.view ? Infinity : +v.dataset.used || 0);
+    tabSw.items = [...win.tabs].sort((a, b) => used(b) - used(a));
+    tabSw.win = win;
+    tabSw.open = true;
+    tabSw.index = step > 0 ? 1 : tabSw.items.length - 1;
+    box.hidden = false;
+    drawTabSwitch(true);
+  } else {
+    const n = tabSw.items.length;
+    tabSw.index = (tabSw.index + step + n) % n;
+    drawTabSwitch(false);
+  }
+  // iPad keyboards don't say when Ctrl is let go: pick after a short pause
+  clearTimeout(tabSw.timer);
+  if (inShell) tabSw.timer = setTimeout(() => finishTabSwitch(true), 1300);
+}
+function drawTabSwitch(fresh) {
+  const list = $("#tabSwitch .ts-list");
+  if (fresh) {
+    list.textContent = "";
+    tabSw.items.forEach((v, i) => {
+      const card = html("button", "ts-card");
+      const pic = html("div", "ts-shot");
+      if (v._shot) pic.style.backgroundImage = `url("${v._shot}")`;
+      else pic.append(tile(tabSw.win.app, "big"));
+      const head = html("div", "ts-head");
+      head.append(tile(tabSw.win.app, "tiny"), html("span", "ts-title", viewTitle(v) || (isNewTab(viewUrl(v)) ? "New Tab" : viewUrl(v))));
+      card.append(pic, head);
+      card.addEventListener("click", () => { tabSw.index = i; finishTabSwitch(true); });
+      list.append(card);
+      // a fresh picture where we can get one (the page may have changed since)
+      tabShot(v, tabSw.win).then(url => { if (url) { pic.textContent = ""; pic.style.backgroundImage = `url("${url}")`; } });
+    });
+  }
+  [...list.children].forEach((c, i) => c.classList.toggle("on", i === tabSw.index));
+  list.children[tabSw.index]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function finishTabSwitch(go) {
+  if (!tabSw.open) return;
+  clearTimeout(tabSw.timer);
+  tabSw.open = false;
+  $("#tabSwitch").hidden = true;
+  const v = tabSw.items[tabSw.index], win = tabSw.win;
+  if (go && v && win.tabs.includes(v)) { switchTab(win, v); focusWin(win); }
+}
+addEventListener("keydown", e => {
+  if (!tabSw.open) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finishTabSwitch(false); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); stepTabSwitch(tabSw.win, 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); stepTabSwitch(tabSw.win, -1); }
+  else if (e.key === "Enter") { e.preventDefault(); finishTabSwitch(true); }
+}, true);
+addEventListener("keyup", e => { if (tabSw.open && e.key === "Control") finishTabSwitch(true); }, true);
+addEventListener("blur", () => finishTabSwitch(true));
+
 // ----- Launcher -----
 
 function drawLauncher(filter = "") {
   const q = filter.trim().toLowerCase();
   const grid = $("#lnApps");
   grid.textContent = "";
+  const shown = new Set();
   for (const app of [...everyApp(), SYSTEM.add, SYSTEM.settings]) {
     if (q && !app.name.toLowerCase().includes(q)) continue;
+    // Not searching: an app in a folder shows as its folder, where the folder's first app would be
+    const f = !q && !SYSTEM[app.id] && folderOf(app.id);
+    if (f) {
+      if (shown.has(f.id)) continue;
+      shown.add(f.id);
+      const b = html("button", "ln-app ln-folder");
+      b.append(folderTile(f), html("span", "", f.name));
+      b.dataset.folder = f.id;
+      b.title = folderApps(f).map(a => a.name).join(", ");
+      b.addEventListener("click", () => openFolder(f, b));
+      b.addEventListener("contextmenu", e => { e.preventDefault(); folderMenu(e, f, b); });
+      launcherDrop(b, id => addToFolder(id, f));
+      grid.append(b);
+      continue;
+    }
     const b = html("button", "ln-app");
     b.append(tile(app), html("span", "", app.name));
     b.title = app.about || "";
     b.addEventListener("click", () => { toggleOverlay("#launcher", false); openApp(app); });
-    if (!SYSTEM[app.id]) b.addEventListener("contextmenu", e => { e.preventDefault(); appMenu(e, app); });
+    if (!SYSTEM[app.id]) {
+      b.addEventListener("contextmenu", e => { e.preventDefault(); appMenu(e, app); });
+      // Drag an app onto another to make a folder, like on a phone
+      b.draggable = true;
+      b.dataset.app = app.id;
+      b.addEventListener("dragstart", e => { e.dataTransfer.setData("text/x-aquaris-app", app.id); e.dataTransfer.effectAllowed = "move"; });
+      launcherDrop(b, id => id !== app.id && makeFolder(id, app.id));
+    }
     grid.append(b);
   }
+}
+function launcherDrop(b, done) {
+  b.addEventListener("dragover", e => { if (e.dataTransfer.types.includes("text/x-aquaris-app")) { e.preventDefault(); b.classList.add("drop-into"); } });
+  b.addEventListener("dragleave", () => b.classList.remove("drop-into"));
+  b.addEventListener("drop", e => { e.preventDefault(); b.classList.remove("drop-into"); const id = e.dataTransfer.getData("text/x-aquaris-app"); if (id) done(id); });
 }
 $("#lnSearch").addEventListener("input", e => drawLauncher(e.target.value));
 $("#lnSearch").addEventListener("keydown", e => {
@@ -2427,42 +2673,68 @@ function drawIcons() {
   const { cols, rows } = gridSize();
   const spots = { ...settings.aquarisSpots };
   const taken = new Set(Object.values(spots).map(s => s.join()));
-  const apps = everyApp().filter(a => !settings.aquarisHidden.includes(a.id));
+  // Apps in a folder live inside the folder, so the folder gets the spot instead
+  const items = [
+    ...everyApp().filter(a => !settings.aquarisHidden.includes(a.id) && !folderOf(a.id)).map(app => ({ id: app.id, app })),
+    ...appFolders().map(folder => ({ id: folder.id, folder }))
+  ];
   // Icons without a spot go into the first free ones, top to bottom, then the next column
   let next = 0;
-  for (const app of apps) {
-    if (spots[app.id] && spots[app.id][0] < cols && spots[app.id][1] < rows) continue;
+  for (const it of items) {
+    if (spots[it.id] && spots[it.id][0] < cols && spots[it.id][1] < rows) continue;
     while (taken.has([Math.floor(next / rows), next % rows].join())) next++;
-    spots[app.id] = [Math.floor(next / rows), next % rows];
-    taken.add(spots[app.id].join());
+    spots[it.id] = [Math.floor(next / rows), next % rows];
+    taken.add(spots[it.id].join());
   }
-  apps.forEach((app, i) => {
-    const b = html("button", "icon");
+  items.forEach((it, i) => {
+    const b = html("button", "icon" + (it.folder ? " folder" : ""));
     b.setAttribute("role", "listitem");
-    b.append(tile(app), html("span", "", app.name));
-    b.title = app.about || "";
-    b.dataset.app = app.id;
-    const [c, r] = spots[app.id];
+    if (it.folder) {
+      b.append(folderTile(it.folder), html("span", "", it.folder.name));
+      b.title = folderApps(it.folder).map(a => a.name).join(", ");
+      b.dataset.folder = it.folder.id;
+      it.open = () => openFolder(it.folder, b);
+      it.menu = e => folderMenu(e, it.folder, b);
+    } else {
+      b.append(tile(it.app), html("span", "", it.app.name));
+      b.title = it.app.about || "";
+      b.dataset.app = it.app.id;
+      it.open = () => openApp(it.app);
+      it.menu = e => appMenu(e, it.app);
+    }
+    const [c, r] = spots[it.id];
     b.style.left = CELL.x + c * CELL.w + "px";
     b.style.top = CELL.y + r * CELL.h + "px";
     b.style.transitionDelay = document.body.classList.contains("opening") ? `${0.4 + i * 0.04}s` : "";
-    b.addEventListener("dblclick", () => openApp(app));
-    b.addEventListener("keydown", e => e.key === "Enter" && openApp(app));
-    b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); appMenu(e, app); });
-    b.addEventListener("pointerdown", e => dragIcon(e, b, app, spots));
+    b.addEventListener("dblclick", it.open);
+    b.addEventListener("keydown", e => e.key === "Enter" && it.open());
+    b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); it.menu(e); });
+    b.addEventListener("pointerdown", e => dragIcon(e, b, it, spots));
     box.append(b);
   });
 }
-function dragIcon(e, b, app, spots) {
+// Drag an icon to a new spot. Drop it right ON another app and they make a folder, like on a phone;
+// drop it on a folder and it goes in. Dropped next to the middle, the two just swap places.
+function dragIcon(e, b, it, spots) {
   if (e.button !== 0) return;
   $("#icons").querySelectorAll(".on").forEach(x => x.classList.remove("on"));
   b.classList.add("on");
   const sx = e.clientX, sy = e.clientY, left = parseFloat(b.style.left), top = parseFloat(b.style.top);
-  let moved = false, held = false;
+  let moved = false, held = false, into = null;
   try { b.setPointerCapture(e.pointerId); } catch {}
   // Fingers (iPad): a tap opens the app, holding a finger on it shows its menu
   const touch = e.pointerType === "touch";
-  const hold = touch ? setTimeout(() => { held = true; appMenu({ clientX: e.clientX, clientY: e.clientY, preventDefault() {}, stopPropagation() {} }, app); }, 550) : 0;
+  const hold = touch ? setTimeout(() => { held = true; it.menu({ clientX: e.clientX, clientY: e.clientY, preventDefault() {}, stopPropagation() {} }); }, 550) : 0;
+  const cellAt = () => {
+    const { cols, rows } = gridSize();
+    const x = parseFloat(b.style.left), y = parseFloat(b.style.top);
+    const c = Math.max(0, Math.min(cols - 1, Math.round((x - CELL.x) / CELL.w)));
+    const r = Math.max(0, Math.min(rows - 1, Math.round((y - CELL.y) / CELL.h)));
+    // "on top of" = within a third of the icon's middle
+    const close = Math.abs(x - (CELL.x + c * CELL.w)) < CELL.w * 0.33 && Math.abs(y - (CELL.y + r * CELL.h)) < CELL.h * 0.33;
+    const other = Object.keys(spots).find(id => id !== it.id && spots[id][0] === c && spots[id][1] === r && $(`#icons [data-app="${id}"], #icons [data-folder="${id}"]`));
+    return { c, r, other, close };
+  };
   const move = ev => {
     if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < (touch ? 10 : 5)) return;
     clearTimeout(hold);
@@ -2470,25 +2742,165 @@ function dragIcon(e, b, app, spots) {
     b.classList.add("dragging-icon");
     b.style.left = left + ev.clientX - sx + "px";
     b.style.top = top + ev.clientY - sy + "px";
+    const { other, close } = cellAt();
+    const target = !it.folder && other && close ? $(`#icons [data-app="${other}"], #icons [data-folder="${other}"]`) : null;
+    if (target !== into) { into?.classList.remove("drop-into"); into = target; into?.classList.add("drop-into"); }
   };
   const up = () => {
     b.removeEventListener("pointermove", move);
     b.classList.remove("dragging-icon");
+    into?.classList.remove("drop-into");
     clearTimeout(hold);
-    if (!moved) { if (touch && !held && !twoFingersLately()) openApp(app); return; }
-    const { cols, rows } = gridSize();
-    const c = Math.max(0, Math.min(cols - 1, Math.round((parseFloat(b.style.left) - CELL.x) / CELL.w)));
-    const r = Math.max(0, Math.min(rows - 1, Math.round((parseFloat(b.style.top) - CELL.y) / CELL.h)));
+    if (!moved) { if (touch && !held && !twoFingersLately()) it.open(); return; }
+    const { c, r, other, close } = cellAt();
+    if (into && other) {
+      const f = appFolders().find(f => f.id === other);
+      return f ? addToFolder(it.id, f) : makeFolder(it.id, other);
+    }
     // Someone already there? Swap places.
-    const other = Object.keys(spots).find(id => id !== app.id && spots[id][0] === c && spots[id][1] === r);
-    if (other) spots[other] = spots[app.id];
-    spots[app.id] = [c, r];
+    if (other) spots[other] = spots[it.id];
+    spots[it.id] = [c, r];
     save({ aquarisSpots: spots });
   };
   b.addEventListener("pointermove", move);
   b.addEventListener("pointerup", up, { once: true });
   b.addEventListener("pointercancel", up, { once: true });
 }
+
+// ----- App folders (desktop and Start share them) -----
+const appFolders = () => settings.aquarisFolders || [];
+const folderOf = id => appFolders().find(f => f.apps.includes(id));
+const folderApps = f => f.apps.map(appById).filter(Boolean);
+function folderTile(f, size = "") {
+  const t = html("span", "tile folder-tile" + (size ? " " + size : ""));
+  for (const app of folderApps(f).slice(0, 4)) t.append(tile(app));
+  return t;
+}
+// Saves the folders. Like a phone, a folder with only one app left goes away and the app takes its place.
+async function saveFolders(list) {
+  const spots = { ...settings.aquarisSpots };
+  const keep = [];
+  for (const f of list) {
+    const apps = [...new Set(f.apps)].filter(appById);
+    if (apps.length >= 2) keep.push({ ...f, apps });
+    else { if (apps[0] && spots[f.id]) spots[apps[0]] = spots[f.id]; delete spots[f.id]; }
+  }
+  await save({ aquarisFolders: keep, aquarisSpots: spots });
+  if (!$("#launcher").hidden) drawLauncher($("#lnSearch").value);
+  return keep;
+}
+const takeOut = (list, id) => list.map(f => ({ ...f, apps: f.apps.filter(a => a !== id) }));
+// A guess at a name from what the apps are (a phone does this too); you can change it straight away
+function folderName(apps) {
+  const words = apps.map(a => (a.about || "").toLowerCase()).join(" ");
+  const kinds = [["Games", /game|play|arcade/], ["Music", /music|song|listen/], ["School", /school|class|lesson|homework/], ["Chat", /chat|message|talk|mail/], ["Videos", /video|watch|stream/], ["Make", /design|draw|paint|edit|make/], ["Tools", /tool|calculat|clock|note|file/]];
+  return (kinds.find(([, re]) => re.test(words)) || ["Folder"])[0];
+}
+async function makeFolder(dragged, onto) {
+  const spots = { ...settings.aquarisSpots };
+  const f = { id: "f-" + Date.now().toString(36), name: folderName([appById(onto), appById(dragged)].filter(Boolean)), apps: [onto, dragged] };
+  if (spots[onto]) spots[f.id] = spots[onto];
+  delete spots[onto]; delete spots[dragged];
+  settings.aquarisSpots = spots;
+  const list = await saveFolders([...takeOut(appFolders(), dragged).map(f2 => f2.apps.includes(onto) ? { ...f2, apps: f2.apps.filter(a => a !== onto) } : f2), f]);
+  const made = list.find(x => x.id === f.id);
+  if (made) openFolder(made, null, { rename: true });
+  return made;
+}
+async function addToFolder(id, f) {
+  const spots = { ...settings.aquarisSpots };
+  delete spots[id];
+  settings.aquarisSpots = spots;
+  return saveFolders(takeOut(appFolders(), id).map(x => (x.id === f.id ? { ...x, apps: [...x.apps, id] } : x)));
+}
+async function removeFromFolder(id) {
+  const spots = { ...settings.aquarisSpots };
+  delete spots[id];
+  settings.aquarisSpots = spots;
+  return saveFolders(takeOut(appFolders(), id));
+}
+function folderMenu(e, f, from) {
+  showMenu(e, [
+    ["Open", () => openFolder(f, from)],
+    ["Rename", () => openFolder(f, from, { rename: true })],
+    null,
+    ["Take all the apps out", () => saveFolders(appFolders().filter(x => x.id !== f.id).concat({ ...f, apps: [] }))]
+  ]);
+}
+// The open folder: a glass panel with the apps, like a phone's. Click outside or press Esc to close it.
+// Drag an app out of the panel to take it out of the folder.
+function openFolder(f, from, { rename = false } = {}) {
+  let pop = $("#folderPop");
+  if (!pop) {
+    pop = html("div");
+    pop.id = "folderPop";
+    pop.addEventListener("pointerdown", e => { if (e.target === pop) closeFolder(); });
+    document.body.append(pop);
+  }
+  pop.textContent = "";
+  pop.hidden = false;
+  pop.dataset.folder = f.id;
+  const panel = html("div", "fp-panel");
+  const name = html("input", "fp-name");
+  name.value = f.name;
+  name.spellcheck = false;
+  name.setAttribute("aria-label", "Folder name");
+  const rn = () => { const v = name.value.trim() || "Folder"; if (v !== f.name) { f.name = v; saveFolders(appFolders().map(x => (x.id === f.id ? { ...x, name: v } : x))); } };
+  name.addEventListener("change", rn);
+  name.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); rn(); name.blur(); } });
+  const grid = html("div", "fp-grid");
+  for (const app of folderApps(f)) {
+    const b = html("button", "ln-app fp-app");
+    b.append(tile(app), html("span", "", app.name));
+    b.dataset.app = app.id;
+    b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, [["Open", () => { closeFolder(); closeOverlays(); openApp(app); }], ["Take out of the folder", () => folderTakeOut(app.id)]]); });
+    b.addEventListener("pointerdown", e => dragFromFolder(e, b, app, panel));
+    grid.append(b);
+  }
+  panel.append(name, grid);
+  pop.append(panel);
+  if (rename) setTimeout(() => { name.focus(); name.select(); }, 30);
+}
+function closeFolder() {
+  const pop = $("#folderPop");
+  if (!pop || pop.hidden) return;
+  pop.querySelector(".fp-name")?.dispatchEvent(new Event("change"));
+  pop.hidden = true;
+}
+async function folderTakeOut(id) {
+  const fid = $("#folderPop")?.dataset.folder;
+  const list = await removeFromFolder(id);
+  const f = list.find(x => x.id === fid);
+  f ? openFolder(f) : closeFolder();
+}
+function dragFromFolder(e, b, app, panel) {
+  if (e.button !== 0) return;
+  const sx = e.clientX, sy = e.clientY;
+  let moved = false;
+  try { b.setPointerCapture(e.pointerId); } catch {}
+  const move = ev => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+    moved = true;
+    b.classList.add("fp-drag");
+    b.style.transform = `translate(${ev.clientX - sx}px, ${ev.clientY - sy}px)`;
+    const r = panel.getBoundingClientRect();
+    panel.classList.toggle("fp-leaving", ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom);
+  };
+  const up = ev => {
+    b.removeEventListener("pointermove", move);
+    if (!moved) { closeFolder(); closeOverlays(); openApp(app); return; }
+    const out = panel.classList.contains("fp-leaving");
+    panel.classList.remove("fp-leaving");
+    b.classList.remove("fp-drag");
+    b.style.transform = "";
+    if (out) folderTakeOut(app.id);
+  };
+  b.addEventListener("pointermove", move);
+  b.addEventListener("pointerup", up, { once: true });
+  b.addEventListener("pointercancel", up, { once: true });
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && $("#folderPop") && !$("#folderPop").hidden) { e.preventDefault(); e.stopPropagation(); closeFolder(); } }, true);
+
 $("#desktop").addEventListener("pointerdown", e => {
   if (!e.target.closest(".icon")) $("#icons").querySelectorAll(".on").forEach(x => x.classList.remove("on"));
 });

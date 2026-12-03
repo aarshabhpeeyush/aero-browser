@@ -229,6 +229,16 @@ async function applyThemeNow() {
     await browser.aeris.setChromeStyle(await buildChromeCss(s, theme));
   }
 
+  // Aquaris draws its own Aeris window: it gets the same choices (layout, tab shape, buttons, size,
+  // mods and the colours in use) through a setting it watches
+  try {
+    const colors = plain ? null : s.colorTheme === "studio" ? null : activeColors(s, theme);
+    await browser.aeris.setPrefs({ "aeris.aquaris.look": JSON.stringify({
+      bars: s.bars, tabShape: s.tabShape, winButtons: s.winButtons, size: s.size, mods: { ...MODS, ...(s.mods || {}) },
+      colorTheme: s.colorTheme, theme: s.theme, colors
+    }) });
+  } catch {}
+
   // Then the website styles: fixes that make sites look right in Aeris, Aero's gentle restyle if
   // it's on, and the theme's own styles (websites.css for every site, sites/<domain>.css for one).
   const all = ["http://*/*", "https://*/*"];
