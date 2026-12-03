@@ -3400,6 +3400,8 @@ function buildCalculator(page) {
 }
 
 // ----- Clock: the time, a stopwatch and a timer -----
+// (running timers are listed here too, so the island in the top bar can show them)
+const clockTimers = new Set();
 function buildClock(page, win) {
   setHTML(page, `<div class="seg clk-tabs"><button data-t="clock" class="on">Clock</button><button data-t="stop">Stopwatch</button><button data-t="timer">Timer</button></div>
     <div class="clk-face"><b class="clk-big"></b><small class="clk-small"></small></div>
@@ -3420,8 +3422,16 @@ function buildClock(page, win) {
       button(tOn ? "Pause" : "Start", () => { if (tOn) { tLeft = tEnd - Date.now(); tOn = false; } else { tEnd = Date.now() + tLeft; tOn = true; } controls(); }, true);
     }
   };
+  const live = {
+    name: "Timer", win,
+    get on() { return tOn; }, get left() { return tOn ? tEnd - Date.now() : tLeft; },
+    held: false,   // paused from the island (so it stays there)
+    pause() { if (tOn) { tLeft = tEnd - Date.now(); tOn = false; this.held = true; } else if (tLeft > 0) { tEnd = Date.now() + tLeft; tOn = true; this.held = false; } controls(); },
+    stop() { tOn = false; tLeft = 5 * 60000; this.held = false; controls(); }
+  };
+  clockTimers.add(live);
   const tick = () => {
-    if (!wins.includes(win)) return clearInterval(timer);
+    if (!wins.includes(win)) { clockTimers.delete(live); return clearInterval(timer); }
     const now = new Date();
     if (mode === "clock") { big.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); small.textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
     if (mode === "stop") { big.textContent = dur(swRun + (swOn ? Date.now() - swStart : 0)); small.textContent = ""; }

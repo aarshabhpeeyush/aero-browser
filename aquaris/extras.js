@@ -442,19 +442,39 @@ async function startRecording() {
   if (rec.on) return;
   if (inShell) { rec.on = true; rec.started = Date.now(); showRecBar(); return shell.postMessage({ cmd: "record", on: true }); }
   if (!inChrome) return;
-  // Draw Aquaris into a canvas about 12 times a second, and record that canvas
+  // Your voice and your camera, if you asked for them (the camera is kept as its own video, so the
+  // editor can put it in a bubble wherever you like)
+  let mic = null, cam = null;
+  if (settings.aquarisCapMic) { try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (err) { notify({ app: "capture", title: "No microphone", body: "Recording without your voice.", from: "capture" }); } }
+  if (settings.aquarisCapCam) { try { cam = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }); } catch (err) { notify({ app: "capture", title: "No camera", body: "Recording without your camera.", from: "capture" }); } }
+  // Draw Aquaris into a canvas about 15 times a second, and record that canvas
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
   canvas.width = innerWidth; canvas.height = innerHeight;
-  const stream = canvas.captureStream(12);
-  const chunks = [];
-  rec.recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+  const stream = canvas.captureStream(15);
+  const chunks = [], camChunks = [];
+  const tracks = [...stream.getVideoTracks(), ...(mic ? mic.getAudioTracks() : [])];
+  rec.recorder = new MediaRecorder(new MediaStream(tracks), { mimeType: mic ? "video/webm;codecs=vp8,opus" : "video/webm" });
   rec.recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const camDone = new Promise(resolve => {
+    if (!cam) return resolve(null);
+    rec.camRec = new MediaRecorder(cam, { mimeType: "video/webm" });
+    rec.camRec.ondataavailable = e => e.data.size && camChunks.push(e.data);
+    rec.camRec.onstop = () => resolve(new Blob(camChunks, { type: "video/webm" }));
+  });
   rec.recorder.onstop = async () => {
     const blob = new Blob(chunks, { type: "video/webm" });
     const dir = capFolder(), name = capName("webm"), path = PathUtils.join(dir, name);
     await IOUtils.makeDirectory(dir, { ignoreExisting: true });
     await IOUtils.write(path, new Uint8Array(await blob.arrayBuffer()));
-    addCapture({ kind: "video", name, url: URL.createObjectURL(blob), path });
+    const camBlob = await camDone;
+    for (const s of [mic, cam]) s?.getTracks().forEach(t => t.stop());
+    let camInfo = null;
+    if (camBlob) {
+      const camPath = path.replace(/\.webm$/, " camera.webm");
+      await IOUtils.write(camPath, new Uint8Array(await camBlob.arrayBuffer()));
+      camInfo = { url: URL.createObjectURL(camBlob), path: camPath };
+    }
+    addCapture({ kind: "video", name, url: URL.createObjectURL(blob), path, cam: camInfo });
     notify({ app: "capture", title: "Recording saved", body: name, from: "capture" });
   };
   rec.on = true;
@@ -468,8 +488,9 @@ async function startRecording() {
       ctx.drawImage(bmp, 0, 0);
     } catch {}
     busy = false;
-  }, 83);
+  }, 66);
   rec.recorder.start(1000);
+  rec.camRec?.start(1000);
   showRecBar();
 }
 function stopRecording() {
@@ -480,6 +501,8 @@ function stopRecording() {
   $("#recBar")?.remove();
   if (inShell) return shell.postMessage({ cmd: "record", on: false });
   rec.recorder?.stop();
+  rec.camRec?.stop();
+  rec.camRec = null;
 }
 function showRecBar() {
   $("#recBar")?.remove();
@@ -504,11 +527,30 @@ function buildCapture(page, win) {
       <button class="cap-mode" data-m="area">${icon("cut")}<b>An area</b></button>
       <button class="cap-mode rec" data-m="record">${icon("video")}<b>Record</b></button>
     </div>
+    <div class="cap-opts"></div>
     <p class="hint cap-where"></p>
     <div class="cap-pick" hidden></div>
-    <h3>Captures</h3>
+    <div class="cap-list-head"><h3>Captures</h3><button class="mx-btn cap-open">Edit a recording…</button></div>
     <div class="cap-list"></div></div>`);
   page.querySelector(".cap-where").textContent = inShell ? "Screenshots and recordings go to your Photos." : `Saved in ${capFolder()}. Screenshots are copied too, ready to paste.`;
+  // Recording options: your voice, and your camera (for a bubble in the editor)
+  const opts = page.querySelector(".cap-opts");
+  if (inChrome) {
+    for (const [key, label] of [["aquarisCapMic", "Record my voice"], ["aquarisCapCam", "Record my camera too (for a bubble)"]]) {
+      const r = html("label", "cap-opt");
+      const cb = Object.assign(html("input", "mx-check"), { type: "checkbox", checked: !!settings[key] });
+      cb.addEventListener("change", () => save({ [key]: cb.checked }));
+      r.append(cb, html("span", "", label));
+      opts.append(r);
+    }
+    page.querySelector(".cap-open").addEventListener("click", async () => {
+      const paths = await aquarisPick({ title: "Choose a recording", start: capFolder(), filters: [{ title: "Videos", exts: ["webm", "mp4", "mkv", "mov", "m4v", "ogv"] }] });
+      if (!paths?.[0]) return;
+      const path = paths[0], camPath = path.replace(/\.webm$/i, " camera.webm");
+      const hasCam = camPath !== path && await IOUtils.exists(camPath);
+      editRecording({ kind: "video", name: PathUtils.filename(path), path, cam: hasCam ? { path: camPath } : null });
+    });
+  } else page.querySelector(".cap-open").hidden = true;
   const pickWin = page.querySelector(".cap-pick");
   page.querySelector(".cap-modes").addEventListener("click", async e => {
     const m = e.target.closest("[data-m]")?.dataset.m;
@@ -536,7 +578,12 @@ function buildCapture(page, win) {
     for (const c of captures) {
       const item = html("div", "cap-item");
       const media = c.kind === "video" ? Object.assign(html("video"), { src: c.url, controls: true }) : Object.assign(html("img"), { src: c.url, alt: c.name });
-      item.append(media, html("span", "", c.name));
+      item.append(media, html("span", "", c.name + (c.cam ? " · with camera" : "")));
+      if (c.kind === "video" && inChrome) {
+        const edit = html("button", "btn primary", "Edit");
+        edit.addEventListener("click", () => editRecording(c));
+        item.append(edit);
+      }
       if (c.path && inChrome) {
         const show = html("button", "btn", "Show in folder");
         show.addEventListener("click", () => { try { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(c.path); f.reveal(); } catch {} });
