@@ -130,14 +130,16 @@ const DEFAULTS = {
   aquarisAutostart: true,     // start Aquaris when the computer starts
   aquarisHidden: [],          // apps taken off the desktop (still in the launcher)
   aquarisSpots: {},           // where each desktop icon sits: { id: [column, row] }
-  aquarisFolders: [],         // app folders, like a phone's: [{ id, name, apps: [app ids] }] — same on the desktop and Start
+  aquarisFolders: [],
+  aquarisClock: {},           // the Bauhaus clock's look: { style, palette, numbers, seconds, sweep, date, paper }
+  aquarisCursorV2: false,     // moved to the Aquaris pointer once (1.4)         // app folders, like a phone's: [{ id, name, apps: [app ids] }] — same on the desktop and Start
   aquarisNotes: [{ id: "first", text: "" }],
   aquarisNight: { on: false, warmth: 50 },  // Aquaris's night light
   aquarisRamLimit: { on: false, gb: 4 },    // like Opera GX's RAM limiter
   aquarisCpuLimit: { on: false, pct: 50 },  // like Opera GX's CPU limiter
   aquarisRemoved: [],         // apps you uninstalled (get them back in AquaApps)
   aquarisGot: [],             // Aquaris apps you got from AquaApps
-  aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "normal", cursorSize: 24, ownCursor: "", intro: true },
+  aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "aquaris", cursorSize: 24, ownCursor: "", intro: true },
   aquarisRecent: [],          // apps you opened lately, newest first
   aquarisQuickAccess: null,   // folders pinned in Files' Quick access (null = the usual ones)
   aquarisWeather: null,       // { name, lat, lon } for the Weather app
@@ -173,7 +175,7 @@ const DEFAULTS = {
 };
 let settings = { ...DEFAULTS };
 
-const allApps = () => [...AQUARIS_APPS.filter(a => !settings.aquarisRemoved.includes(a.id)), ...settings.aquarisApps];
+const allApps = () => [...AQUARIS_APPS.filter(a => !settings.aquarisRemoved.includes(a.id) && (!a.extra || settings.aquarisGot.includes(a.id))), ...settings.aquarisApps];
 // Aeris runs inside Aquaris as an app: its New Tab page (with its themes and Google search), with
 // back / forward / home and an address bar. Links stay in its window.
 const NEW_TAB_URL = (() => {
@@ -200,7 +202,7 @@ const OWN_APPS = [
   { id: "files", name: "Files", about: "Your folders and files", color: "#f0a81c", ui: "folder", own: true, pre: true, size: [900, 600] },
   { id: "notepad", name: "Notepad", about: "Write notes (they save by themselves)", color: "#f2b01e", ui: "pencil", own: true, pre: true, size: [620, 520] },
   { id: "calculator", name: "Calculator", about: "Do sums", color: "#5b6b82", ui: "calc", own: true, pre: true, size: [340, 520] },
-  { id: "clock", name: "Clock", about: "Time, stopwatch and timer", color: "#2a86e8", ui: "clock", own: true, pre: true, size: [420, 440] },
+  { id: "clock", name: "Clock", about: "Time, stopwatch and timer", color: "#2a86e8", ui: "clock", own: true, pre: true, size: [440, 600] },
   { id: "paint", name: "Paint", about: "Draw and paint pictures", color: "#e8487b", ui: "brush", own: true, size: [960, 660] },
   { id: "weather", name: "Weather", about: "Today and the next days, anywhere", color: "#1e9be8", ui: "cloud", own: true, size: [520, 560] },
   { id: "arcade", name: "Arcade", about: "Three games made for Aquaris", color: "#a35cff", ui: "game", own: true, pre: true, size: [760, 640] },
@@ -1647,6 +1649,8 @@ function menuItems(name) {
     ];
     case "app": return f.kind === "desktop" ? [
       ["About Aquaris", () => openSystem("about")],
+      ["What's New", () => typeof showWhatsNew === "function" && showWhatsNew()],
+      ["Take the Tour", () => typeof startTour === "function" && startTour()],
       null,
       ["Settings…", () => openSystem("settings"), "Ctrl+,"],
       ["Show Desktop Icons", () => save({ aquarisDesktopIcons: !settings.aquarisDesktopIcons }), settings.aquarisDesktopIcons ? "✓" : ""],
@@ -2964,7 +2968,7 @@ function buildStore(page, win) {
   let tab = "aquaris";
   const heads = {
     aquaris: ["Aquaris apps", "Made by Aquaris, for Aquaris. Nothing from the internet, nothing to sign in to."],
-    web: ["Web apps", "Websites that work great as apps. Get back any you removed, or add your own."],
+    web: ["Web apps", "Websites that work great as apps, including ones that do the job of programs on Windows and Mac. Get any you like, or add your own."],
     library: ["Your library", "Everything you have in Aquaris."]
   };
   const isIn = a => everyApp().some(x => x.id === a.id);
@@ -2983,6 +2987,7 @@ function buildStore(page, win) {
       const words = html("div", "store-words");
       words.append(html("b", "", app.name), html("small", "", app.about || ""));
       if (app.own) words.append(html("span", "store-tag", "Aquaris original"));
+      if (app.instead) words.append(html("span", "store-tag store-instead", "Instead of " + app.instead));
       card.append(words);
       const btns = html("div", "store-btns");
       if (isIn(app)) {
@@ -3277,6 +3282,13 @@ function buildFiles(page, win, pick) {
   function openItem(it) {
     if (it.dir) return go(it.path);
     if (pick) return pickChoose([it.path]);
+    // Videos, music and photos open in Aqua Player. Photos and songs bring the others in this folder
+    // along, so the arrows go through them; a video plays on its own.
+    const mk = typeof plKind === "function" && anyApp("player") ? plKind(it.name) : "";
+    if (mk) {
+      const same = mk === "video" ? [it] : shown.filter(x => !x.dir && plKind(x.name) === mk);
+      return openMedia(same.map(x => plFromPath(x.path)), Math.max(0, same.indexOf(it)));
+    }
     if (kindOf(it) === "image") return viewPicture(it.path);
     try { nsFile(it.path).launch(); } catch (e) { alertIn(page, "Couldn't open it: " + e.message); }
   }
@@ -3814,12 +3826,124 @@ function buildCalculator(page) {
 // ----- Clock: the time, a stopwatch and a timer -----
 // (running timers are listed here too, so the island in the top bar can show them)
 const clockTimers = new Set();
+// ----- Clock: a Bauhaus clock (simple shapes, red / yellow / blue), a stopwatch and a timer -----
+const BH_PALETTES = {
+  classic: { name: "Classic", bg: "#efe6d2", face: "#f8f2e4", ink: "#1a1a1a", red: "#d7261e", yellow: "#f2b01e", blue: "#1d4e9e" },
+  night: { name: "Night", bg: "#141519", face: "#202127", ink: "#f2ead8", red: "#e84a3f", yellow: "#ffc83d", blue: "#3d7be0" },
+  pastel: { name: "Pastel", bg: "#f5ede3", face: "#fffaf2", ink: "#2b2b2b", red: "#ee8a7a", yellow: "#f5d06a", blue: "#7aa6e0" },
+  mono: { name: "Mono", bg: "#e9e9e9", face: "#fafafa", ink: "#111111", red: "#111111", yellow: "#9b9b9b", blue: "#4a4a4a" }
+};
+const bhSettings = () => ({ style: "shapes", palette: "classic", numbers: "four", seconds: true, sweep: true, date: true, paper: true, ...(settings.aquarisClock || {}) });
+// The clock face, as a picture made of shapes (SVG), for the time t
+function bauhausFace(t, S) {
+  const P = BH_PALETTES[S.palette] || BH_PALETTES.classic;
+  const sec = t.getSeconds() + (S.sweep ? t.getMilliseconds() / 1000 : 0), min = t.getMinutes() + sec / 60, hr = (t.getHours() % 12) + min / 60;
+  const rot = (a, x = 100, y = 100) => `rotate(${a} ${x} ${y})`;
+  const font = `font-family="'Futura','Century Gothic','Avenir Next','Josefin Sans',system-ui,sans-serif" font-weight="700"`;
+  if (S.style === "rings") {
+    // Three rings fill up: hours (blue), minutes (red), seconds (yellow)
+    const arc = (r, f, colour, w) => { const c = 2 * Math.PI * r; return `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${P.ink}" stroke-opacity=".08" stroke-width="${w}"/><circle cx="100" cy="100" r="${r}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-dasharray="${(f * c).toFixed(2)} ${c.toFixed(2)}" transform="${rot(-90)}"/>`; };
+    const hh = String(t.getHours()).padStart(2, "0"), mm = String(t.getMinutes()).padStart(2, "0");
+    return `<svg viewBox="0 0 200 200" class="bh-svg">${arc(86, hr / 12, P.blue, 14)}${arc(66, min / 60, P.red, 14)}${S.seconds ? arc(46, sec / 60, P.yellow, 14) : ""}
+      <text x="100" y="${S.seconds ? 108 : 112}" text-anchor="middle" ${font} font-size="${S.seconds ? 22 : 34}" fill="${P.ink}">${hh}:${mm}</text></svg>`;
+  }
+  if (S.style === "blocks") {
+    // Four digits, each on its own shape; the seconds run along the bottom
+    const d = (String(t.getHours()).padStart(2, "0") + String(t.getMinutes()).padStart(2, "0")).split("");
+    const shapes = [
+      `<circle cx="52" cy="52" r="44" fill="${P.red}"/>`,
+      `<rect x="108" y="8" width="88" height="88" fill="${P.blue}"/>`,
+      `<path d="M8 196 L52 108 L96 196 Z" fill="${P.yellow}"/>`,
+      `<path d="M108 108 h88 v88 h-88 Z" fill="${P.ink}"/><path d="M108 196 a88 88 0 0 1 88 -88 v88 Z" fill="${P.face}" fill-opacity=".14"/>`
+    ];
+    const at = [[52, 70], [152, 70], [52, 182], [152, 172]];
+    const fills = ["#fff", "#fff", P.ink, P.face];
+    return `<svg viewBox="0 0 204 214" class="bh-svg">${shapes.join("")}${d.map((n, i) => `<text x="${at[i][0]}" y="${at[i][1]}" text-anchor="middle" ${font} font-size="56" fill="${fills[i]}">${n}</text>`).join("")}
+      ${S.seconds ? `<rect x="8" y="204" width="188" height="5" fill="${P.ink}" fill-opacity=".1"/><rect x="8" y="204" width="${(188 * sec / 60).toFixed(1)}" height="5" fill="${P.red}"/>` : ""}</svg>`;
+  }
+  // "shapes": a round face with a triangle at 12, square at 3, circle at 6, bar at 9
+  let marks = "";
+  for (let h = 0; h < 12; h++) {
+    if (h % 3) marks += `<circle cx="100" cy="22" r="3.2" fill="${P.ink}" transform="${rot(h * 30)}"/>`;
+  }
+  marks += `<path d="M100 14 L109 30 L91 30 Z" fill="${P.red}"/><rect x="171" y="92" width="16" height="16" fill="${P.blue}"/><circle cx="100" cy="179" r="8.5" fill="${P.yellow}"/><rect x="13" y="96" width="18" height="8" fill="${P.ink}"/>`;
+  let nums = "";
+  if (S.numbers !== "none") {
+    for (let h = 1; h <= 12; h++) {
+      if (S.numbers === "four" && h % 3) continue;
+      const a = (h * 30 - 90) * Math.PI / 180, r = 60;
+      nums += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a) + 7).toFixed(1)}" text-anchor="middle" ${font} font-size="${S.numbers === "four" ? 20 : 15}" fill="${P.ink}">${h}</text>`;
+    }
+  }
+  return `<svg viewBox="0 0 200 200" class="bh-svg"><circle cx="100" cy="100" r="96" fill="${P.face}"/><circle cx="100" cy="100" r="96" fill="none" stroke="${P.ink}" stroke-width="3"/>${marks}${nums}
+    <rect x="95" y="52" width="10" height="56" fill="${P.blue}" transform="${rot(hr * 30)}"/>
+    <rect x="97" y="26" width="6" height="82" fill="${P.red}" transform="${rot(min * 6)}"/>
+    ${S.seconds ? `<g transform="${rot(sec * 6)}"><rect x="99.2" y="30" width="1.6" height="78" fill="${P.ink}"/><circle cx="100" cy="34" r="7" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/></g>` : ""}
+    <circle cx="100" cy="100" r="7" fill="${P.ink}"/></svg>`;
+}
 function buildClock(page, win) {
-  setHTML(page, `<div class="seg clk-tabs"><button data-t="clock" class="on">Clock</button><button data-t="stop">Stopwatch</button><button data-t="timer">Timer</button></div>
-    <div class="clk-face"><b class="clk-big"></b><small class="clk-small"></small></div>
-    <div class="row clk-ctl"></div>`);
+  setHTML(page, `<div class="bh"><div class="bh-top"><div class="seg clk-tabs"><button data-t="clock" class="on">Clock</button><button data-t="stop">Stopwatch</button><button data-t="timer">Timer</button></div>
+    <button class="bh-gear" title="Clock settings">${icon("gear")}</button></div>
+    <div class="clk-face"><div class="bh-face"></div><b class="clk-big"></b><small class="clk-small"></small></div>
+    <div class="row clk-ctl"></div><div class="bh-sheet" hidden></div></div>`);
   let mode = "clock", swStart = 0, swRun = 0, swOn = false, tEnd = 0, tLeft = 5 * 60000, tOn = false;
   const big = page.querySelector(".clk-big"), small = page.querySelector(".clk-small"), ctl = page.querySelector(".clk-ctl");
+  const faceBox = page.querySelector(".bh-face"), sheet = page.querySelector(".bh-sheet"), bh = page.querySelector(".bh");
+  // The colours and paper go on the whole app
+  const paint = () => {
+    const S = bhSettings(), P = BH_PALETTES[S.palette] || BH_PALETTES.classic;
+    for (const k of ["bg", "face", "ink", "red", "yellow", "blue"]) bh.style.setProperty("--bh-" + k, P[k]);
+    bh.classList.toggle("paper", S.paper);
+    bh.dataset.style = S.style;
+  };
+  paint();
+  const keep = ch => { settings.aquarisClock = { ...bhSettings(), ...ch }; store.set({ aquarisClock: settings.aquarisClock }); paint(); drawSheet(); tick(); };
+  function drawSheet() {
+    const S = bhSettings();
+    sheet.textContent = "";
+    const head = html("div", "bh-sheet-h");
+    head.append(html("b", "", "Clock settings"));
+    const x = html("button", "bh-x", "×");
+    x.addEventListener("click", () => (sheet.hidden = true));
+    head.append(x);
+    sheet.append(head);
+    const choice = (label, key, opts) => {
+      const r = html("div", "bh-opt");
+      r.append(html("span", "", label));
+      const sg = html("div", "seg");
+      for (const [v, l] of opts) { const b = html("button", S[key] === v ? "on" : "", l); b.addEventListener("click", () => keep({ [key]: v })); sg.append(b); }
+      r.append(sg);
+      sheet.append(r);
+    };
+    const flip = (label, key) => {
+      const l = html("label", "bh-opt");
+      const cb = Object.assign(html("input", "mx-switch"), { type: "checkbox", checked: S[key] });
+      cb.addEventListener("change", () => keep({ [key]: cb.checked }));
+      l.append(html("span", "", label), cb);
+      sheet.append(l);
+    };
+    choice("Face", "style", [["shapes", "Shapes"], ["rings", "Rings"], ["blocks", "Blocks"]]);
+    const sw = html("div", "bh-swatches");
+    for (const [id, P] of Object.entries(BH_PALETTES)) {
+      const b = html("button", "bh-swatch" + (S.palette === id ? " on" : ""));
+      b.title = P.name;
+      setHTML(b, `<i style="background:${P.red}"></i><i style="background:${P.yellow}"></i><i style="background:${P.blue}"></i><span></span>`);
+      b.querySelector("span").textContent = P.name;
+      b.style.background = P.face;
+      b.style.color = P.ink;
+      b.addEventListener("click", () => keep({ palette: id }));
+      sw.append(b);
+    }
+    const r = html("div", "bh-opt bh-col");
+    r.append(html("span", "", "Colours"), sw);
+    sheet.append(r);
+    if (S.style === "shapes") choice("Numbers", "numbers", [["none", "None"], ["four", "12 · 3 · 6 · 9"], ["all", "All"]]);
+    flip("Seconds", "seconds");
+    if (S.seconds) flip("Smooth seconds (no ticking)", "sweep");
+    flip("Show the date", "date");
+    flip("Paper texture", "paper");
+  }
+  page.querySelector(".bh-gear").addEventListener("click", () => { drawSheet(); sheet.hidden = !sheet.hidden; });
   const two = n => String(Math.floor(n)).padStart(2, "0");
   const dur = ms => `${two(ms / 60000)}:${two((ms / 1000) % 60)}${mode === "stop" ? "." + two((ms / 10) % 100) : ""}`;
   const button = (label, fn, primary) => { const b = html("button", "btn" + (primary ? " primary" : ""), label); b.addEventListener("click", fn); ctl.append(b); };
@@ -3845,7 +3969,19 @@ function buildClock(page, win) {
   const tick = () => {
     if (!wins.includes(win)) { clockTimers.delete(live); return clearInterval(timer); }
     const now = new Date();
-    if (mode === "clock") { big.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); small.textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+    faceBox.hidden = mode !== "clock";
+    big.hidden = mode === "clock";
+    if (mode === "clock") {
+      const S = bhSettings();
+      // Only redraw when something shows a change (every frame for smooth seconds, else once a second)
+      const key = S.seconds && S.sweep ? now.getTime() : Math.floor(now.getTime() / 1000);
+      if (faceBox.dataset.key !== String(key) + JSON.stringify(S)) {
+        if (bh.dataset.look !== JSON.stringify(S)) { bh.dataset.look = JSON.stringify(S); paint(); }   // changed elsewhere (synced from the iPad)
+        faceBox.dataset.key = String(key) + JSON.stringify(S);
+        setHTML(faceBox, bauhausFace(now, S));
+      }
+      small.textContent = S.date ? now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) : "";
+    }
     if (mode === "stop") { big.textContent = dur(swRun + (swOn ? Date.now() - swStart : 0)); small.textContent = ""; }
     if (mode === "timer") {
       let left = tOn ? tEnd - Date.now() : tLeft;
@@ -4001,7 +4137,7 @@ async function uninstall(app) {
   await save({ aquarisRemoved: [...new Set([...settings.aquarisRemoved, app.id])], aquarisGot: settings.aquarisGot.filter(i => i !== app.id), aquarisPinned: settings.aquarisPinned.filter(i => i !== app.id) });
 }
 async function install(app) {
-  await save({ aquarisRemoved: settings.aquarisRemoved.filter(i => i !== app.id), aquarisGot: app.own && !app.pre ? [...new Set([...settings.aquarisGot, app.id])] : settings.aquarisGot });
+  await save({ aquarisRemoved: settings.aquarisRemoved.filter(i => i !== app.id), aquarisGot: (app.own && !app.pre) || app.extra ? [...new Set([...settings.aquarisGot, app.id])] : settings.aquarisGot });
 }
 
 async function removeApp(app) {
@@ -4517,29 +4653,60 @@ function applyLook() {
   for (const hook of lookHooks) hook();
   try { localStorage.setItem("aquarisLook", JSON.stringify({ theme, mode, intro: s.aquarisLookMore.intro })); } catch {}
 }
-// The pointer: Aquaris's own (a drop-coloured arrow) or a picture you chose, at the size you chose
-let cursorKey = "";
+// The pointer: Aquaris's own (a drop-coloured arrow, and a hand over things you can click) or a
+// picture you chose, at the size you chose. It also goes INSIDE app windows and Aeris tabs: web
+// pages pick their own pointer, so Aquaris gives them a style sheet of its own (a "user sheet",
+// which beats the page's), only for web pages and Aquaris itself, not Aeris's toolbar.
+let cursorKey = "", cursorSheet = null;
+const CURSOR_CLICKABLE = `a[href], a[href] *, button, button *, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], summary, select, label[for], input[type="checkbox"], input[type="radio"], input[type="submit"], input[type="button"], input[type="reset"], input[type="file"], input[type="range"], input[type="color"], [onclick], .icon, .dock-item, .ln-app, .mx-item, .sp-row, .ab-tab, .tab`;
+const CURSOR_TEXT = `input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="password"], input[type="number"], input[type="tel"], textarea, [contenteditable=""], [contenteditable="true"]`;
+async function cursorPng(src, size, badge) {
+  const img = new Image();
+  img.src = src;
+  await img.decode().catch(() => {});
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (badge) {
+    // your own picture, a bit smaller, with a little hand in the corner: "you can click this"
+    g.drawImage(img, 0, 0, size * 0.8, size * 0.8);
+    const h = new Image();
+    h.src = badge;
+    await h.decode().catch(() => {});
+    g.drawImage(h, size * 0.45, size * 0.45, size * 0.55, size * 0.55);
+  } else g.drawImage(img, 0, 0, size, size);
+  return c.toDataURL("image/png");
+}
 async function applyCursor(L) {
   const key = [L.cursor, L.cursorSize, L.cursor === "own" ? (L.ownCursor || "").length : 0, getComputedStyle(document.body).getPropertyValue("--accent")].join("|");
   if (key === cursorKey) return;
   cursorKey = key;
   let style = $("#cursorStyle");
   if (!style) { style = html("style"); style.id = "cursorStyle"; document.head.append(style); }
+  const sss = inChrome ? Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService) : null;
+  if (sss && cursorSheet && sss.sheetRegistered(cursorSheet, sss.USER_SHEET)) sss.unregisterSheet(cursorSheet, sss.USER_SHEET);
+  cursorSheet = null;
   if (L.cursor === "normal" || (L.cursor === "own" && !L.ownCursor)) return void (style.textContent = "");
   const size = Math.min(64, L.cursorSize || 24);
   const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#2a7de1";
-  const src = L.cursor === "own" ? L.ownCursor
-    : "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 2l15 7.5-6.2 1.8L8.5 18z" fill="${accent}" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg>`);
-  // Draw it at the chosen size (pointers can't be resized with CSS)
-  const img = new Image();
-  img.src = src;
-  await img.decode().catch(() => {});
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  c.getContext("2d").drawImage(img, 0, 0, size, size);
-  const url = c.toDataURL("image/png");
-  const hot = L.cursor === "own" ? "0 0" : `${Math.round(size * 0.12)} ${Math.round(size * 0.08)}`;
-  style.textContent = `body, body * { cursor: url("${url}") ${hot}, default !important; } input, textarea, [contenteditable] { cursor: text !important; }`;
+  const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${body}</svg>`);
+  const arrowSrc = svg(`<path d="M3 2l15 7.5-6.2 1.8L8.5 18z" fill="${accent}" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>`);
+  const handSrc = svg(`<path d="M9 2.4c1 0 1.8.8 1.8 1.8V10l.9-.3c.9-.3 1.9.1 2.2 1l.1.2.8-.2c.9-.2 1.8.3 2.1 1.1l.7-.1c1-.1 1.9.6 2 1.6l.3 3.2c.2 2.6-1.4 5-3.9 5.7H13c-1.9 0-3.6-1-4.6-2.6L5.2 15c-.5-.8-.3-1.9.5-2.4.7-.5 1.7-.3 2.2.4l-.7-.7V4.2C7.2 3.2 8 2.4 9 2.4z" fill="${accent}" stroke="white" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 10.2v4M14 11v3.5M17 12v3" stroke="white" stroke-width="1" stroke-linecap="round" opacity=".8"/>`);
+  const own = L.cursor === "own";
+  const arrow = await cursorPng(own ? L.ownCursor : arrowSrc, size);
+  const hand = await cursorPng(own ? L.ownCursor : handSrc, size, own ? handSrc : null);
+  const hotA = own ? "0 0" : `${Math.round(size * 0.12)} ${Math.round(size * 0.08)}`;
+  const hotH = own ? "0 0" : `${Math.round(size * 0.37)} ${Math.round(size * 0.1)}`;
+  const css = `*, *::before, *::after { cursor: url("${arrow}") ${hotA}, default !important; }
+    :is(${CURSOR_CLICKABLE}) { cursor: url("${hand}") ${hotH}, pointer !important; }
+    :is(${CURSOR_TEXT}) { cursor: text !important; }`;
+  if (!sss) return void (style.textContent = css);
+  // On a computer one sheet does it all: Aquaris (this page) and every web page in its windows
+  style.textContent = "";
+  const here = location.href.replace(/[^/]*$/, "");
+  const sheet = `@-moz-document url-prefix("http:"), url-prefix("https:"), url-prefix("file:"), url-prefix("about:blank"), url-prefix("data:"), url-prefix("moz-extension:"), url-prefix("${here}") { ${css} }`;
+  cursorSheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(sheet));
+  sss.loadAndRegisterSheet(cursorSheet, sss.USER_SHEET);
 }
 
 async function save(changes) {
@@ -4944,6 +5111,8 @@ function playIntro() {
   settings = await store.get(DEFAULTS);
   // Settings saved by an older Aquaris get the newer options' defaults
   settings.aquarisLookMore = { ...DEFAULTS.aquarisLookMore, ...settings.aquarisLookMore };
+  // 1.4: the Aquaris pointer is the default now; move people still on the plain one over, once
+  if (!settings.aquarisCursorV2) { if (settings.aquarisLookMore.cursor === "normal") settings.aquarisLookMore.cursor = "aquaris"; settings.aquarisCursorV2 = true; store.set({ aquarisLookMore: settings.aquarisLookMore, aquarisCursorV2: true }); }
   settings.aquarisNight = { ...DEFAULTS.aquarisNight, ...settings.aquarisNight };
   settings.aquarisAeris = { ...DEFAULTS.aquarisAeris, ...settings.aquarisAeris, mods: { ...DEFAULTS.aquarisAeris.mods, ...settings.aquarisAeris?.mods } };
   // Spotify was taken out (it needs Google-approved copy-protection Aeris doesn't have): YouTube Music instead

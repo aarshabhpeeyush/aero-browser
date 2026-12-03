@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<radialGradient id="body" cx=".5" cy=".7" r=".75"><stop offset="0" stop-color="#ffd08a"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#b43c06"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a55"/><stop offset="1" stop-color="#0d1424"/></linearGradient>
+<linearGradient id="play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe2c2"/></linearGradient>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+<clipPath id="c"><rect x="8" y="12" width="84" height="76" rx="16"/></clipPath>
+<filter id="sh" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="1.8" flood-color="#3a1200" flood-opacity=".35"/></filter>
+</defs>
+<g filter="url(#sh)"><rect x="8" y="12" width="84" height="76" rx="16" fill="url(#body)"/></g>
+<rect x="17" y="21" width="66" height="46" rx="8" fill="url(#screen)" stroke="#5a1d02" stroke-width="1.5"/>
+<path d="M44 32 L62 44 L44 56 Z" fill="url(#play)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+<path d="M22 77 q5 -6 10 0 t10 0 t10 0 t10 0 t10 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>
+<g clip-path="url(#c)"><ellipse cx="50" cy="16" rx="46" ry="20" fill="url(#hl)"/></g>
+<rect x="8" y="12" width="84" height="76" rx="16" fill="none" stroke="#5a1d02" stroke-width="2.2"/>
+</svg>

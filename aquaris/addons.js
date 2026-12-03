@@ -361,6 +361,8 @@ const ADDON_INFO = [
   ["tiler", "Tide Tiler", "Windows tile side by side, driven by the keyboard.", "grid", "#22c55e"],
   ["spotlight", "Spotlight", "One search box for apps, windows, files, sums and the web (Ctrl+Space).", "search", "#a35cff"]
 ];
+// Pages in the Add-ons app that aren't add-ons: { id, name, ui, heading, draw(pane, redraw) }
+const ADDON_PAGES = [];
 function buildAddons(page, win) {
   setHTML(page, `<div class="mx-split"><aside class="mx-side ao-side"></aside><main class="mx-pane ao-pane"></main></div>`);
   const side = page.querySelector(".ao-side"), pane = page.querySelector(".ao-pane");
@@ -376,6 +378,19 @@ function buildAddons(page, win) {
       b.addEventListener("click", () => { pick = id; draw(); });
       side.append(b);
     }
+    // Extra pages (like Browser extensions), under their own heading
+    for (const [heading, pages] of Object.entries(Object.groupBy(ADDON_PAGES, p => p.heading))) {
+      side.append(html("small", "mx-side-h", heading));
+      for (const p of pages) {
+        const b = html("button", "mx-item" + (p.id === pick ? " on" : ""));
+        setHTML(b, icon(p.ui));
+        b.append(html("span", "", p.name));
+        b.addEventListener("click", () => { pick = p.id; draw(); });
+        side.append(b);
+      }
+    }
+    const extra = ADDON_PAGES.find(p => p.id === pick);
+    if (extra) { pane.textContent = ""; extra.draw(pane, draw); return; }
     const [id, name, about] = ADDON_INFO.find(x => x[0] === pick);
     const A = addon(id);
     pane.textContent = "";
@@ -392,6 +407,7 @@ function buildAddons(page, win) {
   };
   draw();
   win.drawAddons = draw;
+  win.addonsShow = id => { pick = id; draw(); };
 }
 const seg = (opts, value, pick) => {
   const s = html("div", "seg");

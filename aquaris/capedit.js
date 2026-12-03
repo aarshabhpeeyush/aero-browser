@@ -5,6 +5,7 @@
 // is never changed). Everything is drawn on a canvas and recorded again, so it runs in real time:
 // a one-minute recording takes about a minute to export.
 
+DEFAULTS.aquarisCapEdit = {};   // the editor's look, remembered after a restart
 const CE_BACKGROUNDS = {
   ocean: ["#0ea5e9", "#1e3a8a"],
   dusk: ["#f97316", "#7c3aed"],

@@ -5,6 +5,7 @@
 // Saving files and choosing a folder still use the system dialog.
 
 // Open Files as a picker; gives back the chosen paths (or null)
+DEFAULTS.aquarisPickDir = ""; DEFAULTS.aquarisOwnPicker = true;   // remembered after a restart
 function aquarisPick({ title = "Choose a file", multiple = false, filters = [], start = "", native = null } = {}) {
   return new Promise(resolve => {
     const files = anyApp("files") || { id: "files", ui: "folder", color: "#f0a81c" };

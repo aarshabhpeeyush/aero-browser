@@ -54,3 +54,34 @@ const AQUARIS_APPS = [
 
 // In the dock to start with (right-click an app to pin or unpin it)
 const AQUARIS_PINNED = ["discord", "ytmusic", "whatsapp", "photopea"];
+
+// ----- Websites that can stand in for programs on Windows and Mac -----
+// Not on your desktop to begin with: get them from AquaApps → Web apps. Each one wears its website's
+// own icon (the symbol only shows until that's found). "instead" says which program it replaces.
+const AQUARIS_EXTRA_APPS = [
+  ["office", "Microsoft 365", "https://www.office.com/", "#d83b01", "file", "Word, Excel and PowerPoint, free online", "Microsoft Office"],
+  ["sheets", "Google Sheets", "https://docs.google.com/spreadsheets/", "#0f9d58", "grid", "Spreadsheets", "Excel or Numbers"],
+  ["slides", "Google Slides", "https://docs.google.com/presentation/", "#f4b400", "view", "Presentations", "PowerPoint or Keynote"],
+  ["outlook", "Outlook", "https://outlook.live.com/mail/", "#0078d4", "mail", "Email and calendar", "Outlook or Mail"],
+  ["gcal", "Google Calendar", "https://calendar.google.com/", "#1a73e8", "clock", "Your calendar", "Calendar"],
+  ["keep", "Google Keep", "https://keep.google.com/", "#fbbc04", "pencil", "Notes, lists and reminders", "OneNote or Notes"],
+  ["gphotos", "Google Photos", "https://photos.google.com/", "#ea4335", "camera", "Your photos, backed up", "Photos"],
+  ["canva", "Canva", "https://www.canva.com/", "#00c4cc", "brush", "Posters, slides, videos and more", "Publisher or Pages"],
+  ["excalidraw", "Excalidraw", "https://excalidraw.com/", "#6965db", "pencil", "A hand-drawn whiteboard", "Whiteboard or Freeform"],
+  ["diagrams", "draw.io", "https://app.diagrams.net/", "#f08705", "split", "Flowcharts and diagrams", "Visio"],
+  ["clipchamp", "Clipchamp", "https://app.clipchamp.com/", "#7e57c2", "film", "Video editing", "Clipchamp or iMovie"],
+  ["audiomass", "AudioMass", "https://audiomass.co/", "#2d3748", "speaker", "Record and edit sound", "Audacity"],
+  ["bandlab", "BandLab", "https://www.bandlab.com/studio", "#f12c18", "music", "Make music with instruments and loops", "GarageBand"],
+  ["squoosh", "Squoosh", "https://squoosh.app/", "#ff3385", "down", "Shrink and convert pictures", "Paint's Resize or Preview"],
+  ["pdf24", "PDF24 Tools", "https://tools.pdf24.org/en/", "#e53935", "book", "Merge, split, sign and convert PDFs", "Adobe Acrobat"],
+  ["ezyzip", "ezyZip", "https://www.ezyzip.com/", "#43a047", "box", "Open and make .zip, .rar and .7z files", "WinRAR or 7-Zip"],
+  ["desmos", "Desmos", "https://www.desmos.com/calculator", "#2f7a3c", "calc", "A graphing calculator", "a graphing calculator"],
+  ["tinkercad", "Tinkercad", "https://www.tinkercad.com/dashboard", "#1477d1", "box", "3D design, circuits and code blocks", "3D design programs"],
+  ["jupyter", "Python (JupyterLite)", "https://jupyter.org/try-jupyter/lab/", "#f37626", "code", "Python that runs right in Aquaris", "Python and IDLE"],
+  ["scratch", "Scratch", "https://scratch.mit.edu/projects/editor/", "#ff8c1a", "game", "Make games and stories with blocks", "the Scratch app"],
+  ["gtranslate", "Google Translate", "https://translate.google.com/", "#4285f4", "chat", "Translate words and pages", "Translator"],
+  ["gmaps", "Google Maps", "https://www.google.com/maps", "#34a853", "globe", "Maps and directions", "Maps"],
+  ["remote", "Chrome Remote Desktop", "https://remotedesktop.google.com/access", "#1a73e8", "pc", "Use another computer from here", "Remote Desktop"],
+  ["fast", "Fast.com", "https://fast.com/", "#e50914", "wifi", "How fast is my internet?", "a speed test app"]
+].map(([id, name, url, color, symbol, about, instead]) => ({ id, name, url, color, symbol, about, instead, extra: true }));
+AQUARIS_APPS.push(...AQUARIS_EXTRA_APPS);

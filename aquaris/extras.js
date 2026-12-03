@@ -10,6 +10,7 @@
 //   Memory Tides – turn over cards two at a time and find the pairs.
 // Mouse, finger, trackpad and controller cursor all work (they're pointer events).
 
+DEFAULTS.aquarisArcade = {}; DEFAULTS.aquarisCapMic = false; DEFAULTS.aquarisCapCam = false;   // so they're remembered after a restart
 const arcadeBest = () => settings.aquarisArcade || {};
 const setBest = (game, value, lowerIsBetter = false) => {
   const best = arcadeBest()[game];
