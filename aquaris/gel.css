@@ -1,0 +1,137 @@
+/* ======================================================================================
+   AQUARIS GEL: the design language, made to match the app icons
+   ======================================================================================
+   The icons (icons/apps/*.svg) are glossy gel objects: a rich colour gradient, a white shine over
+   the top half, a darker rim and a soft shadow underneath. Everything in Aquaris is built from the
+   same four pieces, so the desktop and the icons look like one thing:
+     --gel-shine   the white shine on the top half (it stops sharply in the middle, like the icons)
+     --gel         a coloured gel (the accent): main buttons, picked items, switches that are on
+     --gel-white   a white/silver gel: ordinary buttons
+     --gel-rim     the darker edge and the shadow underneath
+   The layout keeps ideas from elsewhere (a Mac-style dock and start menu, Linux's Aqua Bar), but
+   they wear the gel. Built on Minimal (minimal.css); body.gel turns it on (the "Aquaris" style). */
+
+body.gel:not([data-skin]) {
+  --r-win: 16px;
+  --r-ctl: 10px;
+  --accent: #1e86e0;
+  --accent-l: #8fd2ff;
+  --accent-d: color-mix(in srgb, var(--accent), #000 32%);
+  --gel-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0) 52%);
+  --gel: var(--gel-shine), linear-gradient(180deg, var(--accent-l), var(--accent) 70%);
+  --gel-white: linear-gradient(180deg, #ffffff 0%, #f6f9fd 48%, #e6edf6 52%, #f1f5fa 100%);
+  --gel-rim: inset 0 0 0 1px rgba(16, 52, 96, 0.22), inset 0 1px 0 #fff, 0 1px 2px rgba(0, 30, 70, 0.16);
+  --gel-rim-accent: inset 0 0 0 1px var(--accent-d), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 3px color-mix(in srgb, var(--accent), transparent 55%);
+  --field: linear-gradient(180deg, #eef2f7, #fff 40%);
+  --field-rim: inset 0 1px 3px rgba(0, 40, 90, 0.16), inset 0 0 0 1px rgba(16, 52, 96, 0.2);
+}
+body.gel:not([data-skin])[data-mode="dark"] {
+  --accent: #3b9cf0;
+  --accent-l: #9ad6ff;
+  --gel-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0) 52%);
+  --gel-white: linear-gradient(180deg, #59667c 0%, #465266 48%, #323c4d 52%, #3b4658 100%);
+  --gel-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --field: linear-gradient(180deg, #1d222b, #262c37 40%);
+  --field-rim: inset 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+body.gel:not([data-skin]) {
+  /* ---------- Buttons: white gel pills; the main one is a coloured gel ---------- */
+  & :is(.btn, .mx-btn) {
+    border-radius: 999px;
+    background: var(--gel-white);
+    color: var(--text);
+    box-shadow: var(--gel-rim);
+    transition: filter 0.12s, transform 0.08s;
+  }
+  & :is(.btn, .mx-btn):hover { filter: brightness(1.04) saturate(1.1); background: var(--gel-white); }
+  & :is(.btn, .mx-btn):active { transform: translateY(0.5px); filter: brightness(0.95); }
+  & :is(.btn, .mx-btn).primary {
+    background: var(--gel);
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--gel-rim-accent);
+  }
+  & :is(.btn, .mx-btn).primary:hover { background: var(--gel); }
+  & :is(.btn, .mx-btn):disabled { filter: grayscale(0.5); opacity: 0.55; }
+
+  /* Segmented choices: a sunken groove, the picked one is a gel */
+  & .seg { border-radius: 999px; background: var(--field); box-shadow: var(--field-rim); }
+  & .seg button { border-radius: 999px; }
+  & .seg button.on { background: var(--gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: var(--gel-rim-accent); }
+
+  /* Switches: a sunken track; on = a coloured gel; the knob is a shiny white bead */
+  & .mx-switch { background: var(--field); box-shadow: var(--field-rim); }
+  & .mx-switch:checked { background: var(--gel); box-shadow: inset 0 0 0 1px var(--accent-d); }
+  & .mx-switch::after { background: radial-gradient(circle at 50% 30%, #fff 0%, #f2f5f9 55%, #cfd8e3 100%); box-shadow: 0 1px 2px rgba(0, 20, 50, 0.4), inset 0 0 0 0.5px rgba(0, 30, 70, 0.25); }
+
+  /* Sliders: a sunken track filled with gel, a glossy bead to drag */
+  & input[type="range"] { appearance: none; height: 16px; background: transparent; border: 0; accent-color: var(--accent); }
+  & input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--field); box-shadow: var(--field-rim); }
+  & input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--gel); box-shadow: inset 0 0 0 1px var(--accent-d); }
+  & input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #fff 0%, #eef3f8 50%, #c5d1de 100%); box-shadow: 0 1px 3px rgba(0, 20, 50, 0.45), inset 0 0 0 1px rgba(0, 30, 70, 0.25); }
+  & input[type="checkbox"]:not(.mx-switch), & input[type="radio"] { accent-color: var(--accent); }
+
+  /* Text boxes: gently sunken, like the inside of a gel */
+  & :is(.mx-field, .set-input, .field input, .page select, .fx-pname, .fx-pfilter, .ask-input, .ao-input, .st-name) {
+    background: var(--field);
+    box-shadow: var(--field-rim);
+    border-radius: 8px;
+  }
+  & :is(.set-find, .fx-search, .ext-search) { background: var(--field); box-shadow: var(--field-rim); border-radius: 999px; }
+
+  /* ---------- Windows: a glossy title band, like the top of an icon ---------- */
+  & .win { box-shadow: 0 0 0 1px rgba(16, 52, 96, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px rgba(0, 30, 70, 0.14), 0 14px 38px rgba(0, 30, 70, 0.14); }
+  & .win.active { box-shadow: 0 0 0 1px rgba(16, 52, 96, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(0, 30, 70, 0.2), 0 24px 60px rgba(0, 30, 70, 0.28); }
+  & .titlebar {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--surface)), var(--surface));
+    box-shadow: inset 0 -1px 0 rgba(16, 52, 96, 0.12);
+  }
+  & .body { border-top: 0; }
+  &:not(.mac-buttons) .caption button:hover { background: var(--gel-white); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.15); }
+  &:not(.mac-buttons) .caption .c-close:hover { background: var(--gel-shine), linear-gradient(180deg, #ff8f8f, #d92a33 70%); color: #fff; box-shadow: none; }
+  /* Mac-style buttons are little gel beads, like the icons */
+  &.mac-buttons .caption button { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.15); }
+  &.mac-buttons .caption .c-close { background: radial-gradient(circle at 50% 25%, #fff8 0 25%, transparent 45%), radial-gradient(circle at 50% 80%, #ff9a8f, #e0352b 70%); }
+  &.mac-buttons .caption .c-min { background: radial-gradient(circle at 50% 25%, #fff8 0 25%, transparent 45%), radial-gradient(circle at 50% 80%, #ffe08a, #e8a200 70%); }
+  &.mac-buttons .caption .c-max { background: radial-gradient(circle at 50% 25%, #fff8 0 25%, transparent 45%), radial-gradient(circle at 50% 80%, #a6f08a, #2fa13a 70%); }
+
+  /* Toolbars and sidebars inside apps: a soft shine on top */
+  & .mx-toolbar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 60%), var(--surface); }
+  & .mx-item.on { background: var(--gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: var(--gel-rim-accent); font-weight: 500; }
+  & .mx-item.on .i { color: #fff; }
+
+  /* ---------- The floating layer: glass with a glossy top edge ---------- */
+  & #topbar {
+    background: var(--gel-shine), linear-gradient(180deg, color-mix(in srgb, var(--glass), transparent 10%), color-mix(in srgb, var(--glass), transparent 30%));
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(16, 52, 96, 0.14), 0 2px 10px rgba(0, 30, 70, 0.1);
+  }
+  & #topbar .tb-btn:hover, & #topbar .tb-btn.on { background: var(--gel-white); box-shadow: var(--gel-rim); }
+  & #dock {
+    background: var(--gel-shine), color-mix(in srgb, var(--glass), transparent 10%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 0 1px rgba(16, 52, 96, 0.16), 0 10px 30px rgba(0, 30, 70, 0.22);
+  }
+  & .dock-item.running::after { width: 6px; height: 6px; margin-left: -3px; bottom: -5px; background: radial-gradient(circle at 50% 35%, #fff, var(--accent-l) 40%, var(--accent)); box-shadow: 0 0 5px var(--accent-l); opacity: 1; }
+  & .launcher-icon { background: var(--gel-white); box-shadow: var(--gel-rim); }
+  & :is(.menu, .mb-menu, .flyout, .sp-box, #quick) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(16, 52, 96, 0.16), var(--shadow-2);
+  }
+  & :is(.menu, .mb-menu) button:hover { background: var(--gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+  & #launcher .ln-panel { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(16, 52, 96, 0.16), var(--shadow-2); }
+  & .ln-app:hover .tile, & .icon:hover .tile { filter: brightness(1.06) saturate(1.1); }
+
+  /* ---------- Web app icons get the same gel as Aquaris's own ---------- */
+  & .tile:not(.img):not(.site):not(.art) {
+    border-radius: 24%;
+    background: var(--gel-shine), radial-gradient(ellipse at 50% 85%, color-mix(in oklab, var(--c), #fff 30%), var(--c) 60%, color-mix(in oklab, var(--c), #000 25%));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c), #000 35%), 0 2px 4px rgba(0, 22, 58, 0.3);
+  }
+}
+/* In the dark the top shine is softer */
+body.gel:not([data-skin])[data-mode="dark"] {
+  & .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 52%), var(--surface); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4); }
+  & .win, & .win.active { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 30px rgba(0, 0, 0, 0.5); }
+  & .mx-toolbar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 60%), var(--surface); }
+  & :is(.menu, .mb-menu, .flyout, .sp-box, #quick, #dock) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.5), var(--shadow-2); }
+  & #topbar { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.5); }
+}

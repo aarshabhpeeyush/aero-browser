@@ -551,6 +551,7 @@ body.launcher-open .launcher-icon { background: var(--accent); color: #fff; }
 .card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; text-align: left; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .card i { width: 100%; height: 80px; margin-bottom: 8px; border-radius: 8px; background: center / cover; }
 .card.c-minimal i { background-image: url("walls/tide-light.svg"); box-shadow: inset 0 0 0 1px var(--line); }
+.card.c-gel i { background: linear-gradient(180deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.2) 48%, rgba(255,255,255,0) 52%), url("walls/tide-light.svg") center / cover; box-shadow: inset 0 0 0 1px rgba(16,52,96,.25); }
 .card.c-aqua i { background-image: url("walls/aqua.svg"); }
 .card small { color: var(--muted); }
 .card.on { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -2456,3 +2457,14 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 .store-cat { grid-column: 1 / -1; margin: 14px 2px 2px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .store-cat:first-child { margin-top: 0; }
 .store-ext .ext-h:first-child { margin-top: 0; }
+
+/* ================= Drop-down lists (selects.js) ================= */
+.menu.sel-menu { min-width: 120px; max-width: min(460px, 92vw); max-height: min(360px, 70vh); overflow-y: auto; }
+.menu.sel-menu button { position: relative; padding-left: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu.sel-menu button.on::before { content: "✓"; position: absolute; left: 9px; }
+.menu.sel-menu button:disabled { opacity: 0.45; }
+
+/* The picker's bottom row (file name, type, Cancel, Open) goes right across, under the sidebar too */
+.fx.mx-split.picking { grid-template-rows: minmax(0, 1fr) auto; }
+.fx.picking > .fx-pick { grid-column: 1 / -1; }
+.fx-pfilter { min-width: 150px; flex: 0 1 230px; }

@@ -11,8 +11,13 @@
 
 DEFAULTS.aquarisToured = false;
 DEFAULTS.aquarisSeenVersion = "";
-const AQUARIS_RELEASE = "1.4.0";
+const AQUARIS_RELEASE = "1.4.1";
 const WHATS_NEW = [
+  ["1.4.1", [
+    ["star", "A look that matches the icons", "Aquaris has a new style, called Aquaris: glossy buttons, switches, menus, dock and title bars, like its icons. Every Aqua app also wears its icon's colour inside (orange Paint, yellow Notepad). Minimal is still in Settings → Appearance."],
+    ["globe", "Aeris keeps its own theme", "The theme you pick in Aeris (like Woodland Hut) now dresses the whole Aeris window, tabs and toolbar too. It no longer changes the Aquaris desktop."],
+    ["folder", "Neater drop-down lists", "Lists like \"Files of type\" in Files open properly now instead of spilling text across the screen."]
+  ]],
   ["1.4.0", [
     ["play", "Aqua Player", "Watch videos, play music and look at photos. Open them from Files, or drop them on the player. It even finds subtitles by itself."],
     ["folder", "App folders", "Drag an app onto another app, on the desktop or in the start menu, to make a folder, just like on a phone."],

@@ -198,8 +198,11 @@ function meridianDockItem() {
 // Aeris applies its theme through the browser's theme system; the same colours are read here
 // (and every time they change) and put on the Aeris window inside Aquaris.
 let aerisLwt = null;
+// (When the window wears one of Aeris's own themes, its frame comes from that: see applyAerisLook)
+const aquarisDressesAeris = win => [...win.el.classList].some(c => c.startsWith("th-"));
 function paintAerisFrame(win) {
   if (!inChrome || !win?.el) return;
+  if (aquarisDressesAeris(win)) { win.el.classList.remove("lwt"); for (const v of ["--ab-tab-on", "--ab-tab-on-text", "--ab-field", "--ab-field-text", "--ab-bar"]) win.el.style.removeProperty(v); return; }
   const d = aerisLwt;
   const t = d && (d.darkTheme && document.body.dataset.mode === "dark" ? d.darkTheme : d.theme);
   const vars = ["--ab-frame-a", "--ab-frame-b", "--ab-text", "--ab-text-shadow", "--ab-accent", "--ab-tab-on", "--ab-tab-on-text", "--ab-field", "--ab-field-text", "--ab-bar"];
@@ -220,7 +223,7 @@ function paintAerisFrame(win) {
 // The colours in use in Aeris (its colour theme and the accent you picked), on top of the theme's
 function paintAerisColours(win) {
   const c = window.aerisPcLook?.colors;
-  if (!c || !win?.el) return;
+  if (!c || !win?.el || aquarisDressesAeris(win)) return;
   const set = (k, v) => v && win.el.style.setProperty(k, v);
   set("--ab-frame-a", c["frame-a"]);
   set("--ab-frame-b", c["frame-b"]);
@@ -251,7 +254,7 @@ if (inChrome) {
   const onLook = () => { readLook(); aerisWins().forEach(w => applyAerisLook(w)); };
   Services.prefs.addObserver("aeris.aquaris.look", onLook);
   addEventListener("unload", () => Services.prefs.removeObserver("aeris.aquaris.look", onLook));
-  lookHooks.push(paintAerisFrames);
+  lookHooks.push(() => aerisWins().forEach(w => applyAerisLook(w)));
 }
 
 // ----- Meridian: its settings, as a sidebar in its window -----

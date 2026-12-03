@@ -1,0 +1,69 @@
+/* ================= Aqua apps wear their icon's colour =================
+   Each Aquaris app's icon is a glossy gel object in its own colour (icons/apps/<id>.svg). Inside the
+   app's window, that colour becomes its buttons, switches, picked items and a soft glossy tint on its
+   toolbars and sidebars, so the app looks like its icon. The window's frame still follows the theme. */
+.win[data-art="about"]      { --app: #1e7fe0; --app-l: #7cc4ff; }
+.win[data-art="add"]        { --app: #2a9e34; --app-l: #8be27a; }
+.win[data-art="addons"]     { --app: #4aa818; --app-l: #b5ef6a; }
+.win[data-art="aquaapps"]   { --app: #1e86e0; --app-l: #8fd2ff; }
+.win[data-art="aquadrop"]   { --app: #0f9a98; --app-l: #79e0cf; }
+.win[data-art="arcade"]     { --app: #5f40dc; --app-l: #a996ff; }
+.win[data-art="calculator"] { --app: #3a465a; --app-l: #8a97ab; }
+.win[data-art="capture"]    { --app: #d92a33; --app-l: #ff8f8f; }
+.win[data-art="clock"]      { --app: #1e86e0; --app-l: #9fd8ff; }
+.win[data-art="files"]      { --app: #1d66c8; --app-l: #7fc0ff; }
+.win[data-art="notepad"]    { --app: #d99200; --app-l: #ffd84d; }
+.win[data-art="paint"]      { --app: #e57a12; --app-l: #ffc070; }
+.win[data-art="pcgames"]    { --app: #6c42e0; --app-l: #b39bff; }
+.win[data-art="player"]     { --app: #e8620c; --app-l: #ffa65a; }
+.win[data-art="prompter"]   { --app: #3a465a; --app-l: #8a97ab; }
+.win[data-art="settings"]   { --app: #3a465a; --app-l: #8a97ab; }
+.win[data-art="studio"]     { --app: #d93a74; --app-l: #ff9cc0; }
+.win[data-art="terminal"]   { --app: #2b3546; --app-l: #6f7d93; }
+.win[data-art="weather"]    { --app: #3a98dc; --app-l: #a8dcff; }
+
+.win[data-art] {
+  --accent: var(--app);
+  --accent-ink: #fff;
+  --app-d: color-mix(in srgb, var(--app), #000 30%);
+  /* the gel style's own colour pieces (gel.css), re-made in the app's colour */
+  --accent-l: var(--app-l);
+  --accent-d: var(--app-d);
+  --gel: var(--gel-shine, linear-gradient(transparent, transparent)), linear-gradient(180deg, var(--app-l), var(--app) 70%);
+  --gel-rim-accent: inset 0 0 0 1px var(--app-d), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 3px color-mix(in srgb, var(--app), transparent 55%);
+  --app-gel: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.14) 49%, rgba(255, 255, 255, 0) 51%), linear-gradient(180deg, var(--app-l), var(--app));
+  --app-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%), color-mix(in srgb, var(--app) 11%, var(--surface));
+}
+[data-mode="dark"] .win[data-art] { --app-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 55%), color-mix(in srgb, var(--app) 18%, var(--surface)); }
+
+/* the frame: a gel strip of the app's colour under the title bar (themes keep their own title bar) */
+.win[data-art] > .body { border-top: 0; box-shadow: inset 0 3px 0 var(--app), inset 0 4px 0 rgba(255, 255, 255, 0.35); }
+body:not([data-skin]) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 12%, var(--surface)); }
+[data-mode="dark"] body:not([data-skin]) .win[data-art] > .titlebar, body[data-mode="dark"]:not([data-skin]) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 20%, var(--surface)); }
+
+/* toolbars and headers along the top of the app */
+.win[data-art] :is(.mx-toolbar, .fx-top, .fx-head, .about-head, .ce-head, .ce-bar, .term-bar, .pl-bar, .clip-head, .tidy-head, .arc-head, .st-top, .bh-top, .ao-top, .ao-head, .mix-head) {
+  background: var(--app-tint);
+  border-color: color-mix(in srgb, var(--app) 30%, transparent);
+}
+/* sidebars */
+.win[data-art] :is(.mx-side, .ce-side, .st-side) { background: color-mix(in srgb, var(--app) 6%, var(--surface)); border-color: color-mix(in srgb, var(--app) 25%, transparent); }
+.win[data-art] .mx-item.on { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d); }
+.win[data-art] .mx-item.on .i { color: #fff; }
+
+/* buttons: the main one is a glossy gel like the icon */
+.win[data-art] :is(.mx-btn.primary, .btn.primary) {
+  background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px var(--app-d), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 3px color-mix(in srgb, var(--app) 40%, transparent);
+}
+.win[data-art] :is(.mx-btn.primary, .btn.primary):hover { filter: brightness(1.08) saturate(1.1); }
+.win[data-art] :is(.mx-btn.primary, .btn.primary):active { filter: brightness(0.94); }
+.win[data-art] .seg button.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app) 55%, transparent), 0 1px 3px rgba(0, 0, 0, 0.12); color: var(--app-d); }
+[data-mode="dark"] .win[data-art] .seg button.on { color: var(--app-l); }
+
+/* switches, ticks, sliders, the text cursor and selected text */
+.win[data-art] .mx-switch:checked { background: var(--app-gel); box-shadow: inset 0 0 0 1px var(--app-d); }
+.win[data-art] :is(input, textarea, progress) { accent-color: var(--app); }
+.win[data-art] :is(input, textarea) { caret-color: var(--app); }
+.win[data-art] ::selection { background: color-mix(in srgb, var(--app) 35%, transparent); }
+.win[data-art] :is(input, textarea, select):focus-visible { outline: 2px solid color-mix(in srgb, var(--app) 60%, transparent); outline-offset: 1px; }

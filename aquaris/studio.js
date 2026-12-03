@@ -169,7 +169,7 @@ function buildStudio(page, win) {
     toast({ app: "studio", title: "Theme Studio", body: `“${t.name}” is saved and in use.` });
   });
   $p(".st-new").addEventListener("click", () => { t = NEW_THEME(); set({}); });
-  $p(".st-stop").addEventListener("click", async () => { studioDraft = null; await save({ aquarisTheme: "minimal" }); t = NEW_THEME(); show(); drawList(); });
+  $p(".st-stop").addEventListener("click", async () => { studioDraft = null; await save({ aquarisTheme: "gel" }); t = NEW_THEME(); show(); drawList(); });
   // Your themes
   const drawList = () => {
     const list = $p(".st-list");
@@ -190,7 +190,7 @@ function buildStudio(page, win) {
       edit.addEventListener("click", () => { t = { ...th }; set({}); });
       const del = html("button", "btn st-del", "Delete");
       del.addEventListener("click", async () => {
-        await save({ aquarisMyThemes: myThemes().filter(x => x.id !== th.id), ...("my:" + th.id === settings.aquarisTheme ? { aquarisTheme: "minimal" } : {}) });
+        await save({ aquarisMyThemes: myThemes().filter(x => x.id !== th.id), ...("my:" + th.id === settings.aquarisTheme ? { aquarisTheme: "gel" } : {}) });
         drawList();
       });
       row.append(pic, html("b", "", th.name), use, edit, del);

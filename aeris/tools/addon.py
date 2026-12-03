@@ -6,6 +6,7 @@ from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import chrome_theme  # noqa: E402
+import ipad_theme  # noqa: E402
 
 repo = pathlib.Path(__file__).resolve().parents[2]
 src = pathlib.Path(sys.argv[1])
@@ -52,6 +53,8 @@ for folder in sorted((repo / "themes-builtin").iterdir()):
     frame_css, side_css = chrome_theme.translate(css)
     (ext / "themes" / folder.name / "chrome.css").write_text(frame_css, encoding="utf-8")
     (ext / "themes" / folder.name / "chrome-side.css").write_text(side_css, encoding="utf-8")
+    # The same frame for the Aeris window inside Aquaris, so it follows Aquaris's theme too
+    (ext / "themes" / folder.name / "ipad-frame.css").write_text(ipad_theme.translate(css, folder.name), encoding="utf-8")
     sites = sorted(f.stem for f in (folder / "sites").glob("*.css")) if (folder / "sites").exists() else []
     index.append({
         "id": folder.name,

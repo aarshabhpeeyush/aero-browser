@@ -119,7 +119,8 @@ const DEFAULTS = {
   aquarisApps: [],            // apps you added yourself
   aquarisPinned: AQUARIS_PINNED,
   aquarisLayout: [],          // the app windows that were open, to bring back next time
-  aquarisTheme: "minimal",    // "minimal" (default) or "aqua" (Frutiger Aqua skin)
+  aquarisTheme: "gel",        // "gel" (Aquaris, default: made to match the icons), "minimal" (flat) or "aqua" (Frutiger Aqua)
+  aquarisGelMoved: false,     // once: people on the old default (Minimal) move to the new one
   aquarisMode: "auto",        // light / dark / auto (follows the computer)
   aquarisGlass: 55,           // 0 = clear glass, 100 = frosted
   aquarisLessMotion: false,
@@ -185,7 +186,7 @@ const NEW_TAB_URL = (() => {
 // iPad's engine: Apple only allows its own). The theme you picked in Aquaris goes along.
 const aerisNewTab = () => {
   const s = typeof settings !== "undefined" ? settings : {};
-  const pick = s.aquarisAeris?.theme ? s.aquarisAeris.theme : s.aquarisTheme || "";
+  const pick = s.aquarisAeris?.theme || "";
   const id = pick.startsWith("t:") ? pick.slice(2) : "";
   // Widget size goes along too (the New Tab scales its widgets; zooming the whole page made the bubbles smear)
   return new URL("../aeris/newtab/index.html", location.href).href + "#size=" + (s.aquarisAeris?.ntZoom || 85) + (id ? "&theme=" + id : "");
@@ -373,6 +374,8 @@ const dockSpace = () => Math.ceil(innerHeight - $("#dock").getBoundingClientRect
 
 function makeWindow({ app, title, kind, rect, state = "normal" }) {
   const el = html("section", "win opening " + kind);
+  // Aquaris's own apps wear their icon's colour inside (appcolours.css)
+  if (APP_ART.has(app.id) && !app.image) el.dataset.art = app.id;
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", title);
   const bar = html("div", "titlebar");
@@ -1001,7 +1004,9 @@ function applyAerisLook(win) {
   // On a computer, the choices you made in Aeris's own Customize (shared by Aeris, see browser.js);
   // in the iPad app, the ones kept in Aquaris's settings
   const pc = window.aerisPcLook;
-  const A = pc ? { ...settings.aquarisAeris, ...pc, theme: "", accent: "", mods: { ...settings.aquarisAeris.mods, ...pc.mods } } : settings.aquarisAeris, el = win.el;
+  // (the theme is the one picked in Aeris, unless it's a plain look: Firefox's, Minimal or your own)
+  const pcTheme = pc && pc.theme && !["firefox", "minimal", "studio"].includes(pc.colorTheme) && themeById("t:" + pc.theme) ? "t:" + pc.theme : "";
+  const A = pc ? { ...settings.aquarisAeris, ...pc, theme: pcTheme, accent: "", mods: { ...settings.aquarisAeris.mods, ...pc.mods } } : settings.aquarisAeris, el = win.el;
   for (const c of [...el.classList]) if (/^ab-(bars|shape|size|mod|btns)-/.test(c)) el.classList.remove(c);
   el.classList.add("ab-bars-" + A.bars, "ab-shape-" + A.tabShape, "ab-size-" + A.size, "ab-btns-" + (A.winButtons || "simple"));
   for (const [k, on] of Object.entries(A.mods)) if (on) el.classList.add("ab-mod-" + k);
@@ -1014,8 +1019,10 @@ function applyAerisLook(win) {
   // The theme: Aero's frame driven by its colours, plus a custom theme's own frame styles
   // (themes/<id>/ipad-frame.css, made from its theme.css like Aeris on a computer)
   for (const c of [...el.classList]) if (c.startsWith("th-")) el.classList.remove(c);
-  const th = themeById(A.theme);
-  const custom = A.theme.startsWith("t:") ? A.theme.slice(2) : "";
+  // Aeris's theme dresses only the Aeris window, never the Aquaris desktop (and the other way round)
+  const themeId = A.theme || "";
+  const th = themeById(themeId);
+  const custom = themeId.startsWith("t:") ? themeId.slice(2) : "";
   for (const k of ["--ab-frame-a", "--ab-frame-b", "--ab-accent", "--ab-text", "--ab-text-shadow"]) el.style.removeProperty(k);
   if (th) {
     el.style.setProperty("--ab-frame-a", th.a);
@@ -2187,7 +2194,7 @@ function webSearchUrl(text) {
 
 function drawQuick() {
   for (const b of $("#qsMode").children) b.classList.toggle("on", b.dataset.v === settings.aquarisMode);
-  for (const b of $("#qsStyle").children) b.classList.toggle("on", b.dataset.v === settings.aquarisTheme || (b.dataset.v === "more" && !!themeById(settings.aquarisTheme)));
+  for (const b of $("#qsStyle").children) b.classList.toggle("on", b.dataset.v === settings.aquarisTheme || (b.dataset.v === "more" && settings.aquarisTheme.startsWith("my:")));
   $("#qsGlass").value = settings.aquarisGlass;
   $("#qsFull").classList.toggle("on", isFullscreen());
   $("#qsNight").classList.toggle("on", settings.aquarisNight.on);
@@ -3467,7 +3474,7 @@ function buildFiles(page, win, pick) {
     page.querySelector(".fx").append(foot);
     const sel = $p(".fx-pfilter");
     const filters = [...(pick.filters || []), { title: "All files", exts: null }];
-    filters.forEach((f, i) => sel.append(new Option(f.exts ? `${f.title} (${f.exts.map(e => "*." + e).join(", ")})`.slice(0, 70) : f.title, i)));
+    filters.forEach((f, i) => { const o = new Option(f.title, i); if (f.exts) o.title = f.exts.map(e => "*." + e).join(", "); sel.append(o); });
     pickExts = filters[0].exts;
     sel.addEventListener("change", () => { pickExts = filters[+sel.value].exts; draw(); });
     if (pick.native) {
@@ -4174,7 +4181,8 @@ function openSettings() {
     <section data-ic="sun">
       <h3>Appearance</h3>
       <div class="cards" id="setStyle">
-        <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, soft depth, light or dark</small></button>
+        <button data-v="gel" class="card c-gel"><i></i><b>Aquaris</b><small>Glossy and colourful, like its icons</small></button>
+        <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, flat and quiet</small></button>
         <button data-v="aqua" class="card c-aqua"><i></i><b>Frutiger Aqua</b><small>Shiny, bubbly candy-blue gel</small></button>
       </div>
       <div class="row between"><span>Light or dark</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
@@ -4631,7 +4639,12 @@ darkQuery.addEventListener("change", () => applyLook());
 
 function applyLook() {
   const s = settings;
-  const aerisTheme = themeById(s.aquarisTheme);
+  // Aeris's themes are for the Aeris window only: they don't dress the Aquaris desktop any more
+  // (Aquaris has its own look, made to match its icons). Someone who had one gets Minimal.
+  if (themeById(s.aquarisTheme)) { s.aquarisTheme = "gel"; save({ aquarisTheme: "gel" }); }
+  // Aquaris's look became the gel one (matching the icons): the old default moves over, once
+  if (!s.aquarisGelMoved) { s.aquarisGelMoved = true; if (s.aquarisTheme === "minimal") s.aquarisTheme = "gel"; save({ aquarisGelMoved: true, aquarisTheme: s.aquarisTheme }); }
+  const aerisTheme = null;
   const theme = s.aquarisTheme === "aqua" ? "aqua" : "minimal";
   // Frutiger Aqua is always light; an Aeris theme is light or dark unless you choose
   const mode = theme === "aqua" || ["t:woodland-hut", "t:retro-2000", "t:luna-xp"].includes(s.aquarisTheme) ? "light"
@@ -4641,6 +4654,7 @@ function applyLook() {
     : darkQuery.matches ? "dark" : "light";
   const b = document.body;
   b.dataset.theme = theme;
+  b.classList.toggle("gel", s.aquarisTheme === "gel");
   b.dataset.mode = mode;
   // An Aeris theme dresses all of Aquaris (skins.css): Woodland Hut in wood, Frutiger Metro in
   // Metro, every other one in Frutiger Aero
