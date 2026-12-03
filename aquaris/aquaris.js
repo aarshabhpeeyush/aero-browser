@@ -2592,36 +2592,26 @@ let fileClip = null; // { mode: "copy" | "cut", paths: [] }
 // Files. With `pick` it's Aquaris's file picker instead (see picker.js): { multiple, filters, start, done }
 function buildFiles(page, win, pick) {
   let pickExts = null;   // the file types the picker shows (null = everything)
-  setHTML(page, `<div class="fx">
-    <div class="fx-top">
-      <button class="ab-btn" data-a="back" title="Back (Alt+Left)">${icon("left")}</button>
-      <button class="ab-btn" data-a="forward" title="Forward (Alt+Right)">${icon("right")}</button>
-      <button class="ab-btn" data-a="up" title="Up to the folder above (Backspace)">${icon("up")}</button>
-      <button class="ab-btn" data-a="refresh" title="Refresh (F5)">${icon("reload")}</button>
-      <div class="fx-address"><div class="fx-crumbs"></div><input class="fx-typed" spellcheck="false" hidden></div>
-      <label class="fx-search">${icon("search")}<input placeholder="Search" spellcheck="false"></label>
+  setHTML(page, `<div class="fx mx-split">
+    <aside class="mx-side fx-nav"></aside>
+    <div class="fx-main">
+      <header class="mx-toolbar fx-top">
+        <span class="fx-hist"><button class="mx-icon-btn" data-a="back" title="Back (Alt+Left)">${icon("left")}</button><button class="mx-icon-btn" data-a="forward" title="Forward (Alt+Right)">${icon("right")}</button></span>
+        <b class="fx-title"></b>
+        <span class="mx-flex"></span>
+        <span class="mx-seg fx-views"><button data-v="icons" title="Icons">${icon("grid")}</button><button data-v="details" title="List">${icon("view")}</button></span>
+        <button class="mx-icon-btn" data-a="sort" title="Sort by">${icon("sort")}</button>
+        <button class="mx-icon-btn" data-a="new" title="New">${icon("plus")}</button>
+        <button class="mx-icon-btn" data-a="more" title="More">${icon("more")}</button>
+        <label class="fx-search">${icon("search")}<input placeholder="Search" spellcheck="false"></label>
+      </header>
+      <div class="fx-head"><button data-sort="name">Name</button><button data-sort="when">Date modified</button><button data-sort="type">Kind</button><button data-sort="size">Size</button></div>
+      <div class="fx-list" tabindex="0"></div>
+      <footer class="fx-status">
+        <div class="fx-address" title="Click to type a folder's address"><div class="fx-crumbs"></div><input class="fx-typed" spellcheck="false" hidden></div>
+        <span class="fx-count"></span><span class="fx-sel"></span>
+      </footer>
     </div>
-    <div class="fx-cmd">
-      <button class="fx-c" data-a="new">${icon("plus")}<span>New</span></button>
-      <span class="fx-sep"></span>
-      <button class="fx-c" data-a="cut" title="Cut (Ctrl+X)">${icon("cut")}</button>
-      <button class="fx-c" data-a="copy" title="Copy (Ctrl+C)">${icon("copy")}</button>
-      <button class="fx-c" data-a="paste" title="Paste (Ctrl+V)">${icon("paste")}</button>
-      <button class="fx-c" data-a="rename" title="Rename (F2)">${icon("rename")}</button>
-      <button class="fx-c" data-a="delete" title="Delete (Del)">${icon("trash")}</button>
-      <span class="fx-sep"></span>
-      <button class="fx-c" data-a="sort">${icon("sort")}<span>Sort</span></button>
-      <button class="fx-c" data-a="view">${icon("view")}<span>View</span></button>
-      <button class="fx-c" data-a="more" title="More">${icon("more")}</button>
-    </div>
-    <div class="fx-body">
-      <aside class="fx-nav"></aside>
-      <div class="fx-main">
-        <div class="fx-head"><button data-sort="name">Name</button><button data-sort="when">Date modified</button><button data-sort="type">Type</button><button data-sort="size">Size</button></div>
-        <div class="fx-list" tabindex="0"></div>
-      </div>
-    </div>
-    <footer class="fx-status"><span class="fx-count"></span><span class="fx-sel"></span></footer>
   </div>`);
   if (!inChrome) { page.querySelector(".fx-list").textContent = "Files works inside Aeris."; return; }
   const PC = "::pc";
@@ -2664,7 +2654,7 @@ function buildFiles(page, win, pick) {
     }
     return out;
   };
-  // The left pane: Home, Quick access (folders you pinned) and This PC
+  // The sidebar: Places (Home), Pinned (folders you pinned) and Locations (the computer and its disks)
   const iconFor = path => (places.find(pl => pl[1] === path) || [, , "folder"])[2];
   const pinned = () => settings.aquarisQuickAccess ?? places.slice(1).map(pl => pl[1]);
   const pin = async (path, on) => {
@@ -2676,22 +2666,23 @@ function buildFiles(page, win, pick) {
     const nav = $p(".fx-nav");
     nav.textContent = "";
     const place = (name, path, ic, extra = "") => {
-      const b = html("button", "fx-place" + extra);
+      const b = html("button", "mx-item fx-place" + extra);
       b.dataset.path = path;
       setHTML(b, icon(ic));
-      b.append(name);
+      b.append(html("span", "", name));
       b.classList.toggle("on", path === here);
       b.addEventListener("click", () => go(path));
       nav.append(b);
       return b;
     };
+    nav.append(html("small", "mx-side-h", "Places"));
     place("Home", home, "home");
-    nav.append(html("h4", "fx-section", "Quick access"));
+    nav.append(html("small", "mx-side-h", "Pinned"));
     for (const path of pinned()) {
       if (!(await IOUtils.exists(path).catch(() => false))) continue;
       const b = place(nameOf(path), path, iconFor(path));
       b.title = path;
-      b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, [["Open", () => go(path)], ["Unpin from Quick access", () => pin(path, false)]]); });
+      b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, [["Open", () => go(path)], ["Unpin", () => pin(path, false)]]); });
       // drag pinned folders to put them in a different order
       b.draggable = true;
       b.addEventListener("dragstart", e => e.dataTransfer.setData("text/aquaris-pin", path));
@@ -2704,16 +2695,16 @@ function buildFiles(page, win, pick) {
         save({ aquarisQuickAccess: list }).then(drawNav);
       });
     }
-    nav.append(html("h4", "fx-section", "This PC"));
-    place("This PC", PC, "pc");
-    for (const d of await drives()) place(d.name, d.path, "drive", " fx-drive");
+    nav.append(html("small", "mx-side-h", "Locations"));
+    place(nameOf(PC), PC, "pc");
+    for (const d of await drives()) place(d.name, d.path, "drive");
   }
   drawNav();
   const kindOf = it => it.drive ? "drive" : it.dir ? "folder" : /\.(png|jpe?g|gif|webp|bmp|svg|heic|ico)$/i.test(it.name) ? "image" : /\.(mp4|mkv|mov|avi|webm)$/i.test(it.name) ? "film" : /\.(mp3|wav|flac|ogg|m4a)$/i.test(it.name) ? "music" : /\.(txt|md|docx?|pdf|pptx?|xlsx?|odt|rtf)$/i.test(it.name) ? "book" : /\.(zip|rar|7z|gz)$/i.test(it.name) ? "box" : /\.(exe|msi|bat|lnk|cmd)$/i.test(it.name) ? "gear" : "file";
   const TYPES = { txt: "Text Document", md: "Markdown File", pdf: "PDF Document", doc: "Word Document", docx: "Word Document", xls: "Excel Worksheet", xlsx: "Excel Worksheet", ppt: "PowerPoint", pptx: "PowerPoint", png: "PNG image", jpg: "JPEG image", jpeg: "JPEG image", gif: "GIF image", webp: "WebP image", svg: "SVG image", mp3: "MP3 audio", wav: "WAV audio", mp4: "MP4 video", mkv: "MKV video", zip: "Compressed (zipped) Folder", exe: "Application", lnk: "Shortcut", html: "HTML Document", js: "JavaScript File", json: "JSON File", py: "Python File" };
   const typeOf = it => it.drive ? "Local Disk" : it.dir ? "File folder" : TYPES[(it.name.split(".").pop() || "").toLowerCase()] || ((it.name.includes(".") ? it.name.split(".").pop().toUpperCase() + " " : "") + "File");
   const size = n => n < 1024 ? n + " bytes" : n < 1048576 ? Math.ceil(n / 1024) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(1) + " GB";
-  const nameOf = p => (p === PC ? "This PC" : PathUtils.filename(p) || p);
+  const nameOf = p => (p === PC ? (onWindows ? "This PC" : "Computer") : PathUtils.filename(p) || p);
 
   async function go(path, how = "new") {
     if (how === "new" && path !== here) { back.push(here); fwd = []; }
@@ -2763,6 +2754,8 @@ function buildFiles(page, win, pick) {
       c.addEventListener("click", e => { e.stopPropagation(); go(part); });
       crumbs.append(c);
     }
+    $p(".fx-title").textContent = nameOf(here);
+    page.querySelectorAll(".fx-views button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
     page.querySelectorAll(".fx-head button").forEach(b => { b.classList.toggle("on", b.dataset.sort === sortBy); b.dataset.dir = sortUp ? "up" : "down"; });
     list.classList.toggle("icons", view === "icons");
     list.classList.toggle("pc", here === PC);
@@ -2774,7 +2767,12 @@ function buildFiles(page, win, pick) {
       row.tabIndex = -1;
       const k = kindOf(it);
       const ic = html("span", "fx-ico k-" + k);
-      if (view === "icons" && k === "image" && it.size < 25e6) {
+      if (k === "folder") {
+        const img = html("img", "fx-folder");
+        img.src = "icons/apps/files.svg";
+        img.alt = "";
+        ic.append(img);
+      } else if (view === "icons" && k === "image" && it.size < 25e6) {
         const img = html("img");
         img.loading = "lazy";
         img.src = PathUtils.toFileURI(it.path);
@@ -2824,19 +2822,19 @@ function buildFiles(page, win, pick) {
     status();
   }
   function status() {
-    $p(".fx-count").textContent = `${shown.length} item${shown.length === 1 ? "" : "s"}`;
+    const left = sizeLeft();
+    $p(".fx-count").textContent = `${shown.length} item${shown.length === 1 ? "" : "s"}${left ? ", " + left : ""}`;
     const chosen = shown.filter(i => sel.has(i.path));
     const bytes = chosen.filter(i => !i.dir).reduce((s, i) => s + i.size, 0);
     $p(".fx-sel").textContent = chosen.length ? `${chosen.length} item${chosen.length === 1 ? "" : "s"} selected${bytes ? "  " + size(bytes) : ""}` : "";
     const none = !chosen.length || here === PC;
-    for (const a of ["cut", "copy", "rename", "delete"]) $p(`[data-a="${a}"]`).disabled = none || (a === "rename" && chosen.length !== 1);
-    $p('[data-a="paste"]').disabled = !fileClip || here === PC;
     $p('[data-a="new"]').disabled = here === PC;
     $p('[data-a="back"]').disabled = !back.length;
     $p('[data-a="forward"]').disabled = !fwd.length;
     if (pick) pickStatus();
   }
   const chosenItems = () => shown.filter(i => sel.has(i.path));
+  const sizeLeft = () => { try { return here === PC ? "" : size(nsFile(here).diskSpaceAvailable) + " available"; } catch { return ""; } };
   function openItem(it) {
     if (it.dir) return go(it.path);
     if (pick) return pickChoose([it.path]);
@@ -2858,8 +2856,8 @@ function buildFiles(page, win, pick) {
     if (a === "refresh") go(here, "hist");
     if (a === "new") {
       showMenu(e, [
-        ["Folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))).catch(err => alertIn(page, err.message)); go(here, "hist"); } }],
-        ["Text Document", async () => { await IOUtils.writeUTF8(await freeName(here, "New Text Document.txt"), "").catch(err => alertIn(page, err.message)); go(here, "hist"); }]
+        ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))).catch(err => alertIn(page, err.message)); go(here, "hist"); } }],
+        ["New text file", async () => { await IOUtils.writeUTF8(await freeName(here, "New Text Document.txt"), "").catch(err => alertIn(page, err.message)); go(here, "hist"); }]
       ]);
     }
     if (a === "cut" || a === "copy") { fileClip = { mode: a, paths: chosenItems().map(i => i.path) }; status(); }
@@ -2895,9 +2893,15 @@ function buildFiles(page, win, pick) {
     }
     if (a === "view") showMenu(e, [[(view === "icons" ? "✓ " : "   ") + "Large icons", () => { view = "icons"; draw(); }], [(view === "details" ? "✓ " : "   ") + "Details", () => { view = "details"; draw(); }]]);
     if (a === "more") showMenu(e, [
+      ...(chosenItems().length && here !== PC ? [["Cut", () => act("cut")], ["Copy", () => act("copy")]] : []),
+      ...(fileClip && here !== PC ? [["Paste", () => act("paste")]] : []),
+      ...(chosenItems().length === 1 && here !== PC ? [["Rename", () => act("rename")]] : []),
+      ...(chosenItems().length && here !== PC ? [[onWindows ? "Move to Recycle Bin" : "Move to Trash", () => act("delete")], null] : []),
       ["Select all", () => { sel = new Set(shown.map(i => i.path)); draw(); }],
+      ["Go to the folder above", () => act("up")],
+      ["Refresh", () => act("refresh")],
       ["Copy path", () => clipboard(chosenItems()[0]?.path || here)],
-      ...(here !== PC ? [[pinned().includes(here) ? "Unpin this folder from Quick access" : "Pin this folder to Quick access", () => pin(here, !pinned().includes(here))]] : []),
+      ...(here !== PC ? [[pinned().includes(here) ? "Unpin this folder" : "Pin this folder to the sidebar", () => pin(here, !pinned().includes(here))]] : []),
       [onMac ? "Show in Finder" : onLinux ? "Show in the file manager" : "Show in Windows File Explorer", () => { try { nsFile(chosenItems()[0]?.path || (here === PC ? home : here)).reveal(); } catch {} }]
     ]);
   }
@@ -2907,7 +2911,7 @@ function buildFiles(page, win, pick) {
     showMenu(e, [
       ...(one ? [["Open", () => openItem(one)]] : []),
       ...(one && !one.dir ? [[onWindows ? "Open in Windows" : "Open with its app", () => { try { nsFile(one.path).launch(); } catch {} }]] : []),
-      ...(one && one.dir && !one.drive ? [[pinned().includes(one.path) ? "Unpin from Quick access" : "Pin to Quick access", () => pin(one.path, !pinned().includes(one.path))]] : []),
+      ...(one && one.dir && !one.drive ? [[pinned().includes(one.path) ? "Unpin" : "Pin to the sidebar", () => pin(one.path, !pinned().includes(one.path))]] : []),
       null,
       ["Cut", () => act("cut")], ["Copy", () => act("copy")],
       ...(one ? [["Rename", () => act("rename")]] : []),
@@ -2921,6 +2925,8 @@ function buildFiles(page, win, pick) {
   page.addEventListener("click", e => {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a && !e.target.closest("[data-a]").disabled) act(a, e);
+    const v = e.target.closest(".fx-views [data-v]")?.dataset.v;
+    if (v) { view = v; draw(); }
     const s = e.target.closest("[data-sort]")?.dataset.sort;
     if (s) { sortUp = s === sortBy ? !sortUp : true; sortBy = s; draw(); }
   });
@@ -2987,7 +2993,7 @@ function buildFiles(page, win, pick) {
     page.querySelector(".fx").classList.add("picking");
     const foot = html("div", "fx-pick");
     setHTML(foot, `<span>File name</span><input class="fx-pname" spellcheck="false"><select class="fx-pfilter"></select>
-      <button class="btn primary fx-pok">Open</button><button class="btn fx-pcancel">Cancel</button>`);
+      <button class="mx-btn fx-pcancel">Cancel</button><button class="mx-btn primary fx-pok">Open</button>`);
     page.querySelector(".fx").append(foot);
     const sel = $p(".fx-pfilter");
     const filters = [...(pick.filters || []), { title: "All files", exts: null }];
@@ -3555,28 +3561,29 @@ async function removeApp(app) {
 const WALLS = [["auto", "Matches the style"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aqua"], ["own", "Your picture"]];
 
 function openSettings() {
-  const made = nativeWin("settings", [640, 620]);
+  const made = nativeWin("settings", [820, 620]);
   if (!made) return;
   const { page } = made;
-  setHTML(page, `
-    <h2>Settings</h2>
-    <section>
-      <h3>Style</h3>
+  setHTML(page, `<div class="set mx-split">
+    <aside class="mx-side set-side"><label class="set-find">${icon("search")}<input placeholder="Search" spellcheck="false"></label><div class="set-list"></div></aside>
+    <main class="set-main"><header class="mx-toolbar"><b class="set-title"></b></header><div class="set-pane mx-pane">
+    <section data-ic="sun">
+      <h3>Appearance</h3>
       <div class="cards" id="setStyle">
         <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, soft depth, light or dark</small></button>
         <button data-v="aqua" class="card c-aqua"><i></i><b>Frutiger Aqua</b><small>Shiny, bubbly candy-blue gel</small></button>
       </div>
-      <div class="row between"><span>Appearance</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+      <div class="row between"><span>Light or dark</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       <div class="row between"><span>Glass</span><div class="qs-slider"><small>Clear</small><input id="setGlass" type="range" min="0" max="100"><small>Frosted</small></div></div>
       <label class="row between switch"><span>Less motion</span><input type="checkbox" id="setMotion"></label>
     </section>
-    <section>
+    <section data-ic="camera">
       <h3>Wallpaper</h3>
       <div class="walls"></div>
       <input id="wallFile" type="file" accept="image/*" hidden>
     </section>
     ${wallpaperExtrasSection()}
-    <section>
+    <section data-ic="brush">
       <h3>Personalise</h3>
       <div class="row between"><span>Window corners</span><div class="qs-slider"><small>Square</small><input id="setRadius" type="range" min="0" max="22"><small>Round</small></div></div>
       <div class="row between"><span>Window buttons</span><div class="seg" id="setButtons"><button data-v="windows">Windows style</button><button data-v="mac">Mac style</button></div></div>
@@ -3588,7 +3595,7 @@ function openSettings() {
       <div class="row between"><span>Words on the desktop</span><input id="setDeskText" class="set-input" maxlength="40" placeholder="Nothing"></div>
       <label class="row between switch"><span>Start-up animation and sound</span><input type="checkbox" id="setIntro"></label>
     </section>
-    <section>
+    <section data-ic="grid">
       <h3>Desktop</h3>
       <label class="row between switch"><span>Show app icons on the desktop</span><input type="checkbox" id="setIcons"></label>
       <div class="row between"><span>Nap minimised apps after</span>
@@ -3599,12 +3606,13 @@ function openSettings() {
     ${accountsSettingsSection()}
     ${browserSettingsSection()}
     ${syncSettingsSection()}
-    <section class="computer-only">
+    <section class="computer-only" data-ic="pc">
       <h3>Aquaris on your computer</h3>
       <p class="hint">Aquaris is its own app with its own sign-ins, kept apart from your normal Aeris.</p>
       <label class="row between switch"><span>Start Aquaris when my computer starts</span><input type="checkbox" id="setAutostart"></label>
       <div class="row"><button class="btn" id="makeShortcut">Put an Aquaris shortcut on the desktop</button><span class="hint" id="shortcutMsg"></span></div>
-    </section>`);
+    </section></div></main></div>`);
+  drawSettingsSide(page);
   const sync = () => {
     page.querySelectorAll("#setStyle .card").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisTheme));
     page.querySelectorAll("#setMode button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisMode));
@@ -3689,6 +3697,45 @@ function openSettings() {
   wireWallpaperExtras(page, sync);
   wireAccountsSettings(page);
   sync();
+}
+
+// Settings shows one section at a time, picked in the sidebar (or found with the search box)
+let settingsShowing = "Appearance";
+const SETTING_ICONS = { Accounts: "home", "Lock screen": "lock", "Web browser": "globe", "Sync with your iPad": "cloud" };
+function drawSettingsSide(page) {
+  const pane = page.querySelector(".set-pane"), list = page.querySelector(".set-list"), find = page.querySelector(".set-find input");
+  const sections = [...pane.querySelectorAll(":scope > section")].filter(s => getComputedStyle(s).display !== "none" && s.querySelector("h3"));
+  const nameOf = s => s.querySelector("h3").textContent.trim();
+  // Accounts first, then the look, then the rest
+  const order = ["Accounts", "Appearance", "Wallpaper", "Lock screen", "Personalise", "Desktop", "Web browser", "Sync with your iPad", "Aquaris on your computer"];
+  const rank = s => { const i = order.indexOf(nameOf(s)); return i < 0 ? 99 : i; };
+  sections.sort((a, b) => rank(a) - rank(b));
+  const show = name => {
+    settingsShowing = name;
+    const q = find.value.trim().toLowerCase();
+    for (const s of sections) {
+      const hit = q ? s.textContent.toLowerCase().includes(q) : nameOf(s) === name;
+      s.hidden = !hit;
+      s.classList.toggle("set-found", !!q);
+    }
+    list.querySelectorAll(".mx-item").forEach(b => b.classList.toggle("on", !q && b.dataset.name === name));
+    page.querySelector(".set-title").textContent = q ? `Results for "${find.value.trim()}"` : name;
+    pane.scrollTop = 0;
+  };
+  list.textContent = "";
+  for (const s of sections) {
+    pane.append(s);   // the pane follows the sidebar's order
+    const name = nameOf(s);
+    const b = html("button", "mx-item");
+    b.dataset.name = name;
+    setHTML(b, icon(s.dataset.ic || SETTING_ICONS[name] || "gear"));
+    b.append(html("span", "", name));
+    b.addEventListener("click", () => { find.value = ""; show(name); });
+    list.append(b);
+    if (name === "Accounts") list.append(html("span", "set-gap"));
+  }
+  find.addEventListener("input", () => show(settingsShowing));
+  show(sections.some(s => nameOf(s) === settingsShowing) ? settingsShowing : nameOf(sections[0]));
 }
 
 function openAbout() {
