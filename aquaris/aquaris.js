@@ -70,6 +70,8 @@ const mySpace = () => ({ ctx: accounts.me()?.ctx || 0, store: accounts.me()?.sto
 let liveReady = () => {}, liveShell = () => {};
 // extras.js (Arcade, snap layouts, Capture) plugs in here
 const ownBuilders = {};
+// Extra items for Files' menus: hook(fx, kind) returns menu items; kind is "item" (what's selected), "empty" (the folder) or "new"
+const filesMenuHooks = [];
 let extraShell = () => {};
 // accounts.js plugs in here
 let accountsReady = () => {}, accountShell = () => {};
@@ -1709,7 +1711,7 @@ function drawCalendar() {
 
 // ================= Overlays: launcher, quick settings, calendar =================
 
-const overlays = ["#launcher", "#spotlight", "#quick", "#calendar", "#menu", "#tasks", "#notifs", "#nowCard"];
+const overlays = ["#launcher", "#spotlight", "#quick", "#calendar", "#menu", "#tasks", "#notifs", "#nowCard", "#mixer"];
 function closeOverlays(except) {
   for (const s of overlays) if (s !== except) $(s).hidden = true;
   document.body.classList.toggle("launcher-open", except === "#launcher" && !$("#launcher").hidden);
@@ -2066,6 +2068,29 @@ async function unixSystem(cmd, a) {
         : run("pactl", ["set-sink-volume", "@DEFAULT_SINK@", Math.max(0, Math.min(100, a.level)) + "%"]);
     case "setMute":
       return (await has("wpctl")) ? run("wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", a.muted ? "1" : "0"]) : run("pactl", ["set-sink-mute", "@DEFAULT_SINK@", a.muted ? "1" : "0"]);
+    // The volume mixer: speakers/headphones ("sinks") and microphones ("sources"), with pactl
+    case "soundDevices": {
+      const list = async kind => {
+        const def = (await run("pactl", [kind === "sinks" ? "get-default-sink" : "get-default-source"])).trim();
+        const out = await run("pactl", ["list", kind]);
+        return out.split(/\n(?=(?:Sink|Source) #)/).map(b => ({ id: b.match(/\n\s*Name: (.+)/)?.[1]?.trim(), name: b.match(/\n\s*Description: (.+)/)?.[1]?.trim() }))
+          .filter(d => d.id && !/\.monitor$/.test(d.id)).map(d => ({ ...d, on: d.id === def }));
+      };
+      return { out: await list("sinks"), in: await list("sources") };
+    }
+    case "useSound": {
+      const sinks = await run("pactl", ["list", "short", "sinks"]);
+      return run("pactl", [sinks.split("\n").some(l => l.split("\t")[1] === a.id) ? "set-default-sink" : "set-default-source", a.id]);
+    }
+    case "getMic": {
+      const v = await run("pactl", ["get-source-volume", "@DEFAULT_SOURCE@"]);
+      const m = await run("pactl", ["get-source-mute", "@DEFAULT_SOURCE@"]);
+      return { level: +(v.match(/(\d+)%/)?.[1] || 0), muted: /yes/.test(m) };
+    }
+    case "setMic":
+      if (a.level != null) await run("pactl", ["set-source-volume", "@DEFAULT_SOURCE@", Math.max(0, Math.min(100, a.level)) + "%"]);
+      if (a.muted != null) await run("pactl", ["set-source-mute", "@DEFAULT_SOURCE@", a.muted ? "1" : "0"]);
+      return true;
     case "getBrightness":
       if (!(await has("brightnessctl"))) return null;
       try { return +((await run("brightnessctl", ["-m"])).split(",")[3] || "").replace("%", "") || null; } catch { return null; }
@@ -2482,7 +2507,7 @@ $("#desktop").addEventListener("contextmenu", e => {
     ["Task manager", () => toggleOverlay("#tasks", true)],
     null,
     [settings.aquarisDesktopIcons ? "Hide desktop icons" : "Show desktop icons", () => save({ aquarisDesktopIcons: !settings.aquarisDesktopIcons })],
-    ["Tidy up icons", () => save({ aquarisSpots: {} })]
+    ["Line up icons", () => save({ aquarisSpots: {} })]
   ]);
 });
 
@@ -2834,6 +2859,8 @@ function buildFiles(page, win, pick) {
     if (pick) pickStatus();
   }
   const chosenItems = () => shown.filter(i => sel.has(i.path));
+  const fx = { page, win, PC, get here() { return here; }, chosen: chosenItems, go: p => go(p), refresh: () => go(here, "hist"), freeName: (dir, name) => freeName(dir, name), kindOf: it => kindOf(it), places: () => [...places.map(pl => [pl[0], pl[1]]), ...pinned().filter(p => !places.some(pl => pl[1] === p)).map(p => [nameOf(p), p])] };
+  const hooked = kind => filesMenuHooks.flatMap(h => { try { return h(fx, kind) || []; } catch (err) { console.warn("Files menu:", err); return []; } });
   const sizeLeft = () => { try { return here === PC ? "" : size(nsFile(here).diskSpaceAvailable) + " available"; } catch { return ""; } };
   function openItem(it) {
     if (it.dir) return go(it.path);
@@ -2857,7 +2884,8 @@ function buildFiles(page, win, pick) {
     if (a === "new") {
       showMenu(e, [
         ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))).catch(err => alertIn(page, err.message)); go(here, "hist"); } }],
-        ["New text file", async () => { await IOUtils.writeUTF8(await freeName(here, "New Text Document.txt"), "").catch(err => alertIn(page, err.message)); go(here, "hist"); }]
+        ["New text file", async () => { await IOUtils.writeUTF8(await freeName(here, "New Text Document.txt"), "").catch(err => alertIn(page, err.message)); go(here, "hist"); }],
+        ...hooked("new")
       ]);
     }
     if (a === "cut" || a === "copy") { fileClip = { mode: a, paths: chosenItems().map(i => i.path) }; status(); }
@@ -2916,6 +2944,7 @@ function buildFiles(page, win, pick) {
       ["Cut", () => act("cut")], ["Copy", () => act("copy")],
       ...(one ? [["Rename", () => act("rename")]] : []),
       ["Delete", () => act("delete")],
+      ...(here !== PC ? [null, ...hooked("item")] : []),
       null,
       ["Copy as path", () => clipboard(chosen.map(i => i.path).join("\n"))],
       [onMac ? "Show in Finder" : onLinux ? "Show in the file manager" : "Show in Windows File Explorer", () => { try { nsFile(chosen[0].path).reveal(); } catch {} }],
@@ -2938,7 +2967,7 @@ function buildFiles(page, win, pick) {
       ["View", null], [(view === "icons" ? "✓ " : "   ") + "Large icons", () => { view = "icons"; draw(); }], [(view === "details" ? "✓ " : "   ") + "Details", () => { view = "details"; draw(); }],
       null,
       ["Refresh", () => go(here, "hist")],
-      ...(here !== PC ? [["Paste", () => act("paste")], null, ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))); go(here, "hist"); } }]] : [])
+      ...(here !== PC ? [["Paste", () => act("paste")], null, ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))); go(here, "hist"); } }], ...hooked("new"), ...hooked("empty")] : [])
     ].map(x => (x && x[1] === null ? [x[0], () => {}] : x)));
   });
   $p(".fx-search input").addEventListener("input", draw);
