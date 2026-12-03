@@ -119,7 +119,7 @@ const DEFAULTS = {
   aquarisApps: [],            // apps you added yourself
   aquarisPinned: AQUARIS_PINNED,
   aquarisLayout: [],          // the app windows that were open, to bring back next time
-  aquarisTheme: "gel",        // "gel" (Aquaris, default: made to match the icons), "minimal" (flat) or "aqua" (Frutiger Aqua)
+  aquarisTheme: "gel",        // "gel" (Aquaris, default: glossy like the icons; it grew out of Frutiger Aqua) or "minimal" (flat)
   aquarisGelMoved: false,     // once: people on the old default (Minimal) move to the new one
   aquarisMode: "auto",        // light / dark / auto (follows the computer)
   aquarisGlass: 55,           // 0 = clear glass, 100 = frosted
@@ -132,7 +132,7 @@ const DEFAULTS = {
   aquarisHidden: [],          // apps taken off the desktop (still in the launcher)
   aquarisSpots: {},           // where each desktop icon sits: { id: [column, row] }
   aquarisFolders: [],
-  aquarisClock: {},           // the Bauhaus clock's look: { style, palette, numbers, seconds, sweep, date, paper }
+  aquarisClock: {},           // the Clock's look (clock.js): { look, dial, size, movement, lume, date }
   aquarisCursorV2: false,     // moved to the Aquaris pointer once (1.4)         // app folders, like a phone's: [{ id, name, apps: [app ids] }] — same on the desktop and Start
   aquarisNotes: [{ id: "first", text: "" }],
   aquarisNight: { on: false, warmth: 50 },  // Aquaris's night light
@@ -370,7 +370,19 @@ let findSiteIcon = (host, url) => siteIconAsked.set(host, url);
 const wins = [];
 let zTop = 10, cascade = 0;
 const deskRect = () => $("#desktop").getBoundingClientRect();
-const dockSpace = () => Math.ceil(innerHeight - $("#dock").getBoundingClientRect().top) + 8;
+// Room the dock takes at the bottom (none when it sits on the left or right: the desktop is made narrower instead)
+const dockSpace = () => document.body.classList.contains("dock-side") ? 0 : Math.ceil(innerHeight - $("#dock").getBoundingClientRect().top) + 8;
+// An app's windows, the last used first
+const appWindows = id => wins.filter(w => w.app.id === id && w.kind !== "native").sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
+// Where another window of an app goes: a little down and to the right of its last one
+function nextWindowRect(id) {
+  const last = appWindows(id)[0];
+  if (!last?.rect) return null;
+  const d = deskRect(), r = { ...last.rect };
+  r.x += 30; r.y += 30;
+  if (r.x + r.w > d.width - 8 || r.y + r.h > d.height - dockSpace() - 8) { r.x = 24; r.y = 16; }
+  return r;
+}
 
 function makeWindow({ app, title, kind, rect, state = "normal" }) {
   const el = html("section", "win opening " + kind);
@@ -455,11 +467,16 @@ function dockSpot(win) {
 }
 
 function minimise(win) {
+  if (typeof peekSnap === "function") peekSnap(win);   // a picture for the dock's window previews
   if (win.state !== "max") win.el.style.transformOrigin = dockSpot(win);
   win.state = win.state === "max" ? "min-max" : "min";
   win.el.classList.add("min");
   win.el.classList.remove("active");
   win.minimisedAt = Date.now();
+  // Once it has shrunk into the dock, hide it for real: a web page inside could stay painted as a
+  // small ghost picture on the desktop (fading alone doesn't always hide one)
+  clearTimeout(win.minHide);
+  win.minHide = setTimeout(() => { if (win.state.startsWith("min")) win.el.style.visibility = "hidden"; }, 450);
   focusWin(activeWin());
   saveLayout();
 }
@@ -467,6 +484,8 @@ function minimise(win) {
 function restore(win) {
   if (win.state.startsWith("min")) {
     win.state = win.state === "min-max" ? "max" : "normal";
+    clearTimeout(win.minHide);
+    win.el.style.visibility = "";
     win.el.classList.remove("min");
   }
   if (win.napped) wake(win);
@@ -713,10 +732,13 @@ function openApp(app, opts = {}) {
   if (!opts.rect) noteRecent(app);
   if (SYSTEM[app.id]) return openSystem(app.id);
   if (app.id === "aeris" && !aerisInside()) return showOrOpenAeris();
-  if (app.own) return openOwnApp(app);
+  if (app.own) return openOwnApp(app, opts);
   if (onWeb && !app.frame && !inShell) { closeOverlays(); window.open(app.url, "_blank"); return null; }
-  const open = wins.find(w => w.app.id === app.id && w.kind === "app");
+  // An app can have several windows: "New window" (or Ctrl+click in the dock) opens another one;
+  // otherwise its last-used window comes back
+  const open = !opts.newWindow && appWindows(app.id)[0];
   if (open) return restore(open), open;
+  if (opts.newWindow && !opts.rect) opts.rect = nextWindowRect(app.id);
   const win = makeWindow({ app, title: app.name, kind: "app", rect: opts.rect, state: opts.state === "max" ? "max" : "normal" });
   if (app.browser) addBrowserBar(win);
   if (opts.napped) nap(win);
@@ -1019,6 +1041,8 @@ function applyAerisLook(win) {
   // The theme: Aero's frame driven by its colours, plus a custom theme's own frame styles
   // (themes/<id>/ipad-frame.css, made from its theme.css like Aeris on a computer)
   for (const c of [...el.classList]) if (c.startsWith("th-")) el.classList.remove(c);
+  // A plain look picked in Aeris (Firefox's own, or Minimal): a plain frame here too
+  el.classList.toggle("ab-plain", !!pc && ["firefox", "minimal"].includes(pc.colorTheme));
   // Aeris's theme dresses only the Aeris window, never the Aquaris desktop (and the other way round)
   const themeId = A.theme || "";
   const th = themeById(themeId);
@@ -1510,20 +1534,27 @@ function drawDock() {
   } else bar.append(ab);
   }
   const apps = settings.aquarisPinned.filter(id => id !== "aeris" && id !== "meridian").map(appById).filter(Boolean);
-  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== browserApp().id && !apps.includes(w.app)) apps.push(w.app);
+  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== browserApp().id && !apps.some(a => a.id === w.app.id)) apps.push(w.app);
   // PC games show while they're running (pinned ones always)
   for (const a of typeof pcRunningApps === "function" ? pcRunningApps() : []) if (!apps.some(x => x.id === a.id)) apps.push(a);
   for (const app of apps) {
-    const win = wins.find(w => w.app.id === app.id && w.kind !== "native");
+    const all = appWindows(app.id), win = all[0];
     const b = dockItem(app, app.name + (win?.napped ? " (napping)" : ""));
     b.dataset.app = app.id;
+    if (all.length > 1) b.dataset.count = Math.min(all.length, 3);
+    if (settings.aquarisPinned.includes(app.id)) b.dataset.pinned = "1";
     b.classList.toggle("running", !!win || (!!app.pcGame && pcGameRunning(app.id)));
-    b.classList.toggle("front", (!!win && isFront(win)) || (!!app.pcGame && pcGameFront(app.id)));
+    b.classList.toggle("front", all.some(isFront) || (!!app.pcGame && pcGameFront(app.id)));
     b.classList.toggle("napping", !!win?.napped);
-    b.addEventListener("click", () => {
+    b.addEventListener("click", e => {
+      // Ctrl/Shift+click (or the middle button): a new window
+      if (e.ctrlKey || e.shiftKey || e.metaKey) return openApp(app, { newWindow: true });
       if (!win) return openApp(app);
-      isFront(win) ? minimise(win) : restore(win);
+      // the app is in front: tuck it away; otherwise bring back its last window
+      const front = all.find(isFront);
+      front ? minimise(front) : restore(win);
     });
+    b.addEventListener("auxclick", e => { if (e.button === 1) { e.preventDefault(); openApp(app, { newWindow: true }); } });
     b.addEventListener("contextmenu", e => { e.preventDefault(); appMenu(e, app, win); });
     bar.append(b);
   }
@@ -1543,6 +1574,9 @@ function appMenu(e, app, win) {
   const awake = settings.aquarisAwake.includes(app.id);
   const onDesktop = !settings.aquarisHidden.includes(app.id);
   const items = [[win ? "Show" : "Open", () => openApp(app)]];
+  if (app.id !== "aeris" && !app.pcGame && (app.own || app.url)) items.push(["New window", () => openApp(app, { newWindow: true })]);
+  const several = appWindows(app.id);
+  if (several.length > 1) items.push(null, ...several.map((w, i) => [`${w.app.name} ${i + 1}${w.state.startsWith("min") ? " (hidden)" : ""}`, () => restore(w)]));
   if (app.url && app.id !== "aeris" && !onWeb) items.push([`Open in ${browserName()}`, () => openInAeris([app.url])]);
   items.push(null, [onDesktop ? "Remove app" : "Show on desktop", () => save({ aquarisHidden: onDesktop ? [...settings.aquarisHidden, app.id] : settings.aquarisHidden.filter(i => i !== app.id) })]);
   const inFolder = folderOf(app.id), others = appFolders().filter(f => f !== inFolder);
@@ -1585,6 +1619,10 @@ $("#dock").addEventListener("contextmenu", e => {
       if (open.length) { showDesktopPeek = open; open.forEach(minimise); }
       else { showDesktopPeek.filter(w => wins.includes(w)).forEach(restore); showDesktopPeek = []; }
     }],
+    null,
+    ["Put the dock on the left", () => save({ aquarisDockSide: "left" })],
+    ["Put the dock at the bottom", () => save({ aquarisDockSide: "bottom" })],
+    ["Put the dock on the right", () => save({ aquarisDockSide: "right" })],
     null,
     ["Dock and desktop settings…", () => openSystem("settings")]
   ]);
@@ -2950,10 +2988,12 @@ function nativeWin(id, size) {
   return { win, page };
 }
 
-function openOwnApp(app) {
-  const open = wins.find(w => w.app.id === app.id);
+function openOwnApp(app, opts = {}) {
+  const open = !opts.newWindow && appWindows(app.id)[0];
   if (open) return restore(open), open;
-  const win = makeWindow({ app, title: app.name, kind: "own" });
+  if (opts.newWindow && !opts.rect) opts.rect = nextWindowRect(app.id);
+  const win = makeWindow({ app, title: app.name, kind: "own", rect: opts.rect, state: opts.state === "max" || opts.state === "min-max" ? "max" : "normal" });
+  if (opts.state?.startsWith("min")) setTimeout(() => minimise(win), 0);
   const page = html("div", "page own-" + app.id);
   win.body.append(page);
   (({ notepad: buildNotepad, calculator: buildCalculator, clock: buildClock, aquaapps: buildStore, files: buildFiles, paint: buildPaint, weather: buildWeather })[app.id] || ownBuilders[app.id])?.(page, win);
@@ -3850,180 +3890,7 @@ function buildCalculator(page) {
 // ----- Clock: the time, a stopwatch and a timer -----
 // (running timers are listed here too, so the island in the top bar can show them)
 const clockTimers = new Set();
-// ----- Clock: a Bauhaus clock (simple shapes, red / yellow / blue), a stopwatch and a timer -----
-const BH_PALETTES = {
-  classic: { name: "Classic", bg: "#efe6d2", face: "#f8f2e4", ink: "#1a1a1a", red: "#d7261e", yellow: "#f2b01e", blue: "#1d4e9e" },
-  night: { name: "Night", bg: "#141519", face: "#202127", ink: "#f2ead8", red: "#e84a3f", yellow: "#ffc83d", blue: "#3d7be0" },
-  pastel: { name: "Pastel", bg: "#f5ede3", face: "#fffaf2", ink: "#2b2b2b", red: "#ee8a7a", yellow: "#f5d06a", blue: "#7aa6e0" },
-  mono: { name: "Mono", bg: "#e9e9e9", face: "#fafafa", ink: "#111111", red: "#111111", yellow: "#9b9b9b", blue: "#4a4a4a" }
-};
-const bhSettings = () => ({ style: "shapes", palette: "classic", numbers: "four", seconds: true, sweep: true, date: true, paper: true, ...(settings.aquarisClock || {}) });
-// The clock face, as a picture made of shapes (SVG), for the time t
-function bauhausFace(t, S) {
-  const P = BH_PALETTES[S.palette] || BH_PALETTES.classic;
-  const sec = t.getSeconds() + (S.sweep ? t.getMilliseconds() / 1000 : 0), min = t.getMinutes() + sec / 60, hr = (t.getHours() % 12) + min / 60;
-  const rot = (a, x = 100, y = 100) => `rotate(${a} ${x} ${y})`;
-  const font = `font-family="'Futura','Century Gothic','Avenir Next','Josefin Sans',system-ui,sans-serif" font-weight="700"`;
-  if (S.style === "rings") {
-    // Three rings fill up: hours (blue), minutes (red), seconds (yellow)
-    const arc = (r, f, colour, w) => { const c = 2 * Math.PI * r; return `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${P.ink}" stroke-opacity=".08" stroke-width="${w}"/><circle cx="100" cy="100" r="${r}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-dasharray="${(f * c).toFixed(2)} ${c.toFixed(2)}" transform="${rot(-90)}"/>`; };
-    const hh = String(t.getHours()).padStart(2, "0"), mm = String(t.getMinutes()).padStart(2, "0");
-    return `<svg viewBox="0 0 200 200" class="bh-svg">${arc(86, hr / 12, P.blue, 14)}${arc(66, min / 60, P.red, 14)}${S.seconds ? arc(46, sec / 60, P.yellow, 14) : ""}
-      <text x="100" y="${S.seconds ? 108 : 112}" text-anchor="middle" ${font} font-size="${S.seconds ? 22 : 34}" fill="${P.ink}">${hh}:${mm}</text></svg>`;
-  }
-  if (S.style === "blocks") {
-    // Four digits, each on its own shape; the seconds run along the bottom
-    const d = (String(t.getHours()).padStart(2, "0") + String(t.getMinutes()).padStart(2, "0")).split("");
-    const shapes = [
-      `<circle cx="52" cy="52" r="44" fill="${P.red}"/>`,
-      `<rect x="108" y="8" width="88" height="88" fill="${P.blue}"/>`,
-      `<path d="M8 196 L52 108 L96 196 Z" fill="${P.yellow}"/>`,
-      `<path d="M108 108 h88 v88 h-88 Z" fill="${P.ink}"/><path d="M108 196 a88 88 0 0 1 88 -88 v88 Z" fill="${P.face}" fill-opacity=".14"/>`
-    ];
-    const at = [[52, 70], [152, 70], [52, 182], [152, 172]];
-    const fills = ["#fff", "#fff", P.ink, P.face];
-    return `<svg viewBox="0 0 204 214" class="bh-svg">${shapes.join("")}${d.map((n, i) => `<text x="${at[i][0]}" y="${at[i][1]}" text-anchor="middle" ${font} font-size="56" fill="${fills[i]}">${n}</text>`).join("")}
-      ${S.seconds ? `<rect x="8" y="204" width="188" height="5" fill="${P.ink}" fill-opacity=".1"/><rect x="8" y="204" width="${(188 * sec / 60).toFixed(1)}" height="5" fill="${P.red}"/>` : ""}</svg>`;
-  }
-  // "shapes": a round face with a triangle at 12, square at 3, circle at 6, bar at 9
-  let marks = "";
-  for (let h = 0; h < 12; h++) {
-    if (h % 3) marks += `<circle cx="100" cy="22" r="3.2" fill="${P.ink}" transform="${rot(h * 30)}"/>`;
-  }
-  marks += `<path d="M100 14 L109 30 L91 30 Z" fill="${P.red}"/><rect x="171" y="92" width="16" height="16" fill="${P.blue}"/><circle cx="100" cy="179" r="8.5" fill="${P.yellow}"/><rect x="13" y="96" width="18" height="8" fill="${P.ink}"/>`;
-  let nums = "";
-  if (S.numbers !== "none") {
-    for (let h = 1; h <= 12; h++) {
-      if (S.numbers === "four" && h % 3) continue;
-      const a = (h * 30 - 90) * Math.PI / 180, r = 60;
-      nums += `<text x="${(100 + r * Math.cos(a)).toFixed(1)}" y="${(100 + r * Math.sin(a) + 7).toFixed(1)}" text-anchor="middle" ${font} font-size="${S.numbers === "four" ? 20 : 15}" fill="${P.ink}">${h}</text>`;
-    }
-  }
-  return `<svg viewBox="0 0 200 200" class="bh-svg"><circle cx="100" cy="100" r="96" fill="${P.face}"/><circle cx="100" cy="100" r="96" fill="none" stroke="${P.ink}" stroke-width="3"/>${marks}${nums}
-    <rect x="95" y="52" width="10" height="56" fill="${P.blue}" transform="${rot(hr * 30)}"/>
-    <rect x="97" y="26" width="6" height="82" fill="${P.red}" transform="${rot(min * 6)}"/>
-    ${S.seconds ? `<g transform="${rot(sec * 6)}"><rect x="99.2" y="30" width="1.6" height="78" fill="${P.ink}"/><circle cx="100" cy="34" r="7" fill="${P.yellow}" stroke="${P.ink}" stroke-width="1.5"/></g>` : ""}
-    <circle cx="100" cy="100" r="7" fill="${P.ink}"/></svg>`;
-}
-function buildClock(page, win) {
-  setHTML(page, `<div class="bh"><div class="bh-top"><div class="seg clk-tabs"><button data-t="clock" class="on">Clock</button><button data-t="stop">Stopwatch</button><button data-t="timer">Timer</button></div>
-    <button class="bh-gear" title="Clock settings">${icon("gear")}</button></div>
-    <div class="clk-face"><div class="bh-face"></div><b class="clk-big"></b><small class="clk-small"></small></div>
-    <div class="row clk-ctl"></div><div class="bh-sheet" hidden></div></div>`);
-  let mode = "clock", swStart = 0, swRun = 0, swOn = false, tEnd = 0, tLeft = 5 * 60000, tOn = false;
-  const big = page.querySelector(".clk-big"), small = page.querySelector(".clk-small"), ctl = page.querySelector(".clk-ctl");
-  const faceBox = page.querySelector(".bh-face"), sheet = page.querySelector(".bh-sheet"), bh = page.querySelector(".bh");
-  // The colours and paper go on the whole app
-  const paint = () => {
-    const S = bhSettings(), P = BH_PALETTES[S.palette] || BH_PALETTES.classic;
-    for (const k of ["bg", "face", "ink", "red", "yellow", "blue"]) bh.style.setProperty("--bh-" + k, P[k]);
-    bh.classList.toggle("paper", S.paper);
-    bh.dataset.style = S.style;
-  };
-  paint();
-  const keep = ch => { settings.aquarisClock = { ...bhSettings(), ...ch }; store.set({ aquarisClock: settings.aquarisClock }); paint(); drawSheet(); tick(); };
-  function drawSheet() {
-    const S = bhSettings();
-    sheet.textContent = "";
-    const head = html("div", "bh-sheet-h");
-    head.append(html("b", "", "Clock settings"));
-    const x = html("button", "bh-x", "×");
-    x.addEventListener("click", () => (sheet.hidden = true));
-    head.append(x);
-    sheet.append(head);
-    const choice = (label, key, opts) => {
-      const r = html("div", "bh-opt");
-      r.append(html("span", "", label));
-      const sg = html("div", "seg");
-      for (const [v, l] of opts) { const b = html("button", S[key] === v ? "on" : "", l); b.addEventListener("click", () => keep({ [key]: v })); sg.append(b); }
-      r.append(sg);
-      sheet.append(r);
-    };
-    const flip = (label, key) => {
-      const l = html("label", "bh-opt");
-      const cb = Object.assign(html("input", "mx-switch"), { type: "checkbox", checked: S[key] });
-      cb.addEventListener("change", () => keep({ [key]: cb.checked }));
-      l.append(html("span", "", label), cb);
-      sheet.append(l);
-    };
-    choice("Face", "style", [["shapes", "Shapes"], ["rings", "Rings"], ["blocks", "Blocks"]]);
-    const sw = html("div", "bh-swatches");
-    for (const [id, P] of Object.entries(BH_PALETTES)) {
-      const b = html("button", "bh-swatch" + (S.palette === id ? " on" : ""));
-      b.title = P.name;
-      setHTML(b, `<i style="background:${P.red}"></i><i style="background:${P.yellow}"></i><i style="background:${P.blue}"></i><span></span>`);
-      b.querySelector("span").textContent = P.name;
-      b.style.background = P.face;
-      b.style.color = P.ink;
-      b.addEventListener("click", () => keep({ palette: id }));
-      sw.append(b);
-    }
-    const r = html("div", "bh-opt bh-col");
-    r.append(html("span", "", "Colours"), sw);
-    sheet.append(r);
-    if (S.style === "shapes") choice("Numbers", "numbers", [["none", "None"], ["four", "12 · 3 · 6 · 9"], ["all", "All"]]);
-    flip("Seconds", "seconds");
-    if (S.seconds) flip("Smooth seconds (no ticking)", "sweep");
-    flip("Show the date", "date");
-    flip("Paper texture", "paper");
-  }
-  page.querySelector(".bh-gear").addEventListener("click", () => { drawSheet(); sheet.hidden = !sheet.hidden; });
-  const two = n => String(Math.floor(n)).padStart(2, "0");
-  const dur = ms => `${two(ms / 60000)}:${two((ms / 1000) % 60)}${mode === "stop" ? "." + two((ms / 10) % 100) : ""}`;
-  const button = (label, fn, primary) => { const b = html("button", "btn" + (primary ? " primary" : ""), label); b.addEventListener("click", fn); ctl.append(b); };
-  const controls = () => {
-    ctl.textContent = "";
-    if (mode === "stop") {
-      button(swOn ? "Pause" : "Start", () => { if (swOn) { swRun += Date.now() - swStart; swOn = false; } else { swStart = Date.now(); swOn = true; } controls(); }, true);
-      button("Reset", () => { swOn = false; swRun = 0; controls(); });
-    }
-    if (mode === "timer") {
-      for (const m of [1, 5, 10, 25]) button(`${m} min`, () => { tOn = false; tLeft = m * 60000; controls(); });
-      button(tOn ? "Pause" : "Start", () => { if (tOn) { tLeft = tEnd - Date.now(); tOn = false; } else { tEnd = Date.now() + tLeft; tOn = true; } controls(); }, true);
-    }
-  };
-  const live = {
-    name: "Timer", win,
-    get on() { return tOn; }, get left() { return tOn ? tEnd - Date.now() : tLeft; },
-    held: false,   // paused from the island (so it stays there)
-    pause() { if (tOn) { tLeft = tEnd - Date.now(); tOn = false; this.held = true; } else if (tLeft > 0) { tEnd = Date.now() + tLeft; tOn = true; this.held = false; } controls(); },
-    stop() { tOn = false; tLeft = 5 * 60000; this.held = false; controls(); }
-  };
-  clockTimers.add(live);
-  const tick = () => {
-    if (!wins.includes(win)) { clockTimers.delete(live); return clearInterval(timer); }
-    const now = new Date();
-    faceBox.hidden = mode !== "clock";
-    big.hidden = mode === "clock";
-    if (mode === "clock") {
-      const S = bhSettings();
-      // Only redraw when something shows a change (every frame for smooth seconds, else once a second)
-      const key = S.seconds && S.sweep ? now.getTime() : Math.floor(now.getTime() / 1000);
-      if (faceBox.dataset.key !== String(key) + JSON.stringify(S)) {
-        if (bh.dataset.look !== JSON.stringify(S)) { bh.dataset.look = JSON.stringify(S); paint(); }   // changed elsewhere (synced from the iPad)
-        faceBox.dataset.key = String(key) + JSON.stringify(S);
-        setHTML(faceBox, bauhausFace(now, S));
-      }
-      small.textContent = S.date ? now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }) : "";
-    }
-    if (mode === "stop") { big.textContent = dur(swRun + (swOn ? Date.now() - swStart : 0)); small.textContent = ""; }
-    if (mode === "timer") {
-      let left = tOn ? tEnd - Date.now() : tLeft;
-      if (tOn && left <= 0) { tOn = false; tLeft = 0; left = 0; controls(); restore(win); small.textContent = "Time's up!"; }
-      big.textContent = dur(Math.max(0, left));
-      if (left > 0) small.textContent = tOn ? "Counting down" : "";
-    }
-  };
-  page.querySelector(".clk-tabs").addEventListener("click", e => {
-    if (!e.target.dataset.t) return;
-    mode = e.target.dataset.t;
-    page.querySelectorAll(".clk-tabs button").forEach(b => b.classList.toggle("on", b === e.target));
-    controls();
-    tick();
-  });
-  const timer = setInterval(tick, 50);
-  tick();
-}
+// (the Clock app itself is in clock.js)
 
 const SYMBOLS = ["star", "heart", "music", "chat", "video", "camera", "book", "game", "code", "pencil", "cart", "film", "cloud", "mail", "globe", "school"];
 
@@ -4169,7 +4036,7 @@ async function removeApp(app) {
   await save({ aquarisApps: settings.aquarisApps.filter(a => a.id !== app.id), aquarisPinned: settings.aquarisPinned.filter(i => i !== app.id) });
 }
 
-const WALLS = [["auto", "Matches the style"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aqua"], ["own", "Your picture"]];
+const WALLS = [["auto", "Matches the style"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"]];
 
 function openSettings() {
   const made = nativeWin("settings", [820, 620]);
@@ -4183,7 +4050,6 @@ function openSettings() {
       <div class="cards" id="setStyle">
         <button data-v="gel" class="card c-gel"><i></i><b>Aquaris</b><small>Glossy and colourful, like its icons</small></button>
         <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, flat and quiet</small></button>
-        <button data-v="aqua" class="card c-aqua"><i></i><b>Frutiger Aqua</b><small>Shiny, bubbly candy-blue gel</small></button>
       </div>
       <div class="row between"><span>Light or dark</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       <div class="row between"><span>Glass</span><div class="qs-slider"><small>Clear</small><input id="setGlass" type="range" min="0" max="100"><small>Frosted</small></div></div>
@@ -4200,6 +4066,7 @@ function openSettings() {
       <div class="row between"><span>Window corners</span><div class="qs-slider"><small>Square</small><input id="setRadius" type="range" min="0" max="22"><small>Round</small></div></div>
       <div class="row between"><span>Window buttons</span><div class="seg" id="setButtons"><button data-v="windows">Windows style</button><button data-v="mac">Mac style</button></div></div>
       <div class="row between"><span>Dock size</span><div class="qs-slider"><small>Small</small><input id="setDock" type="range" min="34" max="64"><small>Big</small></div></div>
+      <div class="row between"><span>Dock position</span><div class="seg" id="setDockSide"><button data-v="left">Left</button><button data-v="bottom">Bottom</button><button data-v="right">Right</button></div></div>
       <label class="row between switch"><span>Show the clock</span><input type="checkbox" id="setClock"></label>
       <div class="row between"><span>Pointer</span><div class="seg" id="setCursor"><button data-v="normal">Normal</button><button data-v="aquaris">Aquaris</button><button data-v="own">Your own…</button></div></div>
       <div class="row between"><span>Pointer size</span><div class="qs-slider"><small>Small</small><input id="setCursorSize" type="range" min="16" max="64" step="4"><small>Big</small></div></div>
@@ -4236,6 +4103,7 @@ function openSettings() {
     page.querySelector("#setRadius").value = L.radius;
     page.querySelectorAll("#setButtons button").forEach(b => b.classList.toggle("on", b.dataset.v === L.buttons));
     page.querySelector("#setDock").value = L.dock;
+    page.querySelectorAll("#setDockSide button").forEach(b => b.classList.toggle("on", b.dataset.v === (settings.aquarisDockSide || "bottom")));
     page.querySelector("#setClock").checked = L.clock;
     page.querySelectorAll("#setCursor button").forEach(b => b.classList.toggle("on", b.dataset.v === L.cursor));
     page.querySelector("#setCursorSize").value = L.cursorSize;
@@ -4255,6 +4123,7 @@ function openSettings() {
   page.querySelector("#setButtons").addEventListener("click", e => e.target.dataset.v && look({ buttons: e.target.dataset.v }));
   page.querySelector("#setDock").addEventListener("input", e => { settings.aquarisLookMore.dock = +e.target.value; applyLook(); });
   page.querySelector("#setDock").addEventListener("change", e => look({ dock: +e.target.value }));
+  page.querySelector("#setDockSide").addEventListener("click", e => { const v = e.target.closest("button")?.dataset.v; if (v) save({ aquarisDockSide: v }).then(sync); });
   page.querySelector("#setClock").addEventListener("change", e => look({ clock: e.target.checked }));
   page.querySelector("#setCursor").addEventListener("click", e => {
     const v = e.target.dataset.v;
@@ -4645,7 +4514,9 @@ function applyLook() {
   // Aquaris's look became the gel one (matching the icons): the old default moves over, once
   if (!s.aquarisGelMoved) { s.aquarisGelMoved = true; if (s.aquarisTheme === "minimal") s.aquarisTheme = "gel"; save({ aquarisGelMoved: true, aquarisTheme: s.aquarisTheme }); }
   const aerisTheme = null;
-  const theme = s.aquarisTheme === "aqua" ? "aqua" : "minimal";
+  // Frutiger Aqua became the Aquaris style (aqua.css + gel.css): anyone on it moves over
+  if (s.aquarisTheme === "aqua") { s.aquarisTheme = "gel"; save({ aquarisTheme: "gel" }); }
+  const theme = "minimal";   // (Aquaris's gel style is built on Minimal's layout: body.gel, gel.css)
   // Frutiger Aqua is always light; an Aeris theme is light or dark unless you choose
   const mode = theme === "aqua" || ["t:woodland-hut", "t:retro-2000", "t:luna-xp"].includes(s.aquarisTheme) ? "light"
     : s.aquarisTheme === "t:neon-gamer" ? "dark"
@@ -4666,10 +4537,11 @@ function applyLook() {
   b.style.setProperty("--theme-a", aerisTheme?.a || "#36597e");
   b.style.setProperty("--theme-b", aerisTheme?.b || "#a9c3d9");
   let wall = s.aquarisWall;
-  if (wall === "auto" || (wall === "own" && !s.aquarisOwnWall)) wall = theme === "aqua" ? "aqua" : skin || "tide";
+  // The Aquaris style's own wallpaper is the Aqua one (from the old Frutiger Aqua style)
+  if (wall === "auto" || (wall === "own" && !s.aquarisOwnWall)) wall = s.aquarisTheme === "gel" ? "aqua" : skin || "tide";
   // A video wallpaper plays over the style's own picture (which shows while the video loads)
   b.classList.toggle("video-wall", wall === "video");
-  if (wall === "video") wall = theme === "aqua" ? "aqua" : skin || "tide";
+  if (wall === "video") wall = s.aquarisTheme === "gel" ? "aqua" : skin || "tide";
   b.dataset.wall = wall;
   b.style.setProperty("--own-wall", s.aquarisOwnWall ? `url("${s.aquarisOwnWall}")` : "none");
   b.style.setProperty("--frost", (s.aquarisGlass / 100).toFixed(2));
@@ -5170,7 +5042,7 @@ function playIntro() {
   for (const l of settings.aquarisLayout) {
     const app = appById(l.app);
     if (!app) continue;
-    const w = openApp(app, { rect: l.rect, state: l.state, napped: l.state.startsWith("min") });
+    const w = openApp(app, { rect: l.rect, state: l.state, napped: l.state.startsWith("min"), newWindow: true });
     if (w && l.space) w.space = l.space;
   }
   // Windows from last time might be bigger than this screen (an iPad turned the other way)

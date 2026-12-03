@@ -58,7 +58,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ----- The lock screen's own wallpaper -----
-const LOCK_WALLS = [["same", "Same as desktop"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aqua"], ["own", "Your picture"], ["video", "Your video"]];
+const LOCK_WALLS = [["same", "Same as desktop"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"], ["video", "Your video"]];
 const WALL_PICTURE = { tide: () => document.body.dataset.mode === "dark" ? "walls/tide-dark.svg" : "walls/tide-light.svg", dusk: () => "walls/dusk.svg", hills: () => "../welcome/hero.jpg", aqua: () => "walls/aqua.svg" };
 async function dressLock() {
   const l = $("#lock");

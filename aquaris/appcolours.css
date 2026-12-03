@@ -38,8 +38,8 @@
 
 /* the frame: a gel strip of the app's colour under the title bar (themes keep their own title bar) */
 .win[data-art] > .body { border-top: 0; box-shadow: inset 0 3px 0 var(--app), inset 0 4px 0 rgba(255, 255, 255, 0.35); }
-body:not([data-skin]) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 12%, var(--surface)); }
-[data-mode="dark"] body:not([data-skin]) .win[data-art] > .titlebar, body[data-mode="dark"]:not([data-skin]) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 20%, var(--surface)); }
+body[data-theme="minimal"]:not([data-skin]):not(.gel) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 12%, var(--surface)); }
+[data-mode="dark"] body:not([data-skin]) .win[data-art] > .titlebar, body[data-mode="dark"]:not([data-skin]):not(.gel) .win[data-art] > .titlebar { background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 20%, var(--surface)); }
 
 /* toolbars and headers along the top of the app */
 .win[data-art] :is(.mx-toolbar, .fx-top, .fx-head, .about-head, .ce-head, .ce-bar, .term-bar, .pl-bar, .clip-head, .tidy-head, .arc-head, .st-top, .bh-top, .ao-top, .ao-head, .mix-head) {
@@ -67,3 +67,45 @@ body:not([data-skin]) .win[data-art] > .titlebar { background: linear-gradient(1
 .win[data-art] :is(input, textarea) { caret-color: var(--app); }
 .win[data-art] ::selection { background: color-mix(in srgb, var(--app) 35%, transparent); }
 .win[data-art] :is(input, textarea, select):focus-visible { outline: 2px solid color-mix(in srgb, var(--app) 60%, transparent); outline-offset: 1px; }
+
+/* ================= Each app, built from its icon =================
+   (only in the Aquaris style, where everything is gel; Minimal keeps them flat) */
+body.gel .win[data-art] {
+  --gel-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.45) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #d5dae1, #f6f8fa);
+  --gel-pill-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.22), inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+/* Calculator: a dark slate body, a mint screen, white keys and an orange = (like the icon) */
+body.gel .win[data-art="calculator"] .page { background: linear-gradient(180deg, #4a5568, #232a36); }
+body.gel .win[data-art="calculator"] .calc-screen {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #c9f5df, #8fdcb6);
+  box-shadow: inset 0 2px 6px rgba(0, 60, 30, 0.35), inset 0 0 0 1px #2c6b4f, 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #10301f;
+}
+body.gel .win[data-art="calculator"] .calc-sum { color: #2e6a4c; }
+body.gel .win[data-art="calculator"] .calc-key { border-radius: 12px; color: #1c2430; background: var(--gel-pill); box-shadow: var(--gel-pill-rim); font-weight: 600; }
+body.gel .win[data-art="calculator"] .calc-key:hover { filter: brightness(1.05); }
+body.gel .win[data-art="calculator"] .calc-key.op { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4); background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #8a97ab, #3f4b5e); box-shadow: inset 0 0 0 1px #1b2230, inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+body.gel .win[data-art="calculator"] .calc-key.op:last-child { background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.15) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #ffc27a, #f07c10); box-shadow: inset 0 0 0 1px #a14f00, inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+body.gel .win[data-art="calculator"] .calc-key.clear { color: #d92a33; }
+
+/* Notepad: yellow paper with ruled lines, the picked note is a yellow gel */
+body.gel .win[data-art="notepad"] .np-list { background: linear-gradient(180deg, #fff9df, #fff3c2); border-color: #e7c766; }
+body.gel .win[data-art="notepad"] .np-note.on { background: var(--app-gel); color: #4a3200; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); box-shadow: inset 0 0 0 1px #b07a00; }
+body.gel .win[data-art="notepad"] .np-edit textarea {
+  background: repeating-linear-gradient(180deg, transparent 0 23px, rgba(200, 150, 20, 0.28) 23px 24px) 0 13px / 100% 24px local, #fffdf3;
+  line-height: 24px; color: #2b2200;
+}
+body.gel .win[data-art="notepad"] .np-foot { background: linear-gradient(180deg, #fff9df, #fff0b8); border-color: #e7c766; }
+
+/* Aqua Store: blue gel for the picked page; cards are glossy tiles */
+body.gel .win[data-art="aquaapps"] .store-nav button.on { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d); }
+body.gel .win[data-art="aquaapps"] .store-card { background: linear-gradient(180deg, #fff, #f2f6fb); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.16), inset 0 1px 0 #fff, 0 2px 6px rgba(0, 30, 70, 0.08); }
+body.gel .win[data-art="aquaapps"] .store-card:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app) 50%, transparent), 0 4px 12px rgba(0, 30, 70, 0.14); }
+
+/* Capture: four glossy buttons; Record is a red gel like the icon */
+body.gel .win[data-art="capture"] .cap-mode { border-radius: 14px; background: var(--gel-pill); box-shadow: var(--gel-pill-rim); font-weight: 600; color: #1d2328; }
+body.gel .win[data-art="capture"] .cap-mode .i { color: var(--app); }
+body.gel .win[data-art="capture"] .cap-mode:hover { filter: brightness(1.04); box-shadow: var(--gel-pill-rim), 0 0 0 2px color-mix(in srgb, var(--app) 45%, transparent); }
+body.gel .win[data-art="capture"] .cap-mode.rec { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px var(--app-d), 0 2px 6px color-mix(in srgb, var(--app) 40%, transparent); }
+body.gel .win[data-art="capture"] .cap-mode.rec .i { color: #fff; }

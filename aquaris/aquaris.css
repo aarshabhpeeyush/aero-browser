@@ -551,8 +551,7 @@ body.launcher-open .launcher-icon { background: var(--accent); color: #fff; }
 .card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; border-radius: 12px; text-align: left; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .card i { width: 100%; height: 80px; margin-bottom: 8px; border-radius: 8px; background: center / cover; }
 .card.c-minimal i { background-image: url("walls/tide-light.svg"); box-shadow: inset 0 0 0 1px var(--line); }
-.card.c-gel i { background: linear-gradient(180deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.2) 48%, rgba(255,255,255,0) 52%), url("walls/tide-light.svg") center / cover; box-shadow: inset 0 0 0 1px rgba(16,52,96,.25); }
-.card.c-aqua i { background-image: url("walls/aqua.svg"); }
+.card.c-gel i { background-image: url("walls/aqua.svg"); }
 .card small { color: var(--muted); }
 .card.on { box-shadow: inset 0 0 0 2px var(--accent); }
 .walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -1242,7 +1241,11 @@ body.web:not(.has-mouse) .tool { width: 34px; height: 32px; }
 .aeris-win.ab-custom-open { --vr: 300px; }
 .aeris-win.ab-custom-open.ab-bars-right { --vr: 500px; }
 .aeris-win.ab-mod-floating .body { background: var(--ab-frame-b, var(--surface-2)); }
-.aeris-win.ab-mod-floating .view { top: 8px; bottom: 8px; left: calc(var(--vl) + 8px); right: calc(var(--vr) + 8px); width: calc(100% - var(--vl) - var(--vr) - 16px) !important; height: calc(100% - 16px) !important; border-radius: 12px; }
+.aeris-win.ab-mod-floating .view:not(.ab-drawer) { top: 8px; bottom: 8px; left: calc(var(--vl) + 8px); right: calc(var(--vr) + 8px); width: calc(100% - var(--vl) - var(--vr) - 16px) !important; height: calc(100% - 16px) !important; border-radius: 12px; }
+.aeris-win.ab-mod-floating.drawer-open .view:not(.ab-drawer) { width: calc(100% - var(--vl) - 360px - 16px) !important; }
+/* Aeris's settings: a sidebar down the right, never the whole window */
+.aeris-win .ab-drawer { top: 0; bottom: 0; height: 100% !important; }
+.aeris-win.ab-mod-floating .ab-drawer { top: 8px; bottom: 8px; right: 8px; height: calc(100% - 16px) !important; width: 352px !important; border-radius: 12px; border-left: 0 !important; }
 
 /* Aeris's frame, like Aero's (ui/browser.css): everything comes from these variables, which the
    colour themes set, and custom themes add their own styles on top (themes/<id>/ipad-frame.css) */
@@ -2468,3 +2471,64 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 7px; border-radius: 6
 .fx.mx-split.picking { grid-template-rows: minmax(0, 1fr) auto; }
 .fx.picking > .fx-pick { grid-column: 1 / -1; }
 .fx-pfilter { min-width: 150px; flex: 0 1 230px; }
+
+/* Aeris with a plain look picked in Aeris (Firefox's own look, or Minimal): a plain, quiet frame
+   like Firefox's, light or dark with the system, instead of Aeris's glossy blue */
+.aeris-win.ab-plain :is(.ab-tabs, .ab-bar) { --frame-a: #f0f0f4; --frame-b: #f0f0f4; --accent: #0061e0; --text: #15141a; --text-shadow: none; --gloss: 0; }
+.aeris-win.ab-plain .ab-tabs { background: #f0f0f4; }
+.aeris-win.ab-plain .ab-tab { border: 0; background: transparent; color: #15141a; border-radius: 6px; margin-bottom: 4px; }
+.aeris-win.ab-plain .ab-tab:hover { background: rgba(21, 20, 26, 0.08); }
+.aeris-win.ab-plain .ab-tab.on { background: #fff; color: #15141a; box-shadow: 0 0 4px rgba(0, 0, 0, 0.18); }
+.aeris-win.ab-plain .ab-bar { background: #f9f9fb; border-top: 0; border-bottom: 1px solid #e0e0e6; }
+.aeris-win.ab-plain .ab-bar .ab-btn { background: none !important; border: 0 !important; box-shadow: none !important; color: #15141a !important; text-shadow: none !important; border-radius: 4px !important; }
+.aeris-win.ab-plain .ab-bar .ab-btn:hover { background: rgba(21, 20, 26, 0.08) !important; }
+.aeris-win.ab-plain .ab-url { background: #f0f0f4; border: 1px solid transparent; border-radius: 4px; box-shadow: none; }
+.aeris-win.ab-plain .ab-url:focus-within { background: #fff; border-color: #0061e0; box-shadow: 0 0 0 1px #0061e0; }
+.aeris-win.ab-plain .ab-url input { color: #15141a; }
+.aeris-win.ab-plain .ab-tab-new { color: #15141a; text-shadow: none; }
+[data-mode="dark"] .aeris-win.ab-plain .ab-tabs { background: #1c1b22; }
+[data-mode="dark"] .aeris-win.ab-plain :is(.ab-tab, .ab-tab-new, .ab-url input) { color: #fbfbfe; }
+[data-mode="dark"] .aeris-win.ab-plain .ab-tab.on { background: #42414d; color: #fbfbfe; }
+[data-mode="dark"] .aeris-win.ab-plain .ab-bar { background: #2b2a33; border-bottom-color: #0c0c0d; }
+[data-mode="dark"] .aeris-win.ab-plain .ab-bar .ab-btn { color: #fbfbfe !important; }
+[data-mode="dark"] .aeris-win.ab-plain .ab-url { background: #1c1b22; }
+
+/* ================= Dock: window previews, several windows, dragging, left/right (dockplus.js) ================= */
+.dock-peek { position: fixed; z-index: 100004; display: flex; gap: 10px; padding: 10px; max-width: calc(100vw - 16px); overflow-x: auto; border-radius: 18px; background: var(--glass-strong); backdrop-filter: blur(30px) saturate(1.8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px var(--line-strong), var(--shadow-2); animation: fade 0.15s var(--ease); }
+.dock-peek[hidden] { display: none; }
+.dock-peek:is([data-side="left"], [data-side="right"]) { flex-direction: column; max-height: calc(100vh - 16px); overflow-y: auto; }
+.dp-card { position: relative; display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 6px; border-radius: 12px; text-align: left; color: var(--text); }
+.dp-card:hover { background: var(--hover); }
+.dp-card.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.dp-pic { display: grid; place-items: center; height: 122px; border-radius: 8px; overflow: hidden; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.dp-pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.dp-card.min .dp-pic { opacity: 0.7; }
+.dp-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; }
+.dp-name > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dp-name .tile.tiny { --size: 16px; flex: none; }
+.dp-x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; display: none; place-items: center; border-radius: 50%; color: #fff; background: radial-gradient(circle at 50% 30%, #ff8f8f, #d92a33); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); font-size: 14px; line-height: 1; }
+.dp-card:hover .dp-x { display: grid; }
+/* two or three dots under an app that has that many windows */
+.dock-item[data-count]::after { box-shadow: -7px 0 0 currentColor; }
+.dock-item[data-count="3"]::after { box-shadow: -7px 0 0 currentColor, 7px 0 0 currentColor; }
+.dock-item.dock-dragging { opacity: 0.35; transform: scale(0.9) !important; }
+.dock-marker { width: 3px; align-self: stretch; margin: 6px 0; border-radius: 2px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+body.dock-side .dock-marker { width: auto; height: 3px; margin: 0 6px; }
+/* the dock on a side */
+body.dock-side #dock { top: 50%; bottom: auto; flex-direction: column; max-width: none; max-height: calc(100vh - var(--top-h) - 24px); transform: translateY(-50%); }
+body.dock-left #dock { left: 10px; }
+body.dock-right #dock { left: auto; right: 10px; }
+body.dock-side #dockApps { flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+body.dock-side .dock-sep { width: 60%; height: 1px; }
+body.dock-left #desktop { left: calc(var(--dock-icon, 46px) + 34px); }
+body.dock-right #desktop { right: calc(var(--dock-icon, 46px) + 34px); }
+body.dock-left .dock-item:hover { transform: translateX(4px); }
+body.dock-right .dock-item:hover { transform: translateX(-4px); }
+body.dock-side .dock-item.running::after { bottom: 50%; margin: 0; margin-bottom: -2px; }
+body.dock-left .dock-item.running::after { left: -6px; }
+body.dock-right .dock-item.running::after { left: auto; right: -6px; }
+body.dock-side .dock-item[data-count]::after { box-shadow: 0 -7px 0 currentColor; }
+body.dock-side .dock-item[data-count="3"]::after { box-shadow: 0 -7px 0 currentColor, 0 7px 0 currentColor; }
+body.dock-side .dock-item[data-label]:hover::before { bottom: auto; top: 50%; translate: 0 -50%; }
+body.dock-left .dock-item[data-label]:hover::before { left: calc(100% + 12px); transform: none; }
+body.dock-right .dock-item[data-label]:hover::before { left: auto; right: calc(100% + 12px); transform: none; }

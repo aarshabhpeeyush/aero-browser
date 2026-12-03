@@ -14,9 +14,12 @@ DEFAULTS.aquarisSeenVersion = "";
 const AQUARIS_RELEASE = "1.4.1";
 const WHATS_NEW = [
   ["1.4.1", [
-    ["star", "A look that matches the icons", "Aquaris has a new style, called Aquaris: glossy buttons, switches, menus, dock and title bars, like its icons. Every Aqua app also wears its icon's colour inside (orange Paint, yellow Notepad). Minimal is still in Settings → Appearance."],
-    ["globe", "Aeris keeps its own theme", "The theme you pick in Aeris (like Woodland Hut) now dresses the whole Aeris window, tabs and toolbar too. It no longer changes the Aquaris desktop."],
-    ["folder", "Neater drop-down lists", "Lists like \"Files of type\" in Files open properly now instead of spilling text across the screen."]
+    ["star", "A look that matches the icons", "The Aquaris style is new: glossy buttons, switches, menus, dock and title bars, like its icons, in light and dark. Its wallpaper is the Aqua one. (Frutiger Aqua is gone; Minimal is still in Settings → Appearance.)"],
+    ["box", "Apps built from their icons", "Calculator has a mint screen and an orange =, Notepad is yellow lined paper, Capture's Record is a red gel, and every app wears its icon's colour."],
+    ["clock", "A new Clock", "The Clock is its icon, big and ticking: a glossy rim, a glass shine, an orange seconds hand. Pick its colour, day or night, the numbers and the seconds with the gear."],
+    ["grid", "Several windows and a better dock", "Open more than one window of an app (right-click → New window, or Ctrl+click its dock icon). Rest the pointer on a dock icon to see its windows. Drag icons to reorder the dock, and right-click the dock to put it on the left or right."],
+    ["globe", "Aeris keeps its own theme", "The theme you pick in Aeris dresses the whole Aeris window and no longer changes the Aquaris desktop. Firefox's look shows plain, and Aeris's settings open as a sidebar."],
+    ["folder", "Little fixes", "Drop-down lists (like \"Files of type\") open properly, and minimised windows no longer leave a small picture behind."]
   ]],
   ["1.4.0", [
     ["play", "Aqua Player", "Watch videos, play music and look at photos. Open them from Files, or drop them on the player. It even finds subtitles by itself."],

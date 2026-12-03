@@ -12,7 +12,7 @@ const STUDIO_FONTS = {
   comic: ["Playful", '"Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive']
 };
 const STUDIO_SHAPES = { squircle: ["Rounded", "23%"], circle: ["Circle", "50%"], square: ["Square", "10%"], leaf: ["Leaf", "50% 10% 50% 10%"], drop: ["Drop", "50% 50% 50% 12%"] };
-const STUDIO_WALLS = [["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aqua"], ["hills", "Aeris hills"], ["colour", "Plain colour"], ["own", "Your picture"]];
+const STUDIO_WALLS = [["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aquaris"], ["hills", "Aeris hills"], ["colour", "Plain colour"], ["own", "Your picture"]];
 const NEW_THEME = () => ({ id: "", name: "My theme", mode: "light", accent: "#2a7de1", tint: "#ffffff", tintAmount: 0, glass: 55, radius: 12, shape: "squircle", font: "system", wall: "tide", wallColour: "#1d4e89", wallImg: "" });
 
 let studioDraft = null;   // the theme being designed (shown live while Theme Studio is open)

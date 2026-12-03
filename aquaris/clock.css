@@ -1,0 +1,57 @@
+/* ================= Clock (clock.js): the Clock icon, big and ticking ================= */
+.page:has(> .ck) { padding: 0; overflow: hidden; }
+.ck {
+  position: relative; flex: 1; width: 100%; height: 100%; overflow: hidden;
+  /* a soft sky in the rim's colour, with a gloss across the top like everything in Aquaris */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.15) 40%, rgba(255, 255, 255, 0) 41%),
+    radial-gradient(ellipse at 50% 60%, #ffffff 0%, color-mix(in srgb, var(--ck-l), #fff 30%) 45%, color-mix(in srgb, var(--ck-m), #fff 45%) 100%);
+}
+.ck.night { background: radial-gradient(ellipse at 50% 55%, #1b2c47 0%, #0b1424 60%, #060b14 100%); }
+.ck-face { position: absolute; inset: 0; }
+.ck-face svg.ck-svg { position: absolute; inset: 58px 14px 14px; width: calc(100% - 28px); height: calc(100% - 72px); overflow: visible; transition: opacity 0.3s, transform 0.4s var(--spring); }
+.ck.counting .ck-face svg { opacity: 0.14; transform: scale(0.94); }
+
+/* the tabs and the gear, on top */
+.ck-top { position: absolute; z-index: 3; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: center; }
+.ck .ck-tabs { flex: 0 1 330px; }
+.ck-gear { position: absolute; right: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: #24405f; background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #d5dce5, #f5f8fb); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.25), 0 1px 3px rgba(0, 30, 70, 0.2); }
+.ck-gear .i { width: 16px; height: 16px; }
+.ck-gear:hover { filter: brightness(1.05); }
+
+/* stopwatch and timer: big numbers in a glossy display, over the faded clock */
+.ck-count { position: absolute; z-index: 2; inset: 56px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.ck-count[hidden] { display: none; }
+.ck-big {
+  padding: 10px 26px; border-radius: 22px;
+  font: 600 clamp(40px, 12vw, 76px) / 1.05 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  color: #0a2a5c;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.35) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #eef6fd, #d4e7f7);
+  box-shadow: inset 0 2px 5px rgba(0, 40, 90, 0.15), inset 0 0 0 1px rgba(16, 52, 96, 0.22), 0 2px 8px rgba(0, 30, 70, 0.15);
+}
+.ck.night .ck-big { color: #e6f6ff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 52%), #0d1a2e; box-shadow: inset 0 0 0 1px rgba(143, 216, 255, 0.3), 0 0 22px rgba(143, 216, 255, 0.15); text-shadow: 0 0 10px rgba(143, 216, 255, 0.45); }
+.ck-small { min-height: 18px; font-size: 13px; font-weight: 600; color: #24405f; }
+.ck.night .ck-small { color: #a8cdec; }
+.ck-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ck-ctl .mx-btn { height: 30px; padding: 0 16px; font-size: 13px; }
+
+/* the settings: a small gel sheet under the gear */
+.ck-sheet {
+  position: absolute; z-index: 5; top: 52px; right: 12px; width: min(330px, calc(100% - 24px));
+  display: flex; flex-direction: column; gap: 10px; padding: 14px;
+  border-radius: 18px; color: var(--text); background: var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(16, 52, 96, 0.22), 0 14px 40px rgba(0, 30, 70, 0.3);
+  animation: fade 0.15s var(--ease);
+}
+.ck-sheet[hidden] { display: none; }
+.ck-sheet-h { font-size: 14px; }
+.ck-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.ck-opt .seg button { height: 24px; padding: 0 9px; font-size: 12px; }
+.ck-beads { display: flex; gap: 7px; }
+.ck-bead {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.9) 0 18%, transparent 42%), radial-gradient(circle at 50% 70%, var(--l), var(--m) 50%, var(--d));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--d), #000 25%), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.ck-bead.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--d), #000 25%), 0 0 0 2px var(--surface), 0 0 0 4px var(--d); }
+.ck-done { align-self: flex-end; height: 28px; padding: 0 20px; }

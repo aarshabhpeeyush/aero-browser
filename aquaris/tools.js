@@ -110,7 +110,7 @@ wallMenu.id = "wallMenu";
 wallMenu.hidden = true;
 document.body.append(wallMenu);
 overlays.push("#wallMenu");
-const BUILT_IN_WALLS = [["auto", "The style's own"], ["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aqua"], ["hills", "Hills"]];
+const BUILT_IN_WALLS = [["auto", "The style's own"], ["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aquaris"], ["hills", "Hills"]];
 function paintWallButton() {
   const pic = wallBtn.firstChild, cs = getComputedStyle(document.body, "::before");
   pic.style.backgroundImage = cs.backgroundImage;
