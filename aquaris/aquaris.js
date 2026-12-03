@@ -4689,14 +4689,20 @@ async function applyCursor(L) {
   if (L.cursor === "normal" || (L.cursor === "own" && !L.ownCursor)) return void (style.textContent = "");
   const size = Math.min(64, L.cursorSize || 24);
   const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#2a7de1";
-  const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${body}</svg>`);
-  const arrowSrc = svg(`<path d="M3 2l15 7.5-6.2 1.8L8.5 18z" fill="${accent}" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>`);
-  const handSrc = svg(`<path d="M9 2.4c1 0 1.8.8 1.8 1.8V10l.9-.3c.9-.3 1.9.1 2.2 1l.1.2.8-.2c.9-.2 1.8.3 2.1 1.1l.7-.1c1-.1 1.9.6 2 1.6l.3 3.2c.2 2.6-1.4 5-3.9 5.7H13c-1.9 0-3.6-1-4.6-2.6L5.2 15c-.5-.8-.3-1.9.5-2.4.7-.5 1.7-.3 2.2.4l-.7-.7V4.2C7.2 3.2 8 2.4 9 2.4z" fill="${accent}" stroke="white" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 10.2v4M14 11v3.5M17 12v3" stroke="white" stroke-width="1" stroke-linecap="round" opacity=".8"/>`);
+  const svg = (body, box = 24) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 ${box} ${box}">${body}</svg>`);
+  // The arrow and the pointing hand: Aquaris's colour, a white rim, and a soft dark edge so they
+  // still show on white pages
+  const ARROW = "M3 2l15 7.5-6.2 1.8L8.5 18z";
+  const arrowSrc = svg(`<path d="${ARROW}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="2.8" stroke-linejoin="round"/><path d="${ARROW}" fill="${accent}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>`);
+  const HAND = "M13 2.5c1.1 0 2 .9 2 2V12c0-1.1.9-2 2-2s2 .9 2 2v1c0-1.1.9-2 2-2s2 .9 2 2v1.5c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8V21c0 4.4-3.1 8-7.5 8h-2.6c-2.6 0-4.6-1.2-6-3.3L5.2 19c-.7-1-.5-2.3.5-3 .9-.7 2.2-.5 3 .4L11 19V4.5c0-1.1.9-2 2-2z";
+  const handSrc = svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="${HAND}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="3.6" stroke-linejoin="round"/><path d="${HAND}" fill="${accent}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="${HAND}" fill="url(#g)"/>
+    <path d="M15 12v4.5M19 13v4M23 14.5v3.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>`, 32);
   const own = L.cursor === "own";
   const arrow = await cursorPng(own ? L.ownCursor : arrowSrc, size);
   const hand = await cursorPng(own ? L.ownCursor : handSrc, size, own ? handSrc : null);
   const hotA = own ? "0 0" : `${Math.round(size * 0.12)} ${Math.round(size * 0.08)}`;
-  const hotH = own ? "0 0" : `${Math.round(size * 0.37)} ${Math.round(size * 0.1)}`;
+  const hotH = own ? "0 0" : `${Math.round(size * 0.41)} ${Math.round(size * 0.08)}`;   // the fingertip
   const css = `*, *::before, *::after { cursor: url("${arrow}") ${hotA}, default !important; }
     :is(${CURSOR_CLICKABLE}) { cursor: url("${hand}") ${hotH}, pointer !important; }
     :is(${CURSOR_TEXT}) { cursor: text !important; }`;
