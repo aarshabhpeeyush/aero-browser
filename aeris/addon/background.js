@@ -351,14 +351,21 @@ async function importFromAero() {
 // ================= Updates =================
 // Like Aero: new versions download quietly from GitHub and install when you close Aeris.
 
+// The release file for this computer: the Windows installer, the Mac .dmg or the Linux AppImage.
+function updateAsset(os) {
+  if (os === "win") return /^Aeris-Setup-.*\.exe$/i;
+  if (os === "mac") return /^Aeris-.*-mac-[\w-]+\.dmg$/i;
+  return /^Aeris-.*-x86_64\.AppImage$/i;
+}
+
 async function checkForUpdate() {
   try {
     const { aeris: current } = await browser.aeris.appInfo();
     const release = await (await fetch(RELEASES, { cache: "no-store" })).json();
     const version = String(release.tag_name || "").replace(/^v/, "");
     const { os } = await browser.runtime.getPlatformInfo();
-    // Windows installs updates itself; on Linux, Aeris tells you and links the download
-    const asset = (release.assets || []).find(a => (os === "win" ? /^Aeris-Setup-.*\.exe$/i : /^Aeris-.*-x86_64\.AppImage$/i).test(a.name));
+    // Windows installs updates itself; on a Mac and Linux, Aeris tells you and links the download
+    const asset = (release.assets || []).find(a => updateAsset(os).test(a.name));
     if (!asset || !newer(version, current)) {
       await browser.storage.local.set({ update: { state: "latest", checked: Date.now() } });
       return;
