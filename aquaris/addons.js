@@ -274,7 +274,13 @@ function styleTiler() {
   b.style.setProperty("--tt-dim", String(1 - T.dim / 100));
   b.style.setProperty("--tt-r", T.corners + "px");
 }
-function tilerKick(force) { clearTimeout(tilerKick.t); tilerKick.t = setTimeout(() => retile(force), 40); }
+// One tidy-up shortly after things change. A waiting one isn't pushed back by later changes, or an
+// app that updates itself all the time (the Clock ticks every 40 ms) would keep the tiles from ever moving.
+function tilerKick(force) {
+  tilerKick.force = tilerKick.force || force;
+  if (tilerKick.t) return;
+  tilerKick.t = setTimeout(() => { const f = tilerKick.force; tilerKick.t = 0; tilerKick.force = false; retile(f); }, 40);
+}
 new MutationObserver(() => tilerKick(false)).observe($("#windows"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 addEventListener("resize", () => tilerKick(true));
 // Dragging: drop a tiled window onto another to swap them; widen the main window by resizing it
