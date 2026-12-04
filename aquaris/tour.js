@@ -18,8 +18,9 @@ const WHATS_NEW = [
     ["box", "Apps built from their icons", "Calculator has a mint screen and an orange =, Notepad is yellow lined paper, Capture's Record is a red gel, and every app wears its icon's colour."],
     ["clock", "A new Clock", "The Clock is its icon, big and ticking: a glossy rim, a glass shine, an orange seconds hand. Pick its colour, day or night, the numbers and the seconds with the gear."],
     ["grid", "Several windows and a better dock", "Open more than one window of an app (right-click → New window, or Ctrl+click its dock icon). Rest the pointer on a dock icon to see its windows. Drag icons to reorder the dock, and right-click the dock to put it on the left or right."],
+    ["view", "The Aquaris pointer, everywhere", "On Windows and Linux, Settings → Appearance → Pointer now changes your computer's real pointer, not just the one in Aquaris. Every kind has an Aquaris version: the arrow, the hand, text, busy, resize, move and more. Normal puts your old pointer back. (A Mac doesn't allow this, so there it stays inside Aquaris.)"],
     ["globe", "Aeris keeps its own theme", "The theme you pick in Aeris dresses the whole Aeris window and no longer changes the Aquaris desktop. Firefox's look shows plain, and Aeris's settings open as a sidebar."],
-    ["folder", "Little fixes", "Drop-down lists (like \"Files of type\") open properly, and minimised windows no longer leave a small picture behind."]
+    ["folder", "Little fixes", "Drop-down lists (like \"Files of type\") open properly, minimised windows no longer leave a small picture behind, and Tide Tiler keeps tiling while the Clock is open."]
   ]],
   ["1.4.0", [
     ["play", "Aqua Player", "Watch videos, play music and look at photos. Open them from Files, or drop them on the player. It even finds subtitles by itself."],

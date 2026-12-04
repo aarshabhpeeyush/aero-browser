@@ -4068,9 +4068,10 @@ function openSettings() {
       <div class="row between"><span>Dock size</span><div class="qs-slider"><small>Small</small><input id="setDock" type="range" min="34" max="64"><small>Big</small></div></div>
       <div class="row between"><span>Dock position</span><div class="seg" id="setDockSide"><button data-v="left">Left</button><button data-v="bottom">Bottom</button><button data-v="right">Right</button></div></div>
       <label class="row between switch"><span>Show the clock</span><input type="checkbox" id="setClock"></label>
-      <div class="row between"><span>Pointer</span><div class="seg" id="setCursor"><button data-v="normal">Normal</button><button data-v="aquaris">Aquaris</button><button data-v="own">Your own…</button></div></div>
+      <div class="row between" id="setCursorRow"><span>Pointer</span><div class="seg" id="setCursor"><button data-v="normal">Normal</button><button data-v="aquaris">Aquaris</button><button data-v="own">Your own…</button></div></div>
       <div class="row between"><span>Pointer size</span><div class="qs-slider"><small>Small</small><input id="setCursorSize" type="range" min="16" max="64" step="4"><small>Big</small></div></div>
       <input id="cursorFile" type="file" accept="image/*" hidden>
+      <p class="hint" id="cursorNote"></p>
       <div class="row between"><span>Words on the desktop</span><input id="setDeskText" class="set-input" maxlength="40" placeholder="Nothing"></div>
       <label class="row between switch"><span>Start-up animation and sound</span><input type="checkbox" id="setIntro"></label>
     </section>
@@ -4107,6 +4108,7 @@ function openSettings() {
     page.querySelector("#setClock").checked = L.clock;
     page.querySelectorAll("#setCursor button").forEach(b => b.classList.toggle("on", b.dataset.v === L.cursor));
     page.querySelector("#setCursorSize").value = L.cursorSize;
+    if (typeof cursorNote === "function") cursorNote(page);
     if (document.activeElement !== page.querySelector("#setDeskText")) page.querySelector("#setDeskText").value = L.deskText;
     page.querySelector("#setIntro").checked = L.intro;
     page.querySelectorAll(".walls button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisWall));
@@ -4581,6 +4583,20 @@ async function cursorPng(src, size, badge) {
   } else g.drawImage(img, 0, 0, size, size);
   return c.toDataURL("image/png");
 }
+// The Aquaris arrow and pointing hand, as pictures (also used for the computer's own pointer, syscursor.js)
+function cursorArt() {
+  const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#2a7de1";
+  const svg = (body, box = 24) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 ${box} ${box}">${body}</svg>`);
+  // The arrow and the pointing hand: Aquaris's colour, a white rim, and a soft dark edge so they
+  // still show on white pages
+  const ARROW = "M3 2l15 7.5-6.2 1.8L8.5 18z";
+  const arrowSrc = svg(`<path d="${ARROW}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="2.8" stroke-linejoin="round"/><path d="${ARROW}" fill="${accent}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>`);
+  const HAND = "M13 2.5c1.1 0 2 .9 2 2V12c0-1.1.9-2 2-2s2 .9 2 2v1c0-1.1.9-2 2-2s2 .9 2 2v1.5c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8V21c0 4.4-3.1 8-7.5 8h-2.6c-2.6 0-4.6-1.2-6-3.3L5.2 19c-.7-1-.5-2.3.5-3 .9-.7 2.2-.5 3 .4L11 19V4.5c0-1.1.9-2 2-2z";
+  const handSrc = svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="${HAND}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="3.6" stroke-linejoin="round"/><path d="${HAND}" fill="${accent}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="${HAND}" fill="url(#g)"/>
+    <path d="M15 12v4.5M19 13v4M23 14.5v3.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>`, 32);
+  return { arrowSrc, handSrc };
+}
 async function applyCursor(L) {
   const key = [L.cursor, L.cursorSize, L.cursor === "own" ? (L.ownCursor || "").length : 0, getComputedStyle(document.body).getPropertyValue("--accent")].join("|");
   if (key === cursorKey) return;
@@ -4592,16 +4608,7 @@ async function applyCursor(L) {
   cursorSheet = null;
   if (L.cursor === "normal" || (L.cursor === "own" && !L.ownCursor)) return void (style.textContent = "");
   const size = Math.min(64, L.cursorSize || 24);
-  const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#2a7de1";
-  const svg = (body, box = 24) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 ${box} ${box}">${body}</svg>`);
-  // The arrow and the pointing hand: Aquaris's colour, a white rim, and a soft dark edge so they
-  // still show on white pages
-  const ARROW = "M3 2l15 7.5-6.2 1.8L8.5 18z";
-  const arrowSrc = svg(`<path d="${ARROW}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="2.8" stroke-linejoin="round"/><path d="${ARROW}" fill="${accent}" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>`);
-  const HAND = "M13 2.5c1.1 0 2 .9 2 2V12c0-1.1.9-2 2-2s2 .9 2 2v1c0-1.1.9-2 2-2s2 .9 2 2v1.5c0-1 .8-1.8 1.8-1.8s1.8.8 1.8 1.8V21c0 4.4-3.1 8-7.5 8h-2.6c-2.6 0-4.6-1.2-6-3.3L5.2 19c-.7-1-.5-2.3.5-3 .9-.7 2.2-.5 3 .4L11 19V4.5c0-1.1.9-2 2-2z";
-  const handSrc = svg(`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-    <path d="${HAND}" fill="none" stroke="rgba(0,20,50,.45)" stroke-width="3.6" stroke-linejoin="round"/><path d="${HAND}" fill="${accent}" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="${HAND}" fill="url(#g)"/>
-    <path d="M15 12v4.5M19 13v4M23 14.5v3.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>`, 32);
+  const { arrowSrc, handSrc } = cursorArt();
   const own = L.cursor === "own";
   const arrow = await cursorPng(own ? L.ownCursor : arrowSrc, size);
   const hand = await cursorPng(own ? L.ownCursor : handSrc, size, own ? handSrc : null);
