@@ -24,9 +24,13 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}aquaris/
     steps:
       - uses: actions/checkout@v4
+      # Its own Python, so pillow lands where the build's "python -I" can see it
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Put the web version together
         run: |
-          pip install --quiet pillow
+          python3 -m pip install --quiet pillow
           python3 aeris/tools/aquaris_web.py site
           # The same Pages site also holds the Aeris web app for phones (mobile-web.yml); keep it there
           cp -r "Mobile releases/app" site/aeris
