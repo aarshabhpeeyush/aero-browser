@@ -65,7 +65,7 @@ const TOUR_STEPS = [
   ["Control Centre", "Wi-Fi, sound, brightness and dark mode are all in here.", "#tbQuick"],
   ["Aeris, your browser", "Websites open in Aeris. Ctrl+Tab shows pictures of your tabs. Right-click a link to open it in a new tab, window or tab group."],
   ["Capture", "Ctrl+Shift+S takes a screenshot of part of the screen. The Capture app also records your screen, and its editor adds zooms and a nice background."],
-  ["Add-ons ✨", "Add-ons change how Aquaris works: Island at the top, Aqua Bar, Tide Tiler for tidy windows, Focus, Spotlight and more. Turn them on and off whenever you like.", null, "addons"],
+  ["Add-ons ✨", "Add-ons change how Aquaris works: Island at the top, Aqua Bar, Tide Tiler for tidy windows, Focus, Spotlight and more. They are in Settings, under Add-ons.", null, "addons"],
   ["Shortcuts", "", null, "keys"]
 ];
 
@@ -110,7 +110,7 @@ function startTour(at = 0) {
       x.append(t);
     } else if (extra === "addons") {
       const b = html("button", "btn", "Open Add-ons now");
-      b.addEventListener("click", () => { endTour(true); const a = anyApp("addons"); if (a) openOwnApp(a); });
+      b.addEventListener("click", () => { endTour(true); openSettingsAt(ADDON_INFO[0][1]); });
       x.append(b);
     }
     // Put the card next to what it's about, or in the middle

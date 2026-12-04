@@ -50,7 +50,7 @@ async function installExtension(info, pane) {
   const AM = extManager();
   const install = await AM.getInstallForURL(file.url, { hash: file.hash, name: info.name, icons: { 64: info.icon_url }, telemetryInfo: { source: "aquaris" } });
   const addon = await install.install();
-  notify({ app: "addons", title: "Extension added", body: `${info.name} is on. It works in every app window and Aeris tab.`, from: "extensions" });
+  notify({ app: "settings", title: "Extension added", body: `${info.name} is on. It works in every app window and Aeris tab.`, from: "extensions" });
   return addon;
 }
 

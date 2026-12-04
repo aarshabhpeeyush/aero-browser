@@ -211,8 +211,8 @@ const OWN_APPS = [
   { id: "aquadrop", name: "AquaDrop", about: "Send links, text and files to your iPad or computer", color: "#14b8a6", ui: "up", own: true, pre: true, size: [560, 600] },
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
   { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
-  { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] },
-  { id: "addons", name: "Add-ons", about: "Aqua Bar, Tide Tiler, Spotlight and more: change how Aquaris works", color: "#0ea5e9", ui: "box", own: true, pre: true, size: [760, 680] }
+  { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] }
+  // (Add-ons are in Settings now: settingsplus.js)
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
 const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(onWeb && a.id === "pcgames") && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
@@ -4677,7 +4677,10 @@ window.Aquaris = {
   openInAeris(urls) { window.focus(); openInAeris(urls); },
   focus() { window.focus(); },
   shellEvent(ev) { shellEvent(ev); },
-  pad(action, x, y, dx, dy) { padAction(action, x, y, dx, dy); }
+  pad(action, x, y, dx, dy) { padAction(action, x, y, dx, dy); },
+  // for the automatic checks (aeris/checks)
+  app(id) { return appById(id) || anyApp(id); },
+  apps() { return everyApp().map(a => a.id); }
 };
 
 // ================= Game controller (iPad app) =================

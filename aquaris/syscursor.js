@@ -16,7 +16,7 @@ DEFAULTS.aquarisSysCursor = null;   // what the computer had before: { os, ... }
 const sysCursorHere = inChrome && !inShell && (onWindows || onLinux);
 // Hidden test copies must never change the real computer's pointer: they only make the files
 const sysCursorTest = () => !!(Services.env.get("MOZ_HEADLESS") || Services.env.get("MOZ_MARIONETTE") || navigator.webdriver);
-const SYS_CURSOR_SIZES = [32, 48, 64, 96, 128];
+const SYS_CURSOR_SIZES = [32, 48, 64, 96, 128, 192, 256];
 
 function cursorNote(page) {
   const note = page.querySelector("#cursorNote");
@@ -30,17 +30,20 @@ function cursorNote(page) {
   note.hidden = !note.textContent;
 }
 
-// One picture → its pixels at each size, with where the tip is
+// One picture → its pixels at each size, with where the tip is. Each picture is loaded once and
+// drawn straight onto one canvas at every size (quick, even for 17 pointers × 7 sizes).
 async function cursorFrames(src, hot, badge) {
+  const load = async s => { const i = new Image(); i.src = s; await i.decode().catch(() => {}); return i; };
+  const img = await load(src), hand = badge ? await load(badge) : null;
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
   const out = [];
   for (const n of SYS_CURSOR_SIZES) {
-    const img = new Image();
-    img.src = await cursorPng(src, n, badge);
-    await img.decode().catch(() => {});
-    const c = document.createElement("canvas");
     c.width = c.height = n;
-    const g = c.getContext("2d");
-    g.drawImage(img, 0, 0, n, n);
+    if (hand) {
+      // your own picture, a bit smaller, with a little hand in the corner: "you can click this"
+      g.drawImage(img, 0, 0, n * 0.8, n * 0.8);
+      g.drawImage(hand, n * 0.45, n * 0.45, n * 0.55, n * 0.55);
+    } else g.drawImage(img, 0, 0, n, n);
     out.push({ n, data: g.getImageData(0, 0, n, n).data, hx: Math.round(hot[0] * n), hy: Math.round(hot[1] * n) });
   }
   return out;
@@ -156,10 +159,16 @@ function winCursorKey() {
   return key;
 }
 const expandEnv = s => String(s || "").replace(/%([^%]+)%/g, (m, n) => Services.env.get(n) || m);
-function winReloadCursors() {
+// Tell Windows: the pointer size (the same call as Settings → Accessibility → Mouse pointer → Size),
+// then reload every pointer from its settings
+function winReloadCursors(base) {
   const { ctypes } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
   const user32 = ctypes.open("user32.dll");
   try {
+    if (base) {
+      const setSize = user32.declare("SystemParametersInfoW", ctypes.winapi_abi, ctypes.int32_t, ctypes.uint32_t, ctypes.uint32_t, ctypes.uintptr_t, ctypes.uint32_t);
+      setSize(0x2029, 0, base, 3);   // the pointer size, saved and announced
+    }
     const spi = user32.declare("SystemParametersInfoW", ctypes.winapi_abi, ctypes.int32_t, ctypes.uint32_t, ctypes.uint32_t, ctypes.voidptr_t, ctypes.uint32_t);
     spi(0x57, 0, null, 3);   // SPI_SETCURSORS, saved and announced to every app
   } finally { user32.close(); }
@@ -178,7 +187,7 @@ async function winSetCursors(paths, base) {
     key.writeIntValue("CursorBaseSize", base);
   } finally { key.close(); }
   if (!settings.aquarisSysCursor) { settings.aquarisSysCursor = backup; await store.set({ aquarisSysCursor: backup }); }
-  winReloadCursors();
+  winReloadCursors(base);
 }
 async function winRestoreCursors(b) {
   const key = winCursorKey();
@@ -188,7 +197,7 @@ async function winRestoreCursors(b) {
     if (b.base == null) { if (key.hasValue("CursorBaseSize")) key.removeValue("CursorBaseSize"); }
     else key.writeIntValue("CursorBaseSize", b.base);
   } finally { key.close(); }
-  winReloadCursors();
+  winReloadCursors(b.base || 32);
 }
 
 // ----- Linux -----
@@ -257,8 +266,9 @@ async function sysCursorDo(L, key) {
       paths[c.win] = PathUtils.join(dir, `aquaris-${id}-${tag}.cur`);
       await IOUtils.write(paths[c.win], makeCur(frames[id]));
     }
-    // Windows' pointer size: 32 is its normal one (Aquaris's 24); bigger in steps of 16
-    const base = Math.max(32, Math.min(256, Math.round(size * 4 / 3 / 16) * 16));
+    // Windows' pointer size: 32 is its normal one (Aquaris's 24), up to 256 in steps of 16, so every
+    // step of the slider makes a difference
+    const base = size <= 24 ? 32 : Math.min(256, 32 + Math.round((size - 24) / 40 * 14) * 16);
     window.Aquaris.sysCursorLast = { paths, base };
     if (!testing) await winSetCursors(paths, base);
   } else if (onLinux) {
