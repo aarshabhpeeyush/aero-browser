@@ -109,3 +109,107 @@ body.gel .win[data-art="capture"] .cap-mode .i { color: var(--app); }
 body.gel .win[data-art="capture"] .cap-mode:hover { filter: brightness(1.04); box-shadow: var(--gel-pill-rim), 0 0 0 2px color-mix(in srgb, var(--app) 45%, transparent); }
 body.gel .win[data-art="capture"] .cap-mode.rec { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35); box-shadow: inset 0 0 0 1px var(--app-d), 0 2px 6px color-mix(in srgb, var(--app) 40%, transparent); }
 body.gel .win[data-art="capture"] .cap-mode.rec .i { color: #fff; }
+
+/* Files: the Finder layout wearing the blue gel of its folder icon (designed in Figma:
+   "Aquaris Files — Aqua gel design"). White gel pills in the toolbar, a glossy list header with
+   the sorted column in blue gel, blue gel for whatever is picked, tags as glossy marbles. */
+body.gel .win[data-art="files"] {
+  --fx-zebra: color-mix(in srgb, var(--app) 6%, var(--surface));
+  --fx-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, color-mix(in srgb, var(--app-l) 30%, var(--surface)), color-mix(in srgb, var(--app-l) 60%, var(--surface)));
+  --fx-head: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.4) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #d6dde6, #f4f6f9);
+  --fx-pick: var(--app-gel);
+}
+[data-mode="dark"] body.gel .win[data-art="files"], body.gel[data-mode="dark"] .win[data-art="files"] {
+  --fx-zebra: color-mix(in srgb, var(--app) 10%, var(--surface));
+  --fx-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 52%), color-mix(in srgb, var(--app) 35%, var(--surface));
+  --fx-head: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 52%), linear-gradient(180deg, #3a4558, #2b3443);
+}
+/* toolbar: back/forward joined in one white gel pill, the view switcher a gel capsule */
+body.gel .win[data-art="files"] .fx-top { min-height: 46px; gap: 7px; }
+body.gel .win[data-art="files"] .fx-hist { display: inline-flex; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); overflow: hidden; }
+body.gel .win[data-art="files"] .fx-hist .mx-icon-btn { width: 30px; height: 26px; border-radius: 0; background: none; box-shadow: none; }
+body.gel .win[data-art="files"] .fx-hist .mx-icon-btn + .mx-icon-btn { border-left: 1px solid color-mix(in srgb, var(--text), transparent 84%); }
+body.gel .win[data-art="files"] .fx-title { font-weight: 700; font-size: 14px; color: color-mix(in srgb, var(--app-d), var(--text) 40%); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+[data-mode="dark"] body.gel .win[data-art="files"] .fx-title, body.gel[data-mode="dark"] .win[data-art="files"] .fx-title { color: var(--text); text-shadow: none; }
+body.gel .win[data-art="files"] .fx-views { padding: 0; gap: 0; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); overflow: hidden; }
+body.gel .win[data-art="files"] .fx-views button { width: 34px; height: 26px; border-radius: 0; background: none; box-shadow: none; color: var(--muted); }
+body.gel .win[data-art="files"] .fx-views button + button { border-left: 1px solid color-mix(in srgb, var(--text), transparent 86%); }
+body.gel .win[data-art="files"] .fx-views button.on { background: var(--app-gel); color: #fff; box-shadow: inset 0 0 0 1px var(--app-d); }
+body.gel .win[data-art="files"] .fx-views button.on .i { color: #fff; }
+body.gel .win[data-art="files"] .fx-top > .mx-icon-btn { height: 26px; min-width: 30px; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); }
+body.gel .win[data-art="files"] .fx-top > .mx-icon-btn:hover { filter: brightness(1.05) saturate(1.1); }
+body.gel .win[data-art="files"] .fx-search { border-radius: 999px; background: var(--field); box-shadow: var(--field-rim); }
+
+/* tags: glossy marbles, like little gel beads */
+body.gel .win[data-art="files"] :is(.fx-tag, .fx-tagdots i), body.gel #menu .fx-tag {
+  background: radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.95) 0 16%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 50% 75%, color-mix(in srgb, var(--tc), #fff 45%), var(--tc) 70%, color-mix(in srgb, var(--tc), #000 25%));
+}
+body.gel .win[data-art="files"] .fx-tagdots i { width: 11px; height: 11px; }
+body.gel :is(.t-red) { --tc: #e2372e; } body.gel :is(.t-orange) { --tc: #f08a00; } body.gel :is(.t-yellow) { --tc: #f2c200; } body.gel :is(.t-green) { --tc: #28a845; }
+body.gel :is(.t-blue) { --tc: #1d74d8; } body.gel :is(.t-purple) { --tc: #9a48e0; } body.gel :is(.t-grey) { --tc: #7d8794; }
+
+/* sidebar: icons in the folder's blue, the open place a blue gel capsule */
+body.gel .win[data-art="files"] .fx-nav { background: linear-gradient(180deg, color-mix(in srgb, var(--app) 5%, var(--surface)), color-mix(in srgb, var(--app) 12%, var(--surface))); }
+body.gel .win[data-art="files"] .fx-nav .mx-side-h { color: color-mix(in srgb, var(--app), var(--muted) 45%); }
+body.gel .win[data-art="files"] .fx-place { border-radius: 999px; padding: 0 10px; }
+body.gel .win[data-art="files"] .fx-place .i { color: var(--app); }
+body.gel .win[data-art="files"] .fx-place.on { background: var(--app-gel); color: #fff; font-weight: 600; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d), 0 1px 3px color-mix(in srgb, var(--app), transparent 60%); }
+body.gel .win[data-art="files"] .fx-place.on .i { color: #fff; }
+
+/* list: a glossy header, the sorted column in blue gel; soft blue stripes; picked rows are blue gel */
+body.gel .win[data-art="files"] .fx-head { min-height: 24px; background: var(--fx-head); border-bottom: 1px solid color-mix(in srgb, var(--app-d) 35%, transparent); }
+body.gel .win[data-art="files"] .fx-head button { font-weight: 600; font-size: 11.5px; border-radius: 0; border-left: 1px solid color-mix(in srgb, var(--text), transparent 86%); }
+body.gel .win[data-art="files"] .fx-head button:first-child { border-left: 0; }
+body.gel .win[data-art="files"] .fx-head button.on { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+body.gel .win[data-art="files"] .fx-list.tree .fx-item:nth-child(even):not(.on) { background: var(--fx-zebra); }
+body.gel .win[data-art="files"] .fx-list.tree .fx-item { border-radius: 7px; }
+body.gel .win[data-art="files"] :is(.fx-list .fx-item.on, .fx-cols .fx-item.on:not(.trail)) { background: var(--fx-pick); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d); }
+/* icons: a soft blue glass square behind the picked icon, its name a blue gel pill */
+body.gel .win[data-art="files"] .fx-list.icons .fx-item.on { background: none; color: inherit; text-shadow: none; box-shadow: none; }
+body.gel .win[data-art="files"] .fx-list.icons .fx-item.on .fx-ico { border-radius: 12px; background: var(--fx-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app), transparent 45%), 0 2px 6px color-mix(in srgb, var(--app), transparent 75%); }
+body.gel .win[data-art="files"] .fx-list.icons .fx-item.on .fx-name { border-radius: 999px; padding: 1px 7px; background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d); }
+body.gel .win[data-art="files"] .fx-list.strip .fx-item.on { background: none; color: inherit; text-shadow: none; box-shadow: none; }
+body.gel .win[data-art="files"] .fx-list.strip .fx-item.on .fx-ico { border-radius: 12px; background: var(--fx-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app), transparent 45%); }
+/* columns: the trail of open folders in soft blue glass, every other column a touch lighter */
+body.gel .win[data-art="files"] .fx-cols .fx-item { border-radius: 7px; }
+body.gel .win[data-art="files"] .fx-cols .fx-item.trail { background: var(--fx-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app), transparent 65%); }
+body.gel .win[data-art="files"] .fx-col:nth-child(even) { background: var(--fx-zebra); }
+body.gel .win[data-art="files"] .fx-colprev { background: linear-gradient(180deg, color-mix(in srgb, var(--app) 3%, var(--surface)), color-mix(in srgb, var(--app) 9%, var(--surface))); }
+/* the path bar: each folder a white gel chip, the one you're in a blue gel */
+body.gel .win[data-art="files"] .fx-status { background: var(--app-tint); border-top: 1px solid color-mix(in srgb, var(--app) 30%, transparent); }
+body.gel .win[data-art="files"] .fx-crumbs { display: flex; align-items: center; gap: 14px; }
+body.gel .win[data-art="files"] .fx-crumb { position: relative; color: var(--text); height: 20px; padding: 0 9px; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); }
+body.gel .win[data-art="files"] .fx-crumb + .fx-crumb::before { content: "›"; position: absolute; left: -11px; color: var(--muted); text-shadow: none; }
+body.gel .win[data-art="files"] .fx-crumb:last-child { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--app-d); }
+/* Quick Look: a glass card with a blue gel rim on top */
+body.gel .win[data-art="files"] .fx-ql-card { box-shadow: inset 0 4px 0 var(--app), inset 0 5px 0 rgba(255, 255, 255, 0.4), 0 0 0 1px color-mix(in srgb, var(--app-d), transparent 50%), 0 24px 60px rgba(0, 20, 60, 0.45); }
+
+/* (matching the Figma design more closely) the toolbar and path bar wear a soft blue tint, the list is white */
+body.gel .win[data-art="files"] .fx.finder :is(.fx-top, .fx-status) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 55%), color-mix(in srgb, var(--app) 13%, var(--surface)); }
+[data-mode="dark"] body.gel .win[data-art="files"] .fx.finder :is(.fx-top, .fx-status), body.gel[data-mode="dark"] .win[data-art="files"] .fx.finder :is(.fx-top, .fx-status) { background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%), color-mix(in srgb, var(--app) 20%, var(--surface)); }
+body.gel:not([data-mode="dark"]) .win[data-art="files"] .fx.finder :is(.fx-list, .fx-cols, .fx-gal) { background-color: #fff; }
+body.gel:not([data-mode="dark"]) .win[data-art="files"] .fx.finder .fx-col:nth-child(even) { background: #f6faff; }
+body.gel:not([data-mode="dark"]) .win[data-art="files"] .fx.finder .fx-list.tree .fx-item:nth-child(even):not(.on) { background: #f0f6fe; }
+
+/* the sidebar's icons are little gel tiles, each in its place's colour */
+body.gel .win[data-art="files"] .fx-place > svg.i {
+  --pc: var(--app); --pl: var(--app-l);
+  width: 18px; height: 18px; padding: 3px; border-radius: 5px; flex: none; color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.15) 49%, rgba(255, 255, 255, 0) 51%), linear-gradient(180deg, var(--pl), var(--pc));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc), #000 30%), 0 1px 2px rgba(0, 30, 70, 0.2);
+}
+body.gel .win[data-art="files"] .fx-place > svg.i:has(use[href="#i-down"]) { --pc: #1f9a38; --pl: #8fef8a; }
+body.gel .win[data-art="files"] .fx-place > svg.i:has(use[href="#i-camera"]) { --pc: #e07000; --pl: #ffc070; }
+body.gel .win[data-art="files"] .fx-place > svg.i:has(use[href="#i-music"]) { --pc: #d93a74; --pl: #ff9cc0; }
+body.gel .win[data-art="files"] .fx-place > svg.i:has(use[href="#i-film"]) { --pc: #6c42e0; --pl: #b39bff; }
+body.gel .win[data-art="files"] .fx-place > svg.i:is(:has(use[href="#i-clock"]), :has(use[href="#i-pc"]), :has(use[href="#i-drive"])) { --pc: #6c7684; --pl: #c9d0d9; }
+body.gel .win[data-art="files"] .fx-place.on > svg.i { color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 1px 2px rgba(0, 0, 0, 0.25); }
+body.gel .win[data-art="files"] .fx-place > .fx-tag.big { width: 14px; height: 14px; margin: 0 2px; }
+
+/* files (not folders) sit on a little sheet of paper in the list and columns */
+body.gel .win[data-art="files"] :is(.fx-list.tree, .fx-cols) .fx-ico:not(:has(img)) {
+  width: 16px; height: 20px; justify-self: center; display: grid; place-items: center; border-radius: 3px;
+  background: linear-gradient(180deg, #fff, #e8eef6); box-shadow: inset 0 0 0 1px #8b9bb0, 0 1px 1px rgba(0, 30, 70, 0.12);
+}
+body.gel .win[data-art="files"] :is(.fx-list.tree, .fx-cols) .fx-ico:not(:has(img)) > .i { width: 11px; height: 11px; }
+body.gel:not([data-mode="dark"]) .win[data-art="files"] .fx.finder .fx-nav { background: linear-gradient(180deg, #eef5fd, #dfeaf8); border-color: #a9c4e6; }

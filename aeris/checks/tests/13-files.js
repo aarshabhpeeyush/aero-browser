@@ -12,6 +12,7 @@ const w = T.wins.find(x => x.app.id === "files");
 if (!check(w?.fx, "Files didn't open")) return;
 const el = s => w.el.querySelector(s), all = s => [...w.el.querySelectorAll(s)];
 check(all(".fx-nav .mx-side-h").map(h => h.textContent).join(",").includes("Favourites"), "No Favourites in the sidebar");
+for (let i = 0; i < 40 && all(".fx-nav .fx-tag").length < 7; i++) await wait(250); // the sidebar finishes after the drives are found
 check(all(".fx-nav .fx-tag").length === 7, "The sidebar doesn't list the 7 tags");
 w.fx.go(dir); await wait(900);
 const view = async v => { el(`.fx-views [data-v="${v}"]`).click(); await wait(700); };
@@ -53,7 +54,8 @@ check(all(".fx-list .fx-item .fx-tag.t-red").length === 1, "Tagging red didn't s
 all(".fx-nav .fx-place").find(b => b.textContent.includes("Red"))?.click(); await wait(1000);
 check(all(".fx-list .fx-item").some(r => r.textContent.includes("notes.txt")), "The Red tag doesn't list the tagged file");
 // Recents opens
-all(".fx-nav .fx-place").find(b => b.textContent.includes("Recents"))?.click(); await wait(1500);
+all(".fx-nav .fx-place").find(b => b.textContent.includes("Recents"))?.click();
+for (let i = 0; i < 30 && el(".fx-title").textContent !== "Recents"; i++) await wait(250); // Recents looks through a lot of files
 check(el(".fx-title").textContent === "Recents", "Recents didn't open");
 await W.save(C({ aquarisFileTags: {}, aquarisFilesView: "details" }));
 await IOUtils.remove(dir, { recursive: true, ignoreAbsent: true });
