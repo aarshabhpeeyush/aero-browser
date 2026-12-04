@@ -1,0 +1,103 @@
+# Aquaris's automatic checks (aeris/checks) on Windows, Linux and Mac, on GitHub's own computers.
+# Each one takes the newest Aeris that "Build Aeris" made for it, puts today's Aquaris into it
+# and runs every check. Pictures of each check are kept for 14 days ("aquaris-checks-<os>").
+# Runs on every push that changes Aquaris, or from the Actions tab: gh workflow run aquaris-checks.yml
+name: Aquaris checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["aquaris/**", "aeris/addon/**", "aeris/checks/**", ".github/workflows/aquaris-checks.yml"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            build: aeris.yml
+            artifact: aeris-browser
+          - os: linux
+            runner: ubuntu-latest
+            build: aeris-linux.yml
+            artifact: aeris-linux
+          - os: mac
+            runner: macos-latest
+            build: aeris-mac.yml
+            artifact: aeris-mac
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: python -m pip install --quiet pillow
+
+      - name: Get the newest Aeris for ${{ matrix.os }}
+        shell: bash
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w ${{ matrix.build }} -s success -L 10 --json databaseId -q '.[].databaseId' | while read r; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts" -q '.artifacts[] | select(.name=="${{ matrix.artifact }}" and (.expired|not)) | .name' | grep -q .; then echo $r; break; fi; done)
+          if [ -z "$id" ]; then echo "::error::No Aeris build for ${{ matrix.os }} is left (they're kept 14 days). Run '${{ matrix.build }}' again."; exit 1; fi
+          echo "Using build run $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n ${{ matrix.artifact }} -D dl
+          ls -la dl
+
+      - name: Unpack (Windows)
+        if: matrix.os == 'windows'
+        shell: bash
+        run: |
+          mkdir app && unzip -q dl/aeris-*.win64.zip -d app
+          echo "APP=$PWD/app/aeris/aeris.exe" >> $GITHUB_ENV
+          echo "OMNI=$PWD/app/aeris/browser/omni.ja" >> $GITHUB_ENV
+
+      - name: Unpack (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgtk-3-0t64 libdbus-glib-1-2 libasound2t64 libxtst6 libx11-xcb1 libpci3 || sudo apt-get install -y -q libgtk-3-0 libdbus-glib-1-2 libasound2 libxtst6 libx11-xcb1
+          mkdir app && tar -xJf dl/Aeris-*-linux-x86_64.tar.xz -C app
+          echo "APP=$PWD/app/aeris/aeris" >> $GITHUB_ENV
+          echo "OMNI=$PWD/app/aeris/browser/omni.ja" >> $GITHUB_ENV
+
+      - name: Unpack (Mac)
+        if: matrix.os == 'mac'
+        run: |
+          hdiutil attach dl/*.dmg -mountpoint /Volumes/aeris -nobrowse -quiet
+          mkdir app && cp -R /Volumes/aeris/Aeris.app app/
+          hdiutil detach /Volumes/aeris -quiet
+          exe=$(ls app/Aeris.app/Contents/MacOS | grep -i -E '^(aeris|firefox)$' | head -1)
+          echo "APP=$PWD/app/Aeris.app/Contents/MacOS/$exe" >> $GITHUB_ENV
+          echo "OMNI=$(find "$PWD/app/Aeris.app/Contents/Resources" -path '*browser/omni.ja' | head -1)" >> $GITHUB_ENV
+
+      - name: Put today's Aquaris in it
+        shell: bash
+        run: python -I aeris/checks/patch_omni.py "$OMNI"
+
+      - name: Sign it again (Mac checks signatures)
+        if: matrix.os == 'mac'
+        run: codesign --force --deep --sign - app/Aeris.app
+
+      - name: Run the checks
+        shell: bash
+        run: node aeris/checks/run.mjs --app "$APP" --out "$PWD/out"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aquaris-checks-${{ matrix.os }}
+          path: out/
+          retention-days: 14
