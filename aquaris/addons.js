@@ -281,7 +281,11 @@ function tilerKick(force) {
   if (tilerKick.t) return;
   tilerKick.t = setTimeout(() => { const f = tilerKick.force; tilerKick.t = 0; tilerKick.force = false; retile(f); }, 40);
 }
-new MutationObserver(() => tilerKick(false)).observe($("#windows"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+// Watches the windows themselves only (opened, closed, class changes on the window). What happens
+// inside a window (the Clock ticking, a page changing) never reaches the tiler.
+new MutationObserver(list => {
+  if (list.some(m => m.target.id === "windows" || m.target.classList?.contains("win"))) tilerKick(false);
+}).observe($("#windows"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 addEventListener("resize", () => tilerKick(true));
 // Dragging: drop a tiled window onto another to swap them; widen the main window by resizing it
 addEventListener("pointerup", () => setTimeout(() => {
