@@ -142,7 +142,9 @@ const DEFAULTS = {
   aquarisGot: [],             // Aquaris apps you got from the Aqua Store
   aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "aquaris", cursorSize: 24, ownCursor: "", intro: true },
   aquarisRecent: [],          // apps you opened lately, newest first
-  aquarisQuickAccess: null,   // folders pinned in Files' Quick access (null = the usual ones)
+  aquarisQuickAccess: null,
+  aquarisFilesView: "details",   // Files: icons, details (list), columns or gallery
+  aquarisFileTags: {},           // Files' colour tags: { path: ["red", …] }   // folders pinned in Files' Quick access (null = the usual ones)
   aquarisWeather: null,       // { name, lat, lon } for the Weather app
   aquarisAwake: [],           // apps that should never nap
   aquarisNotifs: [],          // the Notification Centre (newest first)
@@ -3098,21 +3100,24 @@ let fileClip = null; // { mode: "copy" | "cut", paths: [] }
 // Files. With `pick` it's Aquaris's file picker instead (see picker.js): { multiple, filters, start, done }
 function buildFiles(page, win, pick) {
   let pickExts = null;   // the file types the picker shows (null = everything)
-  setHTML(page, `<div class="fx mx-split">
+  setHTML(page, `<div class="fx mx-split finder">
     <aside class="mx-side fx-nav"></aside>
     <div class="fx-main">
       <header class="mx-toolbar fx-top">
         <span class="fx-hist"><button class="mx-icon-btn" data-a="back" title="Back (Alt+Left)">${icon("left")}</button><button class="mx-icon-btn" data-a="forward" title="Forward (Alt+Right)">${icon("right")}</button></span>
         <b class="fx-title"></b>
         <span class="mx-flex"></span>
-        <span class="mx-seg fx-views"><button data-v="icons" title="Icons">${icon("grid")}</button><button data-v="details" title="List">${icon("view")}</button></span>
+        <span class="mx-seg fx-views"><button data-v="icons" title="Icons">${icon("grid")}</button><button data-v="details" title="List">${icon("list")}</button><button data-v="columns" title="Columns">${icon("columns")}</button><button data-v="gallery" title="Gallery">${icon("gallery")}</button></span>
         <button class="mx-icon-btn" data-a="sort" title="Sort by">${icon("sort")}</button>
         <button class="mx-icon-btn" data-a="new" title="New">${icon("plus")}</button>
-        <button class="mx-icon-btn" data-a="more" title="More">${icon("more")}</button>
+        <button class="mx-icon-btn fx-tagbtn" data-a="tags" title="Tags"><span class="fx-tagdots"><i class="t-red"></i><i class="t-yellow"></i><i class="t-blue"></i></span></button>
+        <button class="mx-icon-btn" data-a="more" title="Actions">${icon("more")}</button>
         <label class="fx-search">${icon("search")}<input placeholder="Search" spellcheck="false"></label>
       </header>
-      <div class="fx-head"><button data-sort="name">Name</button><button data-sort="when">Date modified</button><button data-sort="type">Kind</button><button data-sort="size">Size</button></div>
+      <div class="fx-head"><button data-sort="name">Name</button><button data-sort="when">Date Modified</button><button data-sort="size">Size</button><button data-sort="type">Kind</button></div>
+      <div class="fx-gal" hidden></div>
       <div class="fx-list" tabindex="0"></div>
+      <div class="fx-cols" tabindex="0" hidden></div>
       <footer class="fx-status">
         <div class="fx-address" title="Click to type a folder's address"><div class="fx-crumbs"></div><input class="fx-typed" spellcheck="false" hidden></div>
         <span class="fx-count"></span><span class="fx-sel"></span>
@@ -3131,7 +3136,25 @@ function buildFiles(page, win, pick) {
   };
   const places = [["Home", home, "home"], ["Desktop", known("Desk", "Desktop"), "grid"], ["Downloads", known("DfltDwnld", "Downloads"), "down"], ["Documents", known("Pers", "Documents"), "book"],
     ["Pictures", known("Pict", "Pictures"), "camera"], ["Music", known("Music", "Music"), "music"], ["Videos", known("Vids", "Videos"), "film"]];
-  let here = home, back = [], fwd = [], items = [], sel = new Set(), anchor = null, sortBy = "name", sortUp = true, view = "details";
+  let here = home, back = [], fwd = [], items = [], sel = new Set(), anchor = null, sortBy = "name", sortUp = true, view = ["icons", "details", "columns", "gallery"].includes(settings.aquarisFilesView) ? settings.aquarisFilesView : "details";
+  // Mac Finder ideas: folders that fold open in the list, columns, a gallery, Recents and colour tags
+  const RECENT = "::recent", open = new Set(), kids = new Map(), byPath = new Map();
+  let colChain = [];
+  const virt = () => here === PC || here.startsWith("::");
+  const setView = v => { view = v; settings.aquarisFilesView = v; store.set({ aquarisFilesView: v }); draw(); };
+  const TAGS = [["red", "Red"], ["orange", "Orange"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["purple", "Purple"], ["grey", "Grey"]];
+  const tagsOf = path => settings.aquarisFileTags?.[path] || [];
+  const setTag = (paths, t, on) => {
+    const all = { ...(settings.aquarisFileTags || {}) };
+    for (const path of paths) {
+      const now = (all[path] || []).filter(x => x !== t);
+      if (on) now.push(t);
+      if (now.length) all[path] = now; else delete all[path];
+    }
+    settings.aquarisFileTags = all;
+    store.set({ aquarisFileTags: all });
+    here.startsWith("::tag:") ? go(here, "hist") : draw();
+  };
   const $p = s => page.querySelector(s);
   const list = $p(".fx-list");
   const nsFile = path => { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(path); return f; };
@@ -3181,9 +3204,9 @@ function buildFiles(page, win, pick) {
       nav.append(b);
       return b;
     };
-    nav.append(html("small", "mx-side-h", "Places"));
+    nav.append(html("small", "mx-side-h", "Favourites"));
+    place("Recents", RECENT, "clock");
     place("Home", home, "home");
-    nav.append(html("small", "mx-side-h", "Pinned"));
     for (const path of pinned()) {
       if (!(await IOUtils.exists(path).catch(() => false))) continue;
       const b = place(nameOf(path), path, iconFor(path));
@@ -3204,13 +3227,18 @@ function buildFiles(page, win, pick) {
     nav.append(html("small", "mx-side-h", "Locations"));
     place(nameOf(PC), PC, "pc");
     for (const d of await drives()) place(d.name, d.path, "drive");
+    nav.append(html("small", "mx-side-h", "Tags"));
+    for (const [t, name] of TAGS) {
+      const b = place(name, "::tag:" + t, "circle");
+      b.querySelector("svg")?.replaceWith(html("i", "fx-tag big t-" + t));
+    }
   }
   drawNav();
   const kindOf = it => it.drive ? "drive" : it.dir ? "folder" : /\.(png|jpe?g|gif|webp|bmp|svg|heic|ico)$/i.test(it.name) ? "image" : /\.(mp4|mkv|mov|avi|webm)$/i.test(it.name) ? "film" : /\.(mp3|wav|flac|ogg|m4a)$/i.test(it.name) ? "music" : /\.(txt|md|docx?|pdf|pptx?|xlsx?|odt|rtf)$/i.test(it.name) ? "book" : /\.(zip|rar|7z|gz)$/i.test(it.name) ? "box" : /\.(exe|msi|bat|lnk|cmd)$/i.test(it.name) ? "gear" : "file";
   const TYPES = { txt: "Text Document", md: "Markdown File", pdf: "PDF Document", doc: "Word Document", docx: "Word Document", xls: "Excel Worksheet", xlsx: "Excel Worksheet", ppt: "PowerPoint", pptx: "PowerPoint", png: "PNG image", jpg: "JPEG image", jpeg: "JPEG image", gif: "GIF image", webp: "WebP image", svg: "SVG image", mp3: "MP3 audio", wav: "WAV audio", mp4: "MP4 video", mkv: "MKV video", zip: "Compressed (zipped) Folder", exe: "Application", lnk: "Shortcut", html: "HTML Document", js: "JavaScript File", json: "JSON File", py: "Python File" };
-  const typeOf = it => it.drive ? "Local Disk" : it.dir ? "File folder" : TYPES[(it.name.split(".").pop() || "").toLowerCase()] || ((it.name.includes(".") ? it.name.split(".").pop().toUpperCase() + " " : "") + "File");
+  const typeOf = it => it.drive ? "Local Disk" : it.dir ? "Folder" : TYPES[(it.name.split(".").pop() || "").toLowerCase()] || ((it.name.includes(".") ? it.name.split(".").pop().toUpperCase() + " " : "") + "File");
   const size = n => n < 1024 ? n + " bytes" : n < 1048576 ? Math.ceil(n / 1024) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(1) + " GB";
-  const nameOf = p => (p === PC ? (onWindows ? "This PC" : "Computer") : PathUtils.filename(p) || p);
+  const nameOf = p => (p === PC ? (onWindows ? "This PC" : "Computer") : p === RECENT ? "Recents" : p.startsWith("::tag:") ? (TAGS.find(t => "::tag:" + t[0] === p)?.[1] || "Tag") : PathUtils.filename(p) || p);
 
   async function go(path, how = "new") {
     if (how === "new" && path !== here) { back.push(here); fwd = []; }
@@ -3219,21 +3247,21 @@ function buildFiles(page, win, pick) {
     $p(".fx-search input").value = "";
     page.querySelectorAll(".fx-place").forEach(b => b.classList.toggle("on", b.dataset.path === here));
     setHTML(list, `<p class="hint qs-wait"><span class="spinner"></span> Opening…</p>`);
+    kids.clear();
+    if (how === "new") { open.clear(); colChain = []; }
     try {
       if (path === PC) {
         items = (await drives()).map(d => ({ ...d, drive: true, dir: true, size: 0, when: 0 }));
-      } else {
-        const names = await IOUtils.getChildren(path, { ignoreAbsent: true });
-        const win32 = Services.appinfo.OS === "WINNT";
-        const stats = await Promise.all(names.slice(0, 5000).map(async n => {
-          try {
-            if (win32) { const at = await IOUtils.getWindowsAttributes(n); if (at.hidden || at.system) return null; }
-            const s = await IOUtils.stat(n);
-            return { path: n, name: PathUtils.filename(n), dir: s.type === "directory", size: s.size, when: s.lastModified };
-          } catch { return null; }
-        }));
-        items = stats.filter(s => s && !s.name.startsWith(".") && !/^(desktop\.ini|thumbs\.db|ntuser|appdata$)/i.test(s.name));
-      }
+      } else if (path === RECENT) {
+        // Recents: the newest files in your usual folders
+        const lists = await Promise.all(places.slice(1).map(pl => listFolder(pl[1]).catch(() => [])));
+        items = lists.flat().filter(i => !i.dir).sort((a, b) => b.when - a.when).slice(0, 80);
+        sortBy = "when"; sortUp = false;
+      } else if (path.startsWith("::tag:")) {
+        const t = path.slice(6);
+        const tagged = Object.entries(settings.aquarisFileTags || {}).filter(([, ts]) => ts.includes(t)).map(([p]) => p);
+        items = (await Promise.all(tagged.map(statItem))).filter(Boolean);
+      } else items = await listFolder(path);
     } catch (e) {
       items = [];
       list.textContent = "Can't open this folder: " + (e.message || e);
@@ -3241,9 +3269,34 @@ function buildFiles(page, win, pick) {
     }
     draw();
   }
+  // One thing on the disk → an item (null if it's hidden or gone)
+  async function statItem(n) {
+    try {
+      if (Services.appinfo.OS === "WINNT") { const at = await IOUtils.getWindowsAttributes(n); if (at.hidden || at.system) return null; }
+      const s = await IOUtils.stat(n);
+      const it = { path: n, name: PathUtils.filename(n), dir: s.type === "directory", size: s.size, when: s.lastModified };
+      byPath.set(n, it);
+      return it;
+    } catch { return null; }
+  }
+  async function listFolder(path) {
+    const names = await IOUtils.getChildren(path, { ignoreAbsent: true });
+    const stats = await Promise.all(names.slice(0, 5000).map(statItem));
+    return stats.filter(s => s && !s.name.startsWith(".") && !/^(desktop\.ini|thumbs\.db|ntuser|appdata$)/i.test(s.name));
+  }
+  // A folder's insides, for the list's fold-out folders and the columns
+  async function loadKids(path) {
+    if (kids.has(path)) return;
+    kids.set(path, null);
+    kids.set(path, await listFolder(path).catch(() => []));
+    draw();
+  }
   function sorted() {
+    return sortItems(items);
+  }
+  function sortItems(arr) {
     const q = $p(".fx-search input").value.trim().toLowerCase();
-    const shown = items.filter(i => (!q || i.name.toLowerCase().includes(q)) && (!pickExts || i.dir || pickExts.includes((i.name.split(".").pop() || "").toLowerCase())));
+    const shown = arr.filter(i => (!q || i.name.toLowerCase().includes(q)) && (!pickExts || i.dir || pickExts.includes((i.name.split(".").pop() || "").toLowerCase())));
     const by = { name: i => i.name.toLowerCase(), when: i => i.when, type: i => typeOf(i), size: i => i.size }[sortBy];
     return shown.sort((a, b) => (b.dir - a.dir) || ((by(a) > by(b) ? 1 : by(a) < by(b) ? -1 : 0) * (sortUp ? 1 : -1)) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   }
@@ -3253,7 +3306,7 @@ function buildFiles(page, win, pick) {
     const crumbs = $p(".fx-crumbs");
     crumbs.textContent = "";
     const parts = [];
-    if (here === PC) parts.push(PC);
+    if (virt()) parts.push(here);
     else { let p = here; while (p) { parts.unshift(p); const up = PathUtils.parent(p); if (!up || up === p) break; p = up; } parts.unshift(PC); }
     for (const part of parts) {
       const c = html("button", "fx-crumb", nameOf(part));
@@ -3263,13 +3316,36 @@ function buildFiles(page, win, pick) {
     $p(".fx-title").textContent = nameOf(here);
     page.querySelectorAll(".fx-views button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
     page.querySelectorAll(".fx-head button").forEach(b => { b.classList.toggle("on", b.dataset.sort === sortBy); b.dataset.dir = sortUp ? "up" : "down"; });
-    list.classList.toggle("icons", view === "icons");
+    const cols = view === "columns" && here !== PC;
+    list.classList.toggle("icons", view === "icons" || view === "gallery");
+    list.classList.toggle("strip", view === "gallery" && here !== PC);
+    list.classList.toggle("tree", view === "details");
     list.classList.toggle("pc", here === PC);
-    $p(".fx-head").hidden = view === "icons" || here === PC;
-    shown = sorted();
+    list.hidden = cols;
+    $p(".fx-cols").hidden = !cols;
+    $p(".fx-gal").hidden = !(view === "gallery" && here !== PC);
+    $p(".fx-head").hidden = view !== "details" || here === PC;
+    // The list: folders that are folded open show their insides underneath, a step in
+    const flat = [];
+    const add = (arr, depth) => {
+      for (const it of sortItems(arr)) {
+        it.depth = depth;
+        flat.push(it);
+        if (view === "details" && it.dir && open.has(it.path)) { const k = kids.get(it.path); if (k) add(k, depth + 1); else loadKids(it.path); }
+      }
+    };
+    add(items, 0);
+    shown = flat;
     list.textContent = "";
+    if (cols) { drawColumns(); status(); return; }
     shown.forEach((it, i) => {
       const row = html("div", "fx-item" + (sel.has(it.path) ? " on" : ""));
+      if (view === "details" && here !== PC) {
+        row.style.setProperty("--depth", it.depth || 0);
+        const tw = html("span", "fx-tw" + (open.has(it.path) ? " open" : ""));
+        if (it.dir) tw.addEventListener("click", e => { e.stopPropagation(); open.has(it.path) ? open.delete(it.path) : (open.add(it.path), loadKids(it.path)); draw(); });
+        row.append(tw);
+      }
       row.tabIndex = -1;
       const k = kindOf(it);
       const ic = html("span", "fx-ico k-" + k);
@@ -3285,7 +3361,9 @@ function buildFiles(page, win, pick) {
         img.alt = "";
         ic.append(img);
       } else setHTML(ic, icon(k));
-      row.append(ic, html("span", "fx-name", it.name));
+      const nm = html("span", "fx-name", it.name);
+      for (const t of tagsOf(it.path)) nm.append(html("i", "fx-tag t-" + t));
+      row.append(ic, nm);
       row.title = it.name;
       if (it.drive) {
         const used = it.total ? 1 - it.free / it.total : 0;
@@ -3296,8 +3374,8 @@ function buildFiles(page, win, pick) {
         bar.append(fill);
         row.append(bar, html("span", "fx-meta", it.total ? `${size(it.free)} free of ${size(it.total)}` : ""));
       } else {
-        row.append(html("span", "fx-when", it.when ? new Date(it.when).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : ""),
-          html("span", "fx-type", typeOf(it)), html("span", "fx-size", it.dir ? "" : size(it.size)));
+        row.append(html("span", "fx-when", it.when ? new Date(it.when).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : ""),
+          html("span", "fx-size", it.dir ? "--" : size(it.size)), html("span", "fx-type", typeOf(it)));
       }
       row.addEventListener("click", e => select(it, i, e));
       row.addEventListener("dblclick", () => openItem(it));
@@ -3309,8 +3387,87 @@ function buildFiles(page, win, pick) {
       });
       list.append(row);
     });
-    if (!shown.length) list.append(html("p", "hint fx-empty", $p(".fx-search input").value ? "No items match your search." : "This folder is empty."));
+    if (!shown.length) list.append(html("p", "hint fx-empty", $p(".fx-search input").value ? "No items match your search." : here.startsWith("::tag:") ? "Nothing has this tag yet. Right-click a file → Tags." : "This folder is empty."));
+    if (view === "gallery" && here !== PC) drawGallery();
     status();
+  }
+  // ----- Columns: each folder you open shows its insides in the next column; a file shows a preview -----
+  function drawColumns() {
+    const box = $p(".fx-cols");
+    const keep = box.scrollLeft;
+    box.textContent = "";
+    const folders = [here, ...colChain];
+    folders.forEach((path, k) => {
+      const arr = k === 0 ? items : kids.get(path);
+      const col = html("div", "fx-col");
+      if (!arr) { if (!kids.has(path)) loadKids(path); col.append(html("p", "hint qs-wait", "…")); box.append(col); return; }
+      for (const it of sortItems(arr)) {
+        const row = html("div", "fx-item" + (sel.has(it.path) || colChain[k] === it.path ? " on" : "") + (colChain[k] === it.path && !sel.has(it.path) ? " trail" : ""));
+        const ic = html("span", "fx-ico k-" + kindOf(it));
+        if (it.dir) { const img = html("img", "fx-folder"); img.src = "icons/apps/files.svg"; img.alt = ""; ic.append(img); } else setHTML(ic, icon(kindOf(it)));
+        const nm = html("span", "fx-name", it.name);
+        for (const t of tagsOf(it.path)) nm.append(html("i", "fx-tag t-" + t));
+        row.append(ic, nm);
+        if (it.dir) row.append(html("span", "fx-chev", "›"));
+        row.addEventListener("click", () => {
+          sel = new Set([it.path]);
+          colChain = colChain.slice(0, k);
+          if (it.dir) { colChain.push(it.path); loadKids(it.path); }
+          drawColumns();
+          status();
+        });
+        row.addEventListener("dblclick", () => openItem(it));
+        row.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); sel = new Set([it.path]); drawColumns(); itemMenu(e); });
+        col.append(row);
+      }
+      box.append(col);
+    });
+    const one = chosenItems();
+    if (one.length === 1 && !one[0].dir) { const pv = html("div", "fx-col fx-colprev"); previewInto(pv, one[0]); box.append(pv); }
+    box.scrollLeft = keep;
+    requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth; });
+  }
+  // ----- Gallery: a big preview of the chosen file, with the folder as a strip underneath -----
+  function drawGallery() {
+    const it = chosenItems()[0] || shown.find(i => !i.dir) || shown[0];
+    previewInto($p(".fx-gal"), it);
+    list.querySelector(".fx-item.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  // A preview of one thing: pictures, videos, music, text, or its big icon, with its details
+  function previewInto(box, it) {
+    box.textContent = "";
+    if (!it) { box.append(html("p", "hint", "Nothing here to show.")); return; }
+    const k = kindOf(it), media = html("div", "fx-pv-media");
+    const url = () => PathUtils.toFileURI(it.path);
+    if (k === "image" && it.size < 60e6) { const img = html("img"); img.src = url(); img.alt = ""; media.append(img); }
+    else if (k === "film") { const v = html("video"); v.src = url(); v.controls = true; v.preload = "metadata"; media.append(v); }
+    else if (k === "music") { setHTML(media, icon("music")); const a = html("audio"); a.src = url(); a.controls = true; media.append(a); }
+    else if (!it.dir && it.size < 4e6 && /\.(txt|md|json|js|mjs|css|html?|py|csv|log|xml|ini|ya?ml|bat|ps1|sh|ts)$/i.test(it.name)) {
+      const pre = html("pre", "fx-pv-text", "…");
+      media.append(pre);
+      IOUtils.readUTF8(it.path).then(t => { pre.textContent = t.slice(0, 30000); }).catch(() => { pre.textContent = "Can't read this file."; });
+    } else if (it.dir) { const img = html("img", "fx-folder"); img.src = "icons/apps/files.svg"; img.alt = ""; media.append(img); }
+    else setHTML(media, icon(k));
+    media.classList.add("k-" + k);
+    const info = html("div", "fx-pv-info");
+    info.append(html("b", "", it.name), html("span", "", typeOf(it) + (it.dir ? "" : " · " + size(it.size))));
+    if (it.when) info.append(html("span", "", "Modified " + new Date(it.when).toLocaleString([], { dateStyle: "long", timeStyle: "short" })));
+    const tags = tagsOf(it.path);
+    if (tags.length) { const t = html("span", "fx-pv-tags"); for (const x of tags) t.append(html("i", "fx-tag t-" + x)); info.append(t); }
+    box.append(media, info);
+  }
+  // ----- Quick Look: Space shows the chosen file big, over the window; arrows go to the next one -----
+  function quickLook() {
+    let box = $p(".fx-ql");
+    if (box) return box.remove();
+    const it = chosenItems()[0];
+    if (!it) return;
+    box = html("div", "fx-ql");
+    const card = html("div", "fx-ql-card");
+    box.append(card);
+    previewInto(card, it);
+    box.addEventListener("click", e => { if (e.target === box) box.remove(); });
+    page.querySelector(".fx").append(box);
   }
   function select(it, i, e) {
     if (e.shiftKey && anchor != null) {
@@ -3325,6 +3482,9 @@ function buildFiles(page, win, pick) {
       anchor = i;
     }
     list.querySelectorAll(".fx-item").forEach((r, k) => r.classList.toggle("on", sel.has(shown[k].path)));
+    if (view === "gallery") drawGallery();
+    const ql = $p(".fx-ql .fx-ql-card");
+    if (ql && chosenItems()[0]) previewInto(ql, chosenItems()[0]);
     status();
   }
   function status() {
@@ -3334,15 +3494,17 @@ function buildFiles(page, win, pick) {
     const bytes = chosen.filter(i => !i.dir).reduce((s, i) => s + i.size, 0);
     $p(".fx-sel").textContent = chosen.length ? `${chosen.length} item${chosen.length === 1 ? "" : "s"} selected${bytes ? "  " + size(bytes) : ""}` : "";
     const none = !chosen.length || here === PC;
-    $p('[data-a="new"]').disabled = here === PC;
+    $p('[data-a="new"]').disabled = virt();
+    $p('[data-a="tags"]').disabled = !chosen.length || here === PC;
     $p('[data-a="back"]').disabled = !back.length;
     $p('[data-a="forward"]').disabled = !fwd.length;
     if (pick) pickStatus();
   }
-  const chosenItems = () => shown.filter(i => sel.has(i.path));
+  const chosenItems = () => [...sel].map(p => shown.find(i => i.path === p) || byPath.get(p)).filter(Boolean);
   const fx = { page, win, PC, get here() { return here; }, chosen: chosenItems, go: p => go(p), refresh: () => go(here, "hist"), freeName: (dir, name) => freeName(dir, name), kindOf: it => kindOf(it), places: () => [...places.map(pl => [pl[0], pl[1]]), ...pinned().filter(p => !places.some(pl => pl[1] === p)).map(p => [nameOf(p), p])] };
+  if (win) win.fx = fx;   // (the automatic checks drive Files through this)
   const hooked = kind => filesMenuHooks.flatMap(h => { try { return h(fx, kind) || []; } catch (err) { console.warn("Files menu:", err); return []; } });
-  const sizeLeft = () => { try { return here === PC ? "" : size(nsFile(here).diskSpaceAvailable) + " available"; } catch { return ""; } };
+  const sizeLeft = () => { try { return virt() ? "" : size(nsFile(here).diskSpaceAvailable) + " available"; } catch { return ""; } };
   function openItem(it) {
     if (it.dir) return go(it.path);
     if (pick) return pickChoose([it.path]);
@@ -3367,7 +3529,7 @@ function buildFiles(page, win, pick) {
   async function act(a, e) {
     if (a === "back" && back.length) { fwd.push(here); go(back.pop(), "hist"); }
     if (a === "forward" && fwd.length) { back.push(here); go(fwd.pop(), "hist"); }
-    if (a === "up") { if (here === PC) return; const up = PathUtils.parent(here); go(up && up !== here ? up : PC); }
+    if (a === "up") { if (virt()) return; const up = PathUtils.parent(here); go(up && up !== here ? up : PC); }
     if (a === "refresh") go(here, "hist");
     if (a === "new") {
       showMenu(e, [
@@ -3407,19 +3569,30 @@ function buildFiles(page, win, pick) {
       showMenu(e, [opt("name", "Name"), opt("when", "Date modified"), opt("type", "Type"), opt("size", "Size"), null,
         [(sortUp ? "✓ " : "   ") + "Ascending", () => { sortUp = true; draw(); }], [(!sortUp ? "✓ " : "   ") + "Descending", () => { sortUp = false; draw(); }]]);
     }
-    if (a === "view") showMenu(e, [[(view === "icons" ? "✓ " : "   ") + "Large icons", () => { view = "icons"; draw(); }], [(view === "details" ? "✓ " : "   ") + "Details", () => { view = "details"; draw(); }]]);
+    if (a === "view") showMenu(e, VIEWS.map(([v, label]) => [(view === v ? "✓ " : "   ") + label, () => setView(v)]));
+    if (a === "tags") tagMenu(e);
     if (a === "more") showMenu(e, [
       ...(chosenItems().length && here !== PC ? [["Cut", () => act("cut")], ["Copy", () => act("copy")]] : []),
-      ...(fileClip && here !== PC ? [["Paste", () => act("paste")]] : []),
+      ...(fileClip && !virt() ? [["Paste", () => act("paste")]] : []),
       ...(chosenItems().length === 1 && here !== PC ? [["Rename", () => act("rename")]] : []),
       ...(chosenItems().length && here !== PC ? [[onWindows ? "Move to Recycle Bin" : "Move to Trash", () => act("delete")], null] : []),
       ["Select all", () => { sel = new Set(shown.map(i => i.path)); draw(); }],
       ["Go to the folder above", () => act("up")],
       ["Refresh", () => act("refresh")],
       ["Copy path", () => clipboard(chosenItems()[0]?.path || here)],
-      ...(here !== PC ? [[pinned().includes(here) ? "Unpin this folder" : "Pin this folder to the sidebar", () => pin(here, !pinned().includes(here))]] : []),
-      [onMac ? "Show in Finder" : onLinux ? "Show in the file manager" : "Show in Windows File Explorer", () => { try { nsFile(chosenItems()[0]?.path || (here === PC ? home : here)).reveal(); } catch {} }]
+      ...(!virt() ? [[pinned().includes(here) ? "Unpin this folder" : "Pin this folder to the sidebar", () => pin(here, !pinned().includes(here))]] : []),
+      [onMac ? "Show in Finder" : onLinux ? "Show in the file manager" : "Show in Windows File Explorer", () => { try { nsFile(chosenItems()[0]?.path || (virt() ? home : here)).reveal(); } catch {} }]
     ]);
+  }
+  const VIEWS = [["icons", "as Icons"], ["details", "as List"], ["columns", "as Columns"], ["gallery", "as Gallery"]];
+  function tagMenu(e) {
+    const chosen = chosenItems();
+    if (!chosen.length) return;
+    showMenu(e, TAGS.map(([t, name]) => {
+      const on = chosen.every(i => tagsOf(i.path).includes(t));
+      return [(on ? "✓ " : "   ") + name, () => setTag(chosen.map(i => i.path), t, !on)];
+    }));
+    $("#menu").querySelectorAll("button").forEach((b, i) => b.prepend(html("i", "fx-tag t-" + TAGS[i][0])));
   }
   function itemMenu(e) {
     const chosen = chosenItems();
@@ -3432,6 +3605,8 @@ function buildFiles(page, win, pick) {
       ["Cut", () => act("cut")], ["Copy", () => act("copy")],
       ...(one ? [["Rename", () => act("rename")]] : []),
       ["Delete", () => act("delete")],
+      ...(one && !one.dir ? [["Quick Look", () => quickLook()]] : []),
+      ["Tags…", () => tagMenu(e)],
       ...(here !== PC ? [null, ...hooked("item")] : []),
       null,
       ["Copy as path", () => clipboard(chosen.map(i => i.path).join("\n"))],
@@ -3443,7 +3618,7 @@ function buildFiles(page, win, pick) {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a && !e.target.closest("[data-a]").disabled) act(a, e);
     const v = e.target.closest(".fx-views [data-v]")?.dataset.v;
-    if (v) { view = v; draw(); }
+    if (v) setView(v);
     const s = e.target.closest("[data-sort]")?.dataset.sort;
     if (s) { sortUp = s === sortBy ? !sortUp : true; sortBy = s; draw(); }
   });
@@ -3452,10 +3627,10 @@ function buildFiles(page, win, pick) {
     if (e.target.closest(".fx-item")) return;
     e.preventDefault();
     showMenu(e, [
-      ["View", null], [(view === "icons" ? "✓ " : "   ") + "Large icons", () => { view = "icons"; draw(); }], [(view === "details" ? "✓ " : "   ") + "Details", () => { view = "details"; draw(); }],
+      ["View", null], ...VIEWS.map(([v, label]) => [(view === v ? "✓ " : "   ") + label, () => setView(v)]),
       null,
       ["Refresh", () => go(here, "hist")],
-      ...(here !== PC ? [["Paste", () => act("paste")], null, ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))); go(here, "hist"); } }], ...hooked("new"), ...hooked("empty")] : [])
+      ...(!virt() ? [["Paste", () => act("paste")], null, ["New folder", async () => { const name = await askText(page, "Name of the new folder", "New folder"); if (name) { await IOUtils.makeDirectory(await freeName(here, cleanName(name))); go(here, "hist"); } }], ...hooked("new"), ...hooked("empty")] : [])
     ].map(x => (x && x[1] === null ? [x[0], () => {}] : x)));
   });
   $p(".fx-search input").addEventListener("input", draw);
@@ -3464,7 +3639,7 @@ function buildFiles(page, win, pick) {
     const typed = $p(".fx-typed");
     $p(".fx-crumbs").hidden = true;
     typed.hidden = false;
-    typed.value = here === PC ? "This PC" : here;
+    typed.value = virt() ? nameOf(here) : here;
     typed.select();
   });
   $p(".fx-typed").addEventListener("keydown", async e => {
@@ -3478,7 +3653,19 @@ function buildFiles(page, win, pick) {
   $p(".fx-typed").addEventListener("blur", e => { e.target.hidden = true; $p(".fx-crumbs").hidden = false; });
   page.addEventListener("keydown", e => {
     if (e.target.closest("input")) return;
-    const k = e.key, c = e.ctrlKey;
+    const k = e.key, c = e.ctrlKey || e.metaKey;
+    if (k === " ") { e.preventDefault(); return quickLook(); }
+    if (k === "Escape" && $p(".fx-ql")) { e.preventDefault(); return $p(".fx-ql").remove(); }
+    if (c && /^[1-4]$/.test(k)) { e.preventDefault(); return setView(VIEWS[+k - 1][0]); }
+    if (!c && (k === "ArrowDown" || k === "ArrowUp" || k === "ArrowRight" || k === "ArrowLeft") && !e.altKey && view !== "columns") {
+      e.preventDefault();
+      const i = Math.max(0, shown.findIndex(x => sel.has(x.path)));
+      const step = (k === "ArrowDown" || k === "ArrowRight") ? 1 : -1;
+      const n = shown[Math.min(shown.length - 1, Math.max(0, i + (sel.size ? step : 0)))];
+      if (n) select(n, shown.indexOf(n), {});
+      list.querySelector(".fx-item.on")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (k === "Delete") act("delete");
     else if (k === "F2") act("rename");
     else if (k === "F5") act("refresh");
@@ -3498,7 +3685,7 @@ function buildFiles(page, win, pick) {
   function pickChoose(paths) {
     if (picked) return;
     picked = true;
-    if (paths?.length && here !== PC) save({ aquarisPickDir: here });
+    if (paths?.length && !virt()) save({ aquarisPickDir: here });
     pick.done(paths);
     closeWin(win);
   }
@@ -3530,7 +3717,7 @@ function buildFiles(page, win, pick) {
       // A name or a whole path typed in the box
       const typed = $p(".fx-pname").value.trim().replace(/^"|"$/g, "");
       if (!typed) return;
-      const path = /^([a-z]:[\\/]|\/)/i.test(typed) ? typed : PathUtils.join(here === PC ? home : here, typed);
+      const path = /^([a-z]:[\\/]|\/)/i.test(typed) ? typed : PathUtils.join(virt() ? home : here, typed);
       const st = await IOUtils.stat(path).catch(() => null);
       if (!st) return alertIn(page, "Aquaris can't find that file.");
       st.type === "directory" ? go(path) : pickChoose([path]);

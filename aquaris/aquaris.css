@@ -2532,3 +2532,84 @@ body.dock-side .dock-item[data-count="3"]::after { box-shadow: 0 -7px 0 currentC
 body.dock-side .dock-item[data-label]:hover::before { bottom: auto; top: 50%; translate: 0 -50%; }
 body.dock-left .dock-item[data-label]:hover::before { left: calc(100% + 12px); transform: none; }
 body.dock-right .dock-item[data-label]:hover::before { left: auto; right: calc(100% + 12px); transform: none; }
+
+/* ================= Files, Mac Finder style ================= */
+.fx.finder { position: relative; }
+.fx.finder .fx-nav { gap: 0; padding: 10px 8px; background: color-mix(in srgb, var(--surface), transparent 35%); }
+.fx.finder .fx-nav .mx-side-h { margin: 12px 8px 3px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.01em; }
+.fx.finder .fx-nav .mx-side-h:first-child { margin-top: 2px; }
+.fx.finder .fx-place { height: 26px; gap: 8px; padding: 0 8px; border-radius: 6px; font-weight: 400; }
+.fx.finder .fx-place.on { background: color-mix(in srgb, var(--text), transparent 88%); font-weight: 500; }
+.fx.finder .fx-top { gap: 4px; }
+.fx.finder .fx-title { font-size: 13.5px; margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx.finder .fx-views button { width: 32px; }
+.fx-tagbtn .fx-tagdots { display: inline-flex; }
+.fx-tagbtn .fx-tagdots i { width: 9px; height: 9px; border-radius: 50%; margin-left: -3px; box-shadow: 0 0 0 1.5px var(--surface); }
+.fx-tag { display: inline-block; width: 8px; height: 8px; margin-left: 5px; border-radius: 50%; vertical-align: 1px; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25); }
+.fx-tag.big { width: 11px; height: 11px; margin: 0 3px 0 2px; flex: none; }
+.fx-tag + .fx-tag { margin-left: -3px; box-shadow: 0 0 0 1px var(--surface); }
+.t-red { background: #ff5f57; } .t-orange { background: #ff9f0a; } .t-yellow { background: #ffd60a; } .t-green { background: #30d158; }
+.t-blue { background: #0a84ff; } .t-purple { background: #bf5af2; } .t-grey { background: #98989d; }
+#menu .fx-tag { margin: 0 8px 0 0; }
+
+/* the list: stripes, folders that fold open, Finder's column order */
+.fx.finder .fx-head { grid-template-columns: 1fr 160px 80px 150px; padding: 0 8px 0 66px; gap: 0 10px; }
+.fx.finder .fx-head button { border-left: 0; }
+.fx.finder .fx-head button[data-sort="size"] { text-align: right; }
+.fx-list.tree { padding: 0 6px 6px; }
+.fx-list.tree .fx-item { grid-template-columns: calc(16px + var(--depth, 0) * 16px) 22px 1fr 160px 80px 150px; height: 26px; border-radius: 6px; }
+.fx-list.tree .fx-item:nth-child(even):not(.on) { background: color-mix(in srgb, var(--text), transparent 96%); }
+.fx-list.tree .fx-item:hover:not(.on) { background: var(--hover); }
+.fx.finder .fx-list .fx-item.on, .fx-cols .fx-item.on:not(.trail) { background: var(--accent); color: #fff; box-shadow: none; }
+.fx.finder .fx-list .fx-item.on :is(.fx-when, .fx-type, .fx-size, .fx-meta), .fx.finder .fx-list .fx-item.on .fx-ico, .fx-cols .fx-item.on:not(.trail) .fx-ico { color: rgba(255, 255, 255, 0.85); }
+.fx-tw { justify-self: end; width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); }
+.fx-tw:not(:empty), .fx-list.tree .fx-item .fx-tw { cursor: default; }
+.fx-list.tree .fx-item:has(.fx-folder) .fx-tw::before { content: ""; border: 4.5px solid transparent; border-left: 6px solid currentColor; border-right: 0; transition: transform 0.15s var(--ease); }
+.fx-list.tree .fx-item .fx-tw.open::before { transform: rotate(90deg); }
+.fx-list.tree .fx-ico img.fx-folder { width: 20px; height: 20px; }
+
+/* icons: a soft square behind the chosen icon, its name in a coloured pill */
+.fx.finder .fx-list.icons .fx-item.on { background: none; color: inherit; }
+.fx.finder .fx-list.icons .fx-item.on .fx-ico { border-radius: 8px; background: color-mix(in srgb, var(--text), transparent 86%); }
+.fx.finder .fx-list.icons .fx-item.on .fx-name { padding: 1px 6px; border-radius: 5px; background: var(--accent); color: #fff; }
+
+/* columns */
+.fx-cols { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; outline: none; }
+.fx-col { flex: none; width: 200px; display: flex; flex-direction: column; gap: 1px; padding: 4px; border-right: 0.5px solid var(--hairline); overflow-y: auto; }
+.fx-cols .fx-item { grid-template-columns: 20px 1fr 12px; height: 24px; padding: 0 6px; gap: 0 7px; border-radius: 5px; }
+.fx-cols .fx-item.trail { background: color-mix(in srgb, var(--text), transparent 86%); }
+.fx-cols .fx-ico img.fx-folder { width: 18px; height: 18px; }
+.fx-cols .fx-ico .i { width: 16px; height: 16px; }
+.fx-chev { color: var(--muted); font-size: 15px; line-height: 1; text-align: right; }
+.fx-cols .fx-item.on:not(.trail) .fx-chev { color: #fff; }
+.fx-colprev { width: 250px; align-items: center; justify-content: flex-start; gap: 12px; padding: 18px 14px; }
+
+/* gallery: a big preview, the folder as a strip of pictures underneath */
+.fx-gal { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.fx-list.strip { flex: none; height: 124px; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 10px; border-top: 0.5px solid var(--hairline); }
+.fx-list.strip .fx-item { flex: none; width: 92px; padding: 6px 4px; }
+.fx-list.strip .fx-ico, .fx-list.strip .fx-ico img { width: 64px; height: 64px; }
+.fx-list.strip .fx-ico .i { width: 44px; height: 44px; }
+
+/* previews (columns, gallery, Quick Look) */
+.fx-pv-media { flex: 1 1 auto; min-height: 0; max-width: 100%; display: grid; place-items: center; }
+.fx-pv-media > img, .fx-pv-media > video { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25); object-fit: contain; }
+.fx-pv-media > .i, .fx-pv-media > img.fx-folder { width: 128px; height: 128px; box-shadow: none; }
+.fx-pv-media.k-music { gap: 12px; }
+.fx-pv-media.k-music .i { width: 96px; height: 96px; color: #8a5cf5; }
+.fx-pv-text { width: min(720px, 100%); max-height: 100%; overflow: auto; margin: 0; padding: 14px 16px; border-radius: 8px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; background: color-mix(in srgb, var(--text), transparent 95%); box-shadow: inset 0 0 0 0.5px var(--hairline); user-select: text; }
+.fx-pv-info { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: 12px; color: var(--muted); max-width: 100%; }
+.fx-pv-info b { color: var(--text); font-size: 13.5px; overflow-wrap: anywhere; }
+.fx-colprev .fx-pv-media { flex: none; max-height: 240px; }
+.fx-colprev .fx-pv-media > .i, .fx-colprev .fx-pv-media > img.fx-folder { width: 96px; height: 96px; }
+.fx-colprev .fx-pv-text { width: 100%; max-height: 240px; font-size: 10.5px; }
+
+/* Quick Look */
+.fx-ql { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 26px; background: rgba(10, 18, 30, 0.35); animation: fade 0.15s var(--ease); }
+.fx-ql-card { width: min(860px, 100%); height: min(620px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 0.5px var(--hairline), 0 24px 60px rgba(0, 0, 0, 0.4); }
+
+/* the path bar at the bottom, like Finder's */
+.fx.finder .fx-status { align-items: center; }
+.fx.finder .fx-address { flex: 1; background: none; box-shadow: none; height: 24px; margin: 0; }
+.fx.finder .fx-crumb { font-size: 11.5px; }
+.fx.finder .fx-count { margin-left: auto; }
