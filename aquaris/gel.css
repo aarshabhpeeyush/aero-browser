@@ -159,3 +159,80 @@ body.gel:not([data-skin])[data-mode="dark"] .titlebar .title { color: #f2f5fa; }
 body.gel:not([data-skin]) .win { box-shadow: 0 0 0 1px rgba(16, 52, 96, 0.35), 0 6px 18px rgba(0, 30, 70, 0.2), 0 24px 60px rgba(0, 30, 70, 0.22); }
 body.gel:not([data-skin])[data-mode="dark"] .win { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(255, 255, 255, 0.06), 0 10px 34px rgba(0, 0, 0, 0.55); }
 /* the app's colour shows as a gel strip under the title bar (appcolours.css), not as a tint */
+
+/* ---------- High contrast (Settings → High contrast; ARC's DESIGN-HIGH-CONTRAST.md) ----------
+   Still gel: same pills, same blue, same shapes. It only takes away the gloss, the see-through
+   glass and the soft edges, and gives every edge a hard 2px line. Text is black on white (or
+   white on black), 21:1; the blue is 7.9:1 (light) and 9.4:1 (dark). */
+body.gel:not([data-skin])[data-contrast="high"]:not([data-mode="dark"]) {
+  --text: #000000;
+  --muted: #202020;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --line: rgba(0, 0, 0, 0.6);
+  --line-strong: rgba(0, 0, 0, 0.75);
+  --glass: rgba(255, 255, 255, 0.97);
+  --glass-strong: #ffffff;
+  --card: #ffffff;
+  --hover: rgba(0, 0, 0, 0.12);
+  --press: rgba(0, 0, 0, 0.2);
+  --accent: #0a4fa0;
+  --accent-l: #1e86e0;
+  --accent-d: #06305e;
+  --accent-ink: #ffffff;
+  --gel-shine: linear-gradient(180deg, transparent, transparent);
+  --gel: var(--accent);
+  --gel-white: #ffffff;
+  --gel-rim: inset 0 0 0 2px #000, 0 1px 2px rgba(0, 0, 0, 0.25);
+  --gel-rim-accent: inset 0 0 0 2px var(--accent-d);
+  --field: #ffffff;
+  --field-rim: inset 0 0 0 2px #000;
+  --shadow-2: 0 0 0 2px #000, 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+body.gel:not([data-skin])[data-contrast="high"][data-mode="dark"] {
+  --text: #ffffff;
+  --muted: #d8d8d8;
+  --surface: #000000;
+  --surface-2: #000000;
+  --line: rgba(255, 255, 255, 0.6);
+  --line-strong: rgba(255, 255, 255, 0.75);
+  --glass: rgba(0, 0, 0, 0.97);
+  --glass-strong: #000000;
+  --card: #000000;
+  --hover: rgba(255, 255, 255, 0.18);
+  --press: rgba(255, 255, 255, 0.28);
+  --accent: #66b2ff;
+  --accent-l: #afe0ff;
+  --accent-d: #3b9cf0;
+  --accent-ink: #000000;   /* white on #66b2ff is only 2.3:1; black is 9.4:1 */
+  --gel-shine: linear-gradient(180deg, transparent, transparent);
+  --gel: var(--accent);
+  --gel-white: #0a0a0a;
+  --gel-rim: inset 0 0 0 2px #fff, 0 1px 2px rgba(0, 0, 0, 0.5);
+  --gel-rim-accent: inset 0 0 0 2px var(--accent-d);
+  --field: #0a0a0a;
+  --field-rim: inset 0 0 0 2px #fff;
+  --shadow-2: 0 0 0 2px #fff, 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+/* apps keep their colour strip and icon, but what they pick and press uses the high-contrast blue
+   (an app's own colour, like Notepad's yellow, can't carry white words) */
+body.gel:not([data-skin])[data-contrast="high"] .win[data-art] {
+  --accent: inherit; --accent-l: inherit; --accent-d: inherit; --accent-ink: inherit;
+  --gel: inherit; --gel-rim-accent: inherit;
+  --app-tint: var(--surface);
+}
+/* words on a coloured gel use the ink that reads on it, with no soft shadow */
+body.gel:not([data-skin])[data-contrast="high"] :is(:is(.btn, .mx-btn).primary, .seg button.on, .mx-item.on, :is(.menu, .mb-menu) button:hover) {
+  color: var(--accent-ink);
+  text-shadow: none;
+}
+/* the title bar loses its gloss band too */
+body.gel:not([data-skin])[data-contrast="high"] .titlebar { background: var(--surface); box-shadow: inset 0 -2px 0 var(--text); text-shadow: none; }
+body.gel:not([data-skin])[data-contrast="high"] .titlebar .title { color: var(--text); }
+body.gel:not([data-skin])[data-contrast="high"] .win { box-shadow: var(--shadow-2); }
+body.gel:not([data-skin])[data-contrast="high"] :is(input, textarea, select, button, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent-d);
+  outline-offset: 2px;
+}
+/* Notepad keeps its yellow paper in dark mode too, so its grey words go dark brown */
+body.gel:not([data-skin])[data-contrast="high"] .win[data-art="notepad"] .np-count { color: #4a3200; }

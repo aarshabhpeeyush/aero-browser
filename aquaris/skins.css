@@ -250,7 +250,7 @@ body[data-skin="metro"] .win { box-shadow: 0 0 0 1px var(--accent), 0 8px 30px r
 body[data-skin="metro"] .win:not(.active) { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25); }
 body[data-skin="metro"] .titlebar { height: 36px; background: var(--sheen), var(--accent); color: #fff; }
 body[data-skin="metro"] .win:not(.active) .titlebar { background: var(--surface); color: var(--text); }
-body[data-skin="metro"] .titlebar .title { color: inherit; font-weight: 400; font-size: 14px; letter-spacing: 0.2px; }
+body[data-skin="metro"] .titlebar .title { color: inherit; font-weight: 400; font-size: calc(14px * var(--text-scale)); letter-spacing: 0.2px; }
 body[data-skin="metro"] .titlebar :is(.tool, .caption button) { color: inherit; }
 body[data-skin="metro"] .titlebar .tool:hover, body[data-skin="metro"] .caption button:hover { background: rgba(255, 255, 255, 0.2); }
 body[data-skin="metro"] .caption .c-close:hover { background: #e81123; color: #fff; }
@@ -282,7 +282,7 @@ body[data-skin="metro"] #launcher .ln-app { position: relative; aspect-ratio: 1;
 body[data-skin="metro"] #launcher .ln-app .tile { position: absolute; inset: 0; width: 100%; height: 100%; --size: 100%; }
 body[data-skin="metro"] #launcher .ln-app .tile .glyph { width: 42%; height: 42%; }
 body[data-skin="metro"] #launcher .ln-app .tile.img img { width: 50%; height: 50%; }
-body[data-skin="metro"] #launcher .ln-app span { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 1; text-align: left; color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+body[data-skin="metro"] #launcher .ln-app span { position: absolute; left: 8px; right: 8px; bottom: 6px; z-index: 1; text-align: left; color: #fff; font-size: calc(12px * var(--text-scale)); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
 body[data-skin="metro"] #launcher .ln-app:hover { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: -3px; background: none; }
 
 /* Website icons dressed for each look */

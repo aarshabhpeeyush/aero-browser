@@ -129,7 +129,7 @@ body.gel .win[data-art="files"] .fx-top { min-height: 46px; gap: 7px; }
 body.gel .win[data-art="files"] .fx-hist { display: inline-flex; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); overflow: hidden; }
 body.gel .win[data-art="files"] .fx-hist .mx-icon-btn { width: 30px; height: 26px; border-radius: 0; background: none; box-shadow: none; }
 body.gel .win[data-art="files"] .fx-hist .mx-icon-btn + .mx-icon-btn { border-left: 1px solid color-mix(in srgb, var(--text), transparent 84%); }
-body.gel .win[data-art="files"] .fx-title { font-weight: 700; font-size: 14px; color: color-mix(in srgb, var(--app-d), var(--text) 40%); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+body.gel .win[data-art="files"] .fx-title { font-weight: 700; font-size: calc(14px * var(--text-scale)); color: color-mix(in srgb, var(--app-d), var(--text) 40%); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
 [data-mode="dark"] body.gel .win[data-art="files"] .fx-title, body.gel[data-mode="dark"] .win[data-art="files"] .fx-title { color: var(--text); text-shadow: none; }
 body.gel .win[data-art="files"] .fx-views { padding: 0; gap: 0; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); overflow: hidden; }
 body.gel .win[data-art="files"] .fx-views button { width: 34px; height: 26px; border-radius: 0; background: none; box-shadow: none; color: var(--muted); }
@@ -158,7 +158,7 @@ body.gel .win[data-art="files"] .fx-place.on .i { color: #fff; }
 
 /* list: a glossy header, the sorted column in blue gel; soft blue stripes; picked rows are blue gel */
 body.gel .win[data-art="files"] .fx-head { min-height: 24px; background: var(--fx-head); border-bottom: 1px solid color-mix(in srgb, var(--app-d) 35%, transparent); }
-body.gel .win[data-art="files"] .fx-head button { font-weight: 600; font-size: 11.5px; border-radius: 0; border-left: 1px solid color-mix(in srgb, var(--text), transparent 86%); }
+body.gel .win[data-art="files"] .fx-head button { font-weight: 600; font-size: calc(11.5px * var(--text-scale)); border-radius: 0; border-left: 1px solid color-mix(in srgb, var(--text), transparent 86%); }
 body.gel .win[data-art="files"] .fx-head button:first-child { border-left: 0; }
 body.gel .win[data-art="files"] .fx-head button.on { background: var(--app-gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
 body.gel .win[data-art="files"] .fx-list.tree .fx-item:nth-child(even):not(.on) { background: var(--fx-zebra); }

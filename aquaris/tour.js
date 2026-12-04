@@ -22,6 +22,8 @@ const WHATS_NEW = [
     ["folder", "Files, like a Mac's Finder", "Four views (Icons, List, Columns, Gallery: Ctrl+1 to 4), folders that fold open in List, Recents, colour tags, and Quick Look: pick a file and press Space to peek inside."],
     ["gear", "Settings in the dock, add-ons inside it", "Settings always has its place in the dock. Add-ons (Aqua Bar, Tide Tiler, Spotlight and the rest) now live in Settings, under their own heading."],
     ["globe", "Aeris keeps its own theme", "The theme you pick in Aeris dresses the whole Aeris window and no longer changes the Aquaris desktop. Firefox's look shows plain, and Aeris's settings open as a sidebar."],
+    ["view", "Easier with a screen reader", "Icon buttons, the dock, menus, Files and Settings now tell a screen reader what they are: each file's name and kind, which view and setting is picked, and which apps are open."],
+    ["brush", "Bigger text and high contrast", "Settings → Personalise has Text size (up to 150%) and High contrast: black and white with a stronger blue and hard edges, still in the gel style. High contrast follows your computer's own setting until you choose."],
     ["folder", "Little fixes", "Drop-down lists (like \"Files of type\") open properly, minimised windows no longer leave a small picture behind, and Tide Tiler keeps tiling while the Clock is open."]
   ]],
   ["1.4.0", [

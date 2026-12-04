@@ -33,11 +33,11 @@
 
   <!-- Top bar: launcher and the app you're using · date and time · memory and quick settings -->
   <header id="topbar">
-    <button id="tbLauncher" class="tb-btn tb-brand" title="Aquaris menu">
+    <button id="tbLauncher" class="tb-btn tb-brand" title="Aquaris menu" aria-label="Aquaris menu" aria-haspopup="menu" aria-expanded="false">
       <svg class="only-minimal" viewBox="0 0 64 64"><use href="#dropFlat"/></svg>
       <svg class="only-aqua" viewBox="0 0 64 64"><use href="#drop"/></svg>
     </button>
-    <nav id="tbMenus" class="tb-menus"></nav>
+    <nav id="tbMenus" class="tb-menus" aria-label="Menu bar"></nav>
     <span class="tb-space"></span>
     <button id="tbBattery" class="tb-btn tb-status" hidden title="Battery"><svg class="i"><use href="#i-battery"/></svg><span id="batteryText"></span></button>
     <button id="tbBt" class="tb-btn tb-status" title="Bluetooth"><svg class="i"><use href="#i-bluetooth"/></svg></button>
@@ -52,7 +52,7 @@
     <button id="tbClock" class="tb-btn tb-clock" title="Calendar"><span id="clockDate"></span><b id="clockTime"></b></button>
     <span id="tbApp" hidden></span>
   </header>
-  <div id="mbMenu" class="menu mb-menu" hidden></div>
+  <div id="mbMenu" class="menu mb-menu" role="menu" aria-label="Aquaris menu" hidden></div>
   <div id="lock" hidden><div class="lock-time"></div><div class="lock-date"></div><p class="lock-hint">Click or press any key to unlock</p></div>
 
   <!-- The desktop: wallpaper, icons and the app windows -->
@@ -65,19 +65,19 @@
 
   <!-- The dock -->
   <nav id="dock" aria-label="Dock">
-    <button id="dockLauncher" class="dock-item" title="Apps and search"><span class="dock-icon launcher-icon"><svg class="i"><use href="#i-grid"/></svg></span></button>
-    <span class="dock-sep"></span>
-    <div id="dockApps"></div>
+    <button id="dockLauncher" class="dock-item" title="Apps and search" aria-label="All apps and search" aria-haspopup="dialog"><span class="dock-icon launcher-icon"><svg class="i"><use href="#i-grid"/></svg></span></button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <div id="dockApps" role="group" aria-label="Apps in the dock"></div>
   </nav>
 
   <!-- Launcher: search first, then your apps -->
-  <div id="launcher" hidden>
+  <div id="launcher" hidden role="dialog" aria-label="All apps">
     <!-- All apps, full screen over the softened wallpaper (like Launchpad) -->
     <div class="lp-top">
-      <label class="lp-search"><svg class="i"><use href="#i-search"/></svg><input id="lnSearch" placeholder="Search" autocomplete="off" spellcheck="false"></label>
+      <label class="lp-search"><svg class="i"><use href="#i-search"/></svg><input id="lnSearch" placeholder="Search" aria-label="Search apps" autocomplete="off" spellcheck="false"></label>
     </div>
-    <div id="lnApps" class="lp-grid"></div>
-    <footer class="ln-foot">
+    <div id="lnApps" class="lp-grid" role="group" aria-label="Apps"></div>
+    <footer class="ln-foot" role="toolbar" aria-label="Aquaris">
       <button class="ln-btn" data-do="add" title="Add an app"><svg class="i"><use href="#i-plus"/></svg></button>
       <button class="ln-btn" data-do="settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
       <button class="ln-btn" data-do="about" title="About Aquaris"><svg class="i"><use href="#i-info"/></svg></button>
@@ -172,7 +172,7 @@
   <!-- Calendar (click the clock) -->
   <div id="calendar" class="flyout" hidden></div>
 
-  <div id="menu" class="menu" hidden></div>
+  <div id="menu" class="menu" role="menu" hidden></div>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
@@ -315,5 +315,6 @@
   <script src="syscursor.js"></script>
   <script src="settingsplus.js"></script>
   <script src="terminal.js"></script>
+  <script src="a11y.js"></script>
 </body>
 </html>

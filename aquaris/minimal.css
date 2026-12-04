@@ -64,7 +64,7 @@ body[data-theme="minimal"][data-mode="dark"]:not([data-skin]) {
 }
 
 body[data-theme="minimal"]:not([data-skin]) {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   letter-spacing: -0.003em;
 
   /* ---------- The floating layer: Liquid Glass ---------- */
@@ -90,7 +90,7 @@ body[data-theme="minimal"]:not([data-skin]) {
   & .dock-item:hover { transform: translateY(-3px); }
   & .dock-item.running::after { width: 4px; height: 4px; margin-left: -2px; bottom: -4px; border-radius: 50%; background: var(--text); opacity: 0.55; }
   & .dock-item.front::after { opacity: 0.9; }
-  & .dock-item[data-label]:hover::before { border-radius: 7px; font-size: 12px; font-weight: 500; padding: 4px 9px; background: var(--glass-strong); backdrop-filter: blur(20px); box-shadow: var(--shadow-1); color: var(--text); }
+  & .dock-item[data-label]:hover::before { border-radius: 7px; font-size: calc(12px * var(--text-scale)); font-weight: 500; padding: 4px 9px; background: var(--glass-strong); backdrop-filter: blur(20px); box-shadow: var(--shadow-1); color: var(--text); }
   & .launcher-icon { border-radius: 13px; background: var(--hover); color: var(--text); box-shadow: none; }
   & .dock-sep { width: 0.5px; background: var(--line-strong); }
 
@@ -101,7 +101,7 @@ body[data-theme="minimal"]:not([data-skin]) {
     box-shadow: var(--rim), var(--shadow-2);
   }
   & :is(.menu, .mb-menu) { padding: 5px; border-radius: 12px; min-width: 220px; }
-  & :is(.menu, .mb-menu) button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: 13px; display: flex; align-items: center; }
+  & :is(.menu, .mb-menu) button { height: 26px; padding: 0 10px; border-radius: 7px; font-size: calc(13px * var(--text-scale)); display: flex; align-items: center; }
   & :is(.menu, .mb-menu) button:hover { background: var(--accent); color: var(--accent-ink); }
   & :is(.menu, .mb-menu) hr { margin: 5px 10px; border: 0; border-top: 0.5px solid var(--line-strong); }
   & .flyout { border-radius: 18px; }
@@ -119,7 +119,7 @@ body[data-theme="minimal"]:not([data-skin]) {
   & .win.max { border-radius: 0; }
   & .win.opening { transform: scale(0.97) translateY(6px); }
   & .titlebar { height: 38px; padding-left: 12px; gap: 8px; background: transparent; }
-  & .titlebar .title { font-weight: 600; font-size: 13px; letter-spacing: -0.005em; }
+  & .titlebar .title { font-weight: 600; font-size: calc(13px * var(--text-scale)); letter-spacing: -0.005em; }
   & .win:not(.active) .titlebar > :not(.caption) { opacity: 0.5; }
   & .tool { width: 28px; height: 26px; border-radius: 7px; }
   & .body { border-top: 0.5px solid var(--line); background: var(--surface-2); }
@@ -168,8 +168,8 @@ body[data-theme="minimal"]:not([data-skin]) {
 
   /* ---------- Pages (Settings, AquaApps…): grouped lists, not cards ---------- */
   & .page { background: var(--surface); }
-  & .page h2 { font: 700 26px/1.15 var(--font-display); letter-spacing: -0.022em; margin-bottom: 6px; }
-  & .page h3 { font-size: 13px; font-weight: 600; color: var(--text); margin: 4px 0 8px; }
+  & .page h2 { font: 700 calc(26px * var(--text-scale))/1.15 var(--font-display); letter-spacing: -0.022em; margin-bottom: 6px; }
+  & .page h3 { font-size: calc(13px * var(--text-scale)); font-weight: 600; color: var(--text); margin: 4px 0 8px; }
   & .page section {
     margin-top: 22px;
     padding: 2px 14px;
@@ -180,7 +180,7 @@ body[data-theme="minimal"]:not([data-skin]) {
   & .page section > h3 { margin: 0 -14px; padding: 12px 14px 8px; }
   & .page section > :is(.row, label.row) { margin: 0 -14px; padding: 10px 14px; min-height: 44px; border-top: 0.5px solid var(--line); }
   & .page section > .hint { margin: 0 0 10px; }
-  & .hint { font-size: 12px; }
+  & .hint { font-size: calc(12px * var(--text-scale)); }
   /* Style cards and theme swatches: plain previews, names underneath */
   & .card { border-radius: 0; padding: 4px 0 10px; box-shadow: none; background: none; }
   & .card i { border-radius: 8px; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15); transition: box-shadow 0.15s; }
@@ -194,7 +194,7 @@ body[data-theme="minimal"]:not([data-skin]) {
   & .qs-pill { border-radius: 14px; background: var(--hover); box-shadow: none; }
   & .qs-cell.on .qs-on { background: var(--accent); color: var(--accent-ink); }
   & .qs-pill .qs-go { border-left: 0.5px solid var(--line); }
-  & .qs-cap { font-size: 11.5px; color: var(--muted); }
+  & .qs-cap { font-size: calc(11.5px * var(--text-scale)); color: var(--muted); }
   & .qs-hr { border-top-width: 0.5px; }
   & .qs-label { font-weight: 600; color: var(--text); }
 

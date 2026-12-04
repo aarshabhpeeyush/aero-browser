@@ -140,7 +140,7 @@ const DEFAULTS = {
   aquarisCpuLimit: { on: false, pct: 50 },  // like Opera GX's CPU limiter
   aquarisRemoved: [],         // apps you uninstalled (get them back in the Aqua Store)
   aquarisGot: [],             // Aquaris apps you got from the Aqua Store
-  aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "aquaris", cursorSize: 24, ownCursor: "", intro: true },
+  aquarisLookMore: { radius: 10, buttons: "windows", dock: 44, clock: true, deskText: "", cursor: "aquaris", cursorSize: 24, textScale: 1, contrast: "", ownCursor: "", intro: true },
   aquarisRecent: [],          // apps you opened lately, newest first
   aquarisQuickAccess: null,
   aquarisFilesView: "details",   // Files: icons, details (list), columns or gallery
@@ -3101,26 +3101,26 @@ let fileClip = null; // { mode: "copy" | "cut", paths: [] }
 function buildFiles(page, win, pick) {
   let pickExts = null;   // the file types the picker shows (null = everything)
   setHTML(page, `<div class="fx mx-split finder">
-    <aside class="mx-side fx-nav"></aside>
+    <nav class="mx-side fx-nav" aria-label="Places"></nav>
     <div class="fx-main">
-      <header class="mx-toolbar fx-top">
+      <header class="mx-toolbar fx-top" role="toolbar" aria-label="Files">
         <span class="fx-hist"><button class="mx-icon-btn" data-a="back" title="Back (Alt+Left)">${icon("left")}</button><button class="mx-icon-btn" data-a="forward" title="Forward (Alt+Right)">${icon("right")}</button></span>
         <b class="fx-title"></b>
         <span class="mx-flex"></span>
-        <span class="mx-seg fx-views"><button data-v="icons" title="Icons">${icon("grid")}</button><button data-v="details" title="List">${icon("list")}</button><button data-v="columns" title="Columns">${icon("columns")}</button><button data-v="gallery" title="Gallery">${icon("gallery")}</button></span>
+        <span class="mx-seg fx-views" aria-label="View as"><button data-v="icons" title="Icons">${icon("grid")}</button><button data-v="details" title="List">${icon("list")}</button><button data-v="columns" title="Columns">${icon("columns")}</button><button data-v="gallery" title="Gallery">${icon("gallery")}</button></span>
         <button class="mx-icon-btn" data-a="sort" title="Sort by">${icon("sort")}</button>
         <button class="mx-icon-btn" data-a="new" title="New">${icon("plus")}</button>
-        <button class="mx-icon-btn fx-tagbtn" data-a="tags" title="Tags"><span class="fx-tagdots"><i class="t-red"></i><i class="t-yellow"></i><i class="t-blue"></i></span></button>
+        <button class="mx-icon-btn fx-tagbtn" data-a="tags" title="Tags"><span class="fx-tagdots" aria-hidden="true"><i class="t-red"></i><i class="t-yellow"></i><i class="t-blue"></i></span></button>
         <button class="mx-icon-btn" data-a="more" title="Actions">${icon("more")}</button>
-        <label class="fx-search">${icon("search")}<input placeholder="Search" spellcheck="false"></label>
+        <label class="fx-search">${icon("search")}<input placeholder="Search" aria-label="Search this folder" spellcheck="false"></label>
       </header>
-      <div class="fx-head"><button data-sort="name">Name</button><button data-sort="when">Date Modified</button><button data-sort="size">Size</button><button data-sort="type">Kind</button></div>
-      <div class="fx-gal" hidden></div>
-      <div class="fx-list" tabindex="0"></div>
-      <div class="fx-cols" tabindex="0" hidden></div>
+      <div class="fx-head" role="group" aria-label="Sort by"><button data-sort="name">Name</button><button data-sort="when">Date Modified</button><button data-sort="size">Size</button><button data-sort="type">Kind</button></div>
+      <div class="fx-gal" role="region" aria-label="Preview" hidden></div>
+      <div class="fx-list" role="listbox" aria-multiselectable="true" tabindex="0"></div>
+      <div class="fx-cols" role="group" aria-label="Columns" tabindex="0" hidden></div>
       <footer class="fx-status">
-        <div class="fx-address" title="Click to type a folder's address"><div class="fx-crumbs"></div><input class="fx-typed" spellcheck="false" hidden></div>
-        <span class="fx-count"></span><span class="fx-sel"></span>
+        <div class="fx-address" title="Click to type a folder's address"><nav class="fx-crumbs" aria-label="Path"></nav><input class="fx-typed" aria-label="Folder address" spellcheck="false" hidden></div>
+        <span class="fx-count"></span><span class="fx-sel" role="status"></span>
       </footer>
     </div>
   </div>`);
@@ -3157,6 +3157,7 @@ function buildFiles(page, win, pick) {
   };
   const $p = s => page.querySelector(s);
   const list = $p(".fx-list");
+  const listId = "fx" + Math.random().toString(36).slice(2, 8);   // ids for the rows (screen readers)
   const nsFile = path => { const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile); f.initWithPath(path); return f; };
   const drives = async () => {
     const out = [];
@@ -3301,6 +3302,19 @@ function buildFiles(page, win, pick) {
     return shown.sort((a, b) => (b.dir - a.dir) || ((by(a) > by(b) ? 1 : by(a) < by(b) ? -1 : 0) * (sortUp ? 1 : -1)) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   }
   let shown = [];
+  // Screen readers: each item says its name, kind and whether it's picked; focus stays on the list
+  const rowId = i => `${listId}-${i}`;
+  function rowA11y(row, it, i, tree) {
+    row.id = rowId(i);
+    row.setAttribute("role", tree ? "treeitem" : "option");
+    row.setAttribute("aria-selected", String(sel.has(it.path)));
+    row.setAttribute("aria-label", it.drive ? `${it.name}, ${typeOf(it)}${it.total ? ", " + size(it.free) + " free" : ""}` : `${it.name}, ${typeOf(it)}${it.dir ? "" : ", " + size(it.size)}`);
+    if (tree) {
+      row.setAttribute("aria-level", String((it.depth || 0) + 1));
+      if (it.dir) row.setAttribute("aria-expanded", String(open.has(it.path)));
+    }
+    if (sel.has(it.path) && !list.hasAttribute("aria-activedescendant")) list.setAttribute("aria-activedescendant", row.id);
+  }
   function draw() {
     // address bar
     const crumbs = $p(".fx-crumbs");
@@ -3311,11 +3325,22 @@ function buildFiles(page, win, pick) {
     for (const part of parts) {
       const c = html("button", "fx-crumb", nameOf(part));
       c.addEventListener("click", e => { e.stopPropagation(); go(part); });
+      if (part === parts[parts.length - 1]) c.setAttribute("aria-current", "location");
       crumbs.append(c);
     }
     $p(".fx-title").textContent = nameOf(here);
     page.querySelectorAll(".fx-views button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
-    page.querySelectorAll(".fx-head button").forEach(b => { b.classList.toggle("on", b.dataset.sort === sortBy); b.dataset.dir = sortUp ? "up" : "down"; });
+    page.querySelectorAll(".fx-head button").forEach(b => {
+      b.classList.toggle("on", b.dataset.sort === sortBy);
+      b.dataset.dir = sortUp ? "up" : "down";
+      b.setAttribute("aria-pressed", String(b.dataset.sort === sortBy));
+      b.setAttribute("aria-label", b.dataset.sort === sortBy ? `${b.textContent}, ${sortUp ? "ascending" : "descending"}` : b.textContent);
+    });
+    // For screen readers: the list is named after the folder; folded List view is a tree
+    const tree = view === "details" && here !== PC;
+    list.setAttribute("role", tree ? "tree" : "listbox");
+    list.setAttribute("aria-label", nameOf(here));
+    list.removeAttribute("aria-activedescendant");
     const cols = view === "columns" && here !== PC;
     list.classList.toggle("icons", view === "icons" || view === "gallery");
     list.classList.toggle("strip", view === "gallery" && here !== PC);
@@ -3347,6 +3372,7 @@ function buildFiles(page, win, pick) {
         row.append(tw);
       }
       row.tabIndex = -1;
+      rowA11y(row, it, i, tree);
       const k = kindOf(it);
       const ic = html("span", "fx-ico k-" + k);
       if (k === "folder") {
@@ -3400,9 +3426,14 @@ function buildFiles(page, win, pick) {
     folders.forEach((path, k) => {
       const arr = k === 0 ? items : kids.get(path);
       const col = html("div", "fx-col");
+      col.setAttribute("role", "listbox");
+      col.setAttribute("aria-label", nameOf(path));
       if (!arr) { if (!kids.has(path)) loadKids(path); col.append(html("p", "hint qs-wait", "…")); box.append(col); return; }
       for (const it of sortItems(arr)) {
         const row = html("div", "fx-item" + (sel.has(it.path) || colChain[k] === it.path ? " on" : "") + (colChain[k] === it.path && !sel.has(it.path) ? " trail" : ""));
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", String(sel.has(it.path) || colChain[k] === it.path));
+        row.setAttribute("aria-label", `${it.name}, ${typeOf(it)}${it.dir ? "" : ", " + size(it.size)}`);
         const ic = html("span", "fx-ico k-" + kindOf(it));
         if (it.dir) { const img = html("img", "fx-folder"); img.src = "icons/apps/files.svg"; img.alt = ""; ic.append(img); } else setHTML(ic, icon(kindOf(it)));
         const nm = html("span", "fx-name", it.name);
@@ -3423,7 +3454,7 @@ function buildFiles(page, win, pick) {
       box.append(col);
     });
     const one = chosenItems();
-    if (one.length === 1 && !one[0].dir) { const pv = html("div", "fx-col fx-colprev"); previewInto(pv, one[0]); box.append(pv); }
+    if (one.length === 1 && !one[0].dir) { const pv = html("div", "fx-col fx-colprev"); pv.setAttribute("role", "region"); pv.setAttribute("aria-label", "Preview"); previewInto(pv, one[0]); box.append(pv); }
     box.scrollLeft = keep;
     requestAnimationFrame(() => { box.scrollLeft = box.scrollWidth; });
   }
@@ -3481,7 +3512,8 @@ function buildFiles(page, win, pick) {
       sel = new Set([it.path]);
       anchor = i;
     }
-    list.querySelectorAll(".fx-item").forEach((r, k) => r.classList.toggle("on", sel.has(shown[k].path)));
+    list.querySelectorAll(".fx-item").forEach((r, k) => { const on = sel.has(shown[k].path); r.classList.toggle("on", on); r.setAttribute("aria-selected", String(on)); });
+    list.setAttribute("aria-activedescendant", rowId(i));
     if (view === "gallery") drawGallery();
     const ql = $p(".fx-ql .fx-ql-card");
     if (ql && chosenItems()[0]) previewInto(ql, chosenItems()[0]);
@@ -4259,6 +4291,8 @@ function openSettings() {
       <div class="row between"><span>Pointer size</span><div class="qs-slider"><small>Small</small><input id="setCursorSize" type="range" min="16" max="64" step="4"><small>Big</small></div></div>
       <input id="cursorFile" type="file" accept="image/*" hidden>
       <p class="hint" id="cursorNote"></p>
+      <div class="row between"><span>Text size</span><div class="seg" id="setTextScale"><button data-v="1">100%</button><button data-v="1.15">115%</button><button data-v="1.3">130%</button><button data-v="1.5">150%</button></div></div>
+      <label class="row between switch"><span>High contrast</span><input type="checkbox" id="setContrast"></label>
       <div class="row between"><span>Words on the desktop</span><input id="setDeskText" class="set-input" maxlength="40" placeholder="Nothing"></div>
       <label class="row between switch"><span>Start-up animation and sound</span><input type="checkbox" id="setIntro"></label>
     </section>
@@ -4295,6 +4329,8 @@ function openSettings() {
     page.querySelector("#setClock").checked = L.clock;
     page.querySelectorAll("#setCursor button").forEach(b => b.classList.toggle("on", b.dataset.v === L.cursor));
     page.querySelector("#setCursorSize").value = L.cursorSize;
+    page.querySelectorAll("#setTextScale button").forEach(b => b.classList.toggle("on", +b.dataset.v === +L.textScale));
+    page.querySelector("#setContrast").checked = contrastOf(L) === "high";
     if (typeof cursorNote === "function") cursorNote(page);
     if (document.activeElement !== page.querySelector("#setDeskText")) page.querySelector("#setDeskText").value = L.deskText;
     page.querySelector("#setIntro").checked = L.intro;
@@ -4324,6 +4360,8 @@ function openSettings() {
     if (file) look({ cursor: "own", ownCursor: await squareIcon(file) });
   });
   page.querySelector("#setCursorSize").addEventListener("change", e => look({ cursorSize: +e.target.value }));
+  page.querySelector("#setTextScale").addEventListener("click", e => { const v = e.target.closest("button")?.dataset.v; if (v) look({ textScale: +v }); });
+  page.querySelector("#setContrast").addEventListener("change", e => look({ contrast: e.target.checked ? "high" : "normal" }));
   page.querySelector("#setDeskText").addEventListener("input", e => look({ deskText: e.target.value }));
   page.querySelector("#setIntro").addEventListener("change", e => look({ intro: e.target.checked }));
   page.querySelector("#setAutostart").addEventListener("change", async e => {
@@ -4694,6 +4732,11 @@ const themeById = id => aerisThemes.find(t => t.id === id);
 
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 darkQuery.addEventListener("change", () => applyLook());
+// High contrast follows the computer's own setting until you choose in Settings (then yours wins)
+const contrastQuery = matchMedia("(prefers-contrast: more)");
+contrastQuery.addEventListener("change", () => applyLook());
+const contrastOf = L => L.contrast || (contrastQuery.matches ? "high" : "normal");
+const TEXT_SCALES = [1, 1.15, 1.3, 1.5];
 
 function applyLook() {
   const s = settings;
@@ -4738,6 +4781,8 @@ function applyLook() {
   const L = s.aquarisLookMore;
   b.style.setProperty("--r-win", L.radius + "px");
   b.style.setProperty("--dock-icon", L.dock + "px");
+  b.style.setProperty("--text-scale", String(TEXT_SCALES.includes(+L.textScale) ? +L.textScale : 1));
+  b.dataset.contrast = contrastOf(L);
   b.classList.toggle("mac-buttons", L.buttons === "mac");
   b.classList.toggle("no-clock", !L.clock);
   applyCursor(L);
