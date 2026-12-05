@@ -69,9 +69,8 @@ jobs:
           # mach calls terminal-notifier when a step finishes; on a headless runner it can block forever
           # (run 47419033009 sat 2 hours after "Packaging complete"). A do-nothing stand-in goes first on PATH.
           mkdir -p "$RUNNER_TEMP/stubbin"
-          printf '#!/bin/sh
-exit 0
-' > "$RUNNER_TEMP/stubbin/terminal-notifier"
+          echo '#!/bin/sh' > "$RUNNER_TEMP/stubbin/terminal-notifier"
+          echo 'exit 0' >> "$RUNNER_TEMP/stubbin/terminal-notifier"
           chmod +x "$RUNNER_TEMP/stubbin/terminal-notifier"
           echo "$RUNNER_TEMP/stubbin" >> "$GITHUB_PATH"
 
