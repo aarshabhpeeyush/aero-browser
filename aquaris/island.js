@@ -6,7 +6,7 @@
 // sideways) to skip tracks.
 
 ADDON_DEFAULTS.island = { on: false, look: "black", media: true, notifs: true, timers: true, rec: true, charging: true, idle: false, hover: true };
-ADDON_INFO.push(["island", "Island", "A pill at the top middle that grows for music, timers, recordings and notifications.", "circle", "#111827"]);
+ADDON_INFO.push(["island", "Island", "A pill at the top middle that grows for music, timers, recordings and notifications.", "circle", "#111827", true]);
 
 const island = html("div", "island");
 island.id = "island";
@@ -139,6 +139,7 @@ function drawIsland(force = false) {
   const I = addon("island");
   document.body.classList.toggle("has-island", !!I.on);
   document.body.classList.toggle("island-rec", !!(I.on && I.rec));
+  document.body.classList.toggle("island-media", !!(I.on && I.media));   // then the top bar leaves Now Playing to the Island
   if (!I.on) { island.hidden = true; return; }
   const acts = islandNow();
   const state = islandBanner ? "banner" : islandOpen ? "open" : acts.length ? "compact" : "idle";

@@ -203,3 +203,5 @@ function buildStudio(page, win) {
   win.onClose = () => { if (studioDraft) { studioDraft = null; applyLook(); } };
 }
 ownBuilders.studio = buildStudio;
+// Theme Studio lives in Settings → Appearance ("Your own") now, not on the desktop
+readyHooks.push(() => { if (settings.aquarisPinned.includes("studio")) save({ aquarisPinned: settings.aquarisPinned.filter(i => i !== "studio") }).then(() => drawDock()); });

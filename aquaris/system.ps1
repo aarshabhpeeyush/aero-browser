@@ -83,8 +83,99 @@ public class AquarisSound {
 # ---------- Bringing a program's window to the front (PC Games in Aquaris) ----------
 Add-Type -TypeDefinition @'
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
+[StructLayout(LayoutKind.Sequential)] public struct AqRect { public int l, t, r, b; }
+[StructLayout(LayoutKind.Sequential)] public struct AqMonInfo { public int size; public AqRect mon; public AqRect work; public int flags; }
 public class AquarisWin {
+  public delegate bool AqEnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(AqEnumProc f, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out AqRect r);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out AqRect r, int size);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+  [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr m, ref AqMonInfo i);
+  // Real screen pixels, whatever the display scaling
+  static void Aware() { try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch { } }
+  // A window you can resize: a normal window with a resizable frame and a title bar. Games that
+  // keep one fixed size (like sonic.exe) don't have that frame, so they're never touched.
+  static bool Resizable(IntPtr h) {
+    long st = GetWindowLongPtr(h, -16).ToInt64(), ex = GetWindowLongPtr(h, -20).ToInt64();
+    return (st & 0x40000) != 0 && (st & 0xC00000) == 0xC00000 && (ex & 0x80) == 0 && (ex & 0x08000000) == 0;
+  }
+  // The part you see (Windows 10/11 windows have an invisible border for grabbing)
+  static AqRect Seen(IntPtr h) { AqRect r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r); return r; }
+  // The program windows on the screen Aquaris is on (sx..sh), except Aquaris's own. since > 0: only
+  // programs started after that time (milliseconds since 1970).
+  public static List<Dictionary<string, object>> List(int exclude, long since, int sx, int sy, int sw, int sh) {
+    Aware();
+    var all = new List<Dictionary<string, object>>();
+    bool mouse = (GetAsyncKeyState(0x01) & 0x8000) != 0;
+    // Windows come front to back. Once we reach Aquaris's own big window, everything after it is
+    // hidden behind Aquaris: those get no tile, or they'd leave an empty gap on Aquaris's screen.
+    bool behind = false;
+    EnumWindows((h, l) => {
+      try {
+        if (behind) return false;
+        if (!IsWindowVisible(h) || IsIconic(h)) return true;
+        uint pid; GetWindowThreadProcessId(h, out pid);
+        if ((int)pid == exclude) {
+          var a = Seen(h);
+          if (a.r - a.l > sw / 2 && a.b - a.t > sh / 2) behind = true;
+          return true;
+        }
+        if (IsZoomed(h) || GetWindow(h, 4) != IntPtr.Zero || !Resizable(h)) return true;
+        int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+        var t = new StringBuilder(256); GetWindowTextW(h, t, 256);
+        if (t.Length == 0) return true;
+        var r = Seen(h);
+        int cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
+        if (cx < sx || cy < sy || cx > sx + sw || cy > sy + sh || r.r - r.l < 120 || r.b - r.t < 80) return true;
+        string exe = "";
+        using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) {
+          exe = p.ProcessName;
+          if (since > 0) { try { if (new DateTimeOffset(p.StartTime.ToUniversalTime()).ToUnixTimeMilliseconds() < since) return true; } catch { return true; } }
+        }
+        all.Add(new Dictionary<string, object> { { "id", h.ToInt64().ToString() }, { "pid", (int)pid }, { "title", t.ToString() }, { "exe", exe },
+          { "x", r.l }, { "y", r.t }, { "w", r.r - r.l }, { "h", r.b - r.t }, { "mouse", mouse } });
+      } catch { }
+      return true;
+    }, IntPtr.Zero);
+    return all;
+  }
+  // Moves and sizes one window so the part you see fills x,y,w,h. Gives back where it really ended up
+  // (a program can refuse to get smaller than it likes), or null if it can't be tiled any more.
+  public static Dictionary<string, object> Place(long id, int x, int y, int w, int hh) {
+    Aware();
+    var h = new IntPtr(id);
+    if (!IsWindow(h) || IsIconic(h) || IsZoomed(h) || !Resizable(h)) return null;
+    AqRect o; GetWindowRect(h, out o); var s = Seen(h);
+    int ml = s.l - o.l, mt = s.t - o.t, mr = o.r - s.r, mb = o.b - s.b;
+    SetWindowPos(h, IntPtr.Zero, x - ml, y - mt, w + ml + mr, hh + mt + mb, 0x4 | 0x10 | 0x200);
+    var n = Seen(h);
+    // Some programs won't get as small as the tile (Spotify has a smallest width). Then the window
+    // would hang off the screen with its close button out of reach: slide it back onto the screen.
+    var mi = new AqMonInfo(); mi.size = 40;
+    if (GetMonitorInfoW(MonitorFromWindow(h, 2), ref mi)) {
+      int dx = 0, dy = 0;
+      if (n.r > mi.work.r) dx = mi.work.r - n.r;
+      if (n.l + dx < mi.work.l) dx = mi.work.l - n.l;
+      if (n.b > mi.work.b) dy = mi.work.b - n.b;
+      if (n.t + dy < mi.work.t) dy = mi.work.t - n.t;
+      if (dx != 0 || dy != 0) { SetWindowPos(h, IntPtr.Zero, n.l + dx - ml, n.t + dy - mt, 0, 0, 0x1 | 0x4 | 0x10 | 0x200); n = Seen(h); }
+    }
+    return new Dictionary<string, object> { { "x", n.l }, { "y", n.t }, { "w", n.r - n.l }, { "h", n.b - n.t } };
+  }
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
@@ -110,6 +201,110 @@ public class AquarisWin {
     keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
     return SetForegroundWindow(h);
   }
+}
+'@
+
+# ---------- The Windows taskbar, and the CRT screen over program windows ----------
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading;
+// While Aquaris fills the screen, the Windows taskbar on that screen is hidden: otherwise it pops up
+// over Aquaris's dock whenever a real program (Spotify) is in front. It always comes back when
+// Aquaris leaves full screen or closes (even if Aquaris crashes: this helper puts it back as it ends).
+public static class AquarisBar {
+  [StructLayout(LayoutKind.Sequential)] struct R { public int l, t, r, b; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string title);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr c);
+  static readonly List<IntPtr> hidden = new List<IntPtr>();
+  static IEnumerable<IntPtr> Bars() {
+    var main = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null);
+    if (main != IntPtr.Zero) yield return main;
+    for (var h = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_SecondaryTrayWnd", null); h != IntPtr.Zero; h = FindWindowExW(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) yield return h;
+  }
+  public static int Hide(int x, int y, int w, int hh) {
+    try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch { }
+    int n = 0;
+    foreach (var b in Bars()) {
+      R r; if (!GetWindowRect(b, out r)) continue;
+      int cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
+      if (cx < x || cy < y || cx > x + w || cy > y + hh) continue;     // a taskbar on another screen stays
+      if (IsWindowVisible(b)) ShowWindow(b, 0);
+      if (!hidden.Contains(b)) hidden.Add(b);
+      n++;
+    }
+    return n;
+  }
+  public static bool Show() {
+    foreach (var b in hidden) ShowWindow(b, 5);
+    hidden.Clear();
+    return true;
+  }
+}
+'@
+
+# ---------- Keeping ShaderGlass on top ----------
+# ShaderGlass only puts itself on top now and then, so clicking Aquaris (or a program) would put that
+# in front of it and hide the CRT. A small watcher checks 10 times a second whether any visible window
+# is above ShaderGlass's screen window and, if so, lifts ShaderGlass back over it (without taking focus).
+Add-Type -TypeDefinition @'
+using System;
+using System.Threading;
+using System.Runtime.InteropServices;
+public static class AquarisSgTop {
+  [StructLayout(LayoutKind.Sequential)] struct RC { public int L, T, R, B; }
+  delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
+  static Thread thread;
+  static volatile int pid;
+  static IntPtr Find(int id) {
+    IntPtr best = IntPtr.Zero; long area = 0;
+    EnumWindows((h, l) => {
+      uint o; GetWindowThreadProcessId(h, out o);
+      if (o == id && IsWindowVisible(h)) {
+        RC r; GetWindowRect(h, out r);
+        long a = (long)(r.R - r.L) * (r.B - r.T);
+        if (a > area) { area = a; best = h; }
+      }
+      return true;
+    }, IntPtr.Zero);
+    return best;
+  }
+  public static bool Start(int id) {
+    pid = id;
+    if (thread != null && thread.IsAlive) return true;
+    thread = new Thread(() => {
+      IntPtr h = IntPtr.Zero;
+      while (pid != 0) {
+        try {
+          if (h == IntPtr.Zero || !IsWindow(h)) h = Find(pid);
+          if (h != IntPtr.Zero) {
+            bool covered = false;
+            for (IntPtr p = GetWindow(h, 3); p != IntPtr.Zero; p = GetWindow(p, 3)) {
+              if (IsWindowVisible(p)) { covered = true; break; }
+            }
+            // HWND_TOPMOST; no move, no resize, no focus, no owner reshuffle
+            if (covered) SetWindowPos(h, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200);
+          }
+        } catch { }
+        Thread.Sleep(100);
+      }
+    });
+    thread.IsBackground = true;
+    thread.Start();
+    return true;
+  }
+  public static void Stop() { pid = 0; }
 }
 '@
 
@@ -205,6 +400,139 @@ function Set-Brightness([int]$level) {
   $null = Invoke-CimMethod -InputObject $m -MethodName WmiSetBrightness -Arguments @{ Timeout = 1; Brightness = [byte][Math]::Max(0, [Math]::Min(100, $level)) }
 }
 
+# ---------- PC Apps: every app in the Start menu (normal programs and Store apps) ----------
+# Each one has an "app id" the Start menu itself uses to open it (Aquaris opens it the same way:
+# explorer shell:AppsFolder\<id>). The icon comes from the program file, its Start menu shortcut,
+# or (Store apps) the logo in its package.
+$script:knownFolders = @{
+  '{6D809377-6AF0-444B-8957-A3773F02200E}' = $env:ProgramW6432; '{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}' = ${env:ProgramFiles(x86)}
+  '{905e63b6-c1bf-494e-b29c-65b732d3d21a}' = $env:ProgramFiles; '{F38BF404-1D43-42F2-9305-67DE0B28FC23}' = $env:windir
+  '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}' = [Environment]::GetFolderPath('System'); '{D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27}' = [Environment]::GetFolderPath('SystemX86')
+  '{F1B32785-6FBA-4FCF-9D55-7B8E7F157091}' = $env:LOCALAPPDATA; '{3EB685DB-65F9-4CF6-A03A-E3EF65729F3D}' = $env:APPDATA
+}
+function Get-StoreLogo($pkgDir, $appId) {
+  try {
+    [xml]$m = Get-Content -LiteralPath (Join-Path $pkgDir 'AppxManifest.xml') -Raw
+    $app = @($m.Package.Applications.Application) | Where-Object { $_.Id -eq $appId } | Select-Object -First 1
+    if (-not $app) { return '' }
+    $ve = $app.ChildNodes | Where-Object { $_.LocalName -eq 'VisualElements' } | Select-Object -First 1
+    $logo = $ve.Square44x44Logo; if (-not $logo) { $logo = $ve.Square150x150Logo }
+    if (-not $logo) { return '' }
+    $full = Join-Path $pkgDir $logo
+    if (Test-Path -LiteralPath $full) { return $full }
+    $dir = Split-Path $full; $base = [IO.Path]::GetFileNameWithoutExtension($full)
+    $all = @(Get-ChildItem -LiteralPath $dir -Filter "$base*.png" -ErrorAction SilentlyContinue)
+    # The full-colour ("unplated") icon first: the plain one is often a white shape meant for a coloured tile
+    $pick = $null
+    foreach ($want in @('targetsize-48_altform-unplated\.png$', 'targetsize-(32|64)_altform-unplated\.png$', 'altform-unplated', 'targetsize-48\.png$', 'scale-(100|200)\.png$')) {
+      if (-not $pick) { $pick = ($all | Where-Object Name -match $want | Select-Object -First 1) }
+    }
+    if (-not $pick) { $pick = $all | Select-Object -First 1 }
+    if ($pick) { return $pick.FullName } else { return '' }
+  } catch { return '' }
+}
+function Get-PcApps {
+  $links = @{}
+  foreach ($root in @("$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs")) {
+    Get-ChildItem -LiteralPath $root -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object { $links[$_.BaseName] = $_.FullName }
+  }
+  # Where each Store app lives, read straight from the registry (much quicker than Get-AppxPackage).
+  # A package's full name is Name_Version_Arch_Resource_Publisher; the app id uses Name_Publisher.
+  $packages = @{}
+  $repo = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages'
+  Get-ChildItem -LiteralPath $repo -ErrorAction SilentlyContinue | ForEach-Object {
+    $parts = $_.PSChildName.Split('_')
+    if ($parts.Count -ge 5) {
+      $root = (Get-ItemProperty -LiteralPath $_.PSPath -Name PackageRootFolder -ErrorAction SilentlyContinue).PackageRootFolder
+      if ($root) { $packages[$parts[0] + '_' + $parts[-1]] = $root }
+    }
+  }
+  $skip = '^(Uninstall|Readme|Read me|Help|Website|Release notes|License)|\b(Uninstall|Uninstaller|Documentation|Manual)\b'
+  @(Get-StartApps | Where-Object { $_.Name -notmatch $skip -and $_.AppID -notmatch '^https?:' } | ForEach-Object {
+    $id = $_.AppID; $iconPath = ''; $store = $false
+    if ($id -match '^([^!\\]+_[a-z0-9]{13})!(.+)$') {
+      $store = $true
+      if ($packages[$Matches[1]]) { $iconPath = Get-StoreLogo $packages[$Matches[1]] $Matches[2] }
+    } else {
+      $p = $id
+      if ($p -match '^(\{[0-9A-Fa-f-]+\})\\(.+)$' -and $script:knownFolders[$Matches[1]]) { $p = Join-Path $script:knownFolders[$Matches[1]] $Matches[2] }
+      # A document in the Start menu (a readme, a help file) isn't an app
+      if ($p -match '\.(rtf|txt|pdf|chm|html?|url|ini|log)$') { return }
+      if ($p -match '^[A-Za-z]:\\' -and (Test-Path -LiteralPath $p)) { $iconPath = $p }
+      elseif ($links[$_.Name]) { $iconPath = $links[$_.Name] }
+    }
+    @{ name = $_.Name; id = $id; icon = $iconPath; store = $store }
+  })
+}
+
+# ---------- Real CRT: ShaderGlass ----------
+# ShaderGlass (free, open source, github.com/mausimus/ShaderGlass) runs real CRT shaders on the
+# graphics chip over the whole screen, programs included, with glow. Aquaris writes it a profile
+# and starts it in its click-through "desktop glass" mode; only the copy Aquaris started is ever closed.
+$script:sgExe = Join-Path $env:LOCALAPPDATA 'Programs\ShaderGlass\ShaderGlass.exe'
+$script:sgProc = $null
+$script:sgKey = ''
+function Find-ShaderGlass { if (Test-Path -LiteralPath $script:sgExe) { $script:sgExe } else { $null } }
+# Closed politely first, so ShaderGlass puts back anything it changed; then the normal Windows
+# pointers are reloaded anyway, in case it ever swapped them for blank ones
+function Stop-ShaderGlass {
+  $was = $false
+  if ($script:sgProc) {
+    try {
+      if (-not $script:sgProc.HasExited) {
+        $was = $true
+        [void]$script:sgProc.CloseMainWindow()
+        if (-not $script:sgProc.WaitForExit(2000)) { $script:sgProc.Kill() }
+      }
+    } catch { }
+  }
+  [AquarisSgTop]::Stop()
+  $script:sgProc = $null; $script:sgKey = ''
+  if ($was) {
+    try {
+      if (-not ('AquarisPointer' -as [type])) { Add-Type -Name AquarisPointer -Namespace '' -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfoW(uint a, uint b, IntPtr c, uint d);' }
+      [void][AquarisPointer]::SystemParametersInfoW(0x57, 0, [IntPtr]::Zero, 0)
+    } catch { }
+  }
+  $true
+}
+function Start-ShaderGlass([string]$shader, [string]$pixel, [int]$x, [int]$y, $params) {
+  $exe = Find-ShaderGlass
+  if (-not $exe) { return $false }
+  if ($shader -notmatch '^[a-z0-9_-]+$' -or $pixel -notmatch '^[0-9.]+$') { throw 'Bad shader' }
+  Add-Type -AssemblyName System.Windows.Forms
+  $screens = @([System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.Left }, { $_.Bounds.Top })
+  $scr = [System.Windows.Forms.Screen]::FromPoint((New-Object System.Drawing.Point($x, $y)))
+  $n = 1; for ($i = 0; $i -lt $screens.Count; $i++) { if ($screens[$i].DeviceName -eq $scr.DeviceName) { $n = $i + 1 } }
+  # Shader settings, like "6-bloomAmount" = 0.5 (pass number, then the setting's name)
+  $extra = @()
+  if ($params) {
+    foreach ($pr in $params.PSObject.Properties) {
+      if ($pr.Name -notmatch '^[0-9]+-[A-Za-z_]+$') { throw 'Bad shader setting' }
+      $v = [double]$pr.Value
+      $extra += "Param-$($pr.Name) `"$($v.ToString([Globalization.CultureInfo]::InvariantCulture))`""
+    }
+  }
+  $key = "$shader|$pixel|$($scr.DeviceName)|$($extra -join ',')"
+  if ($script:sgProc -and -not $script:sgProc.HasExited -and $script:sgKey -eq $key) { return $true }
+  Stop-ShaderGlass | Out-Null
+  $dir = Join-Path $env:LOCALAPPDATA 'Aquaris'
+  New-Item -ItemType Directory -Force -Path $dir | Out-Null
+  $sgp = Join-Path $dir 'crt.sgp'
+  $dev = $scr.DeviceName.Replace('\', '\')
+  $text = @(
+    'ProfileVersion "1.1"', "PixelSize `"$pixel`"", 'DPIScaling "0"', 'AspectRatio "1"',
+    'ShaderCategory "crt"', "ShaderName `"$shader`"", 'FrameSkip "1"', 'OutputScale "Free"',
+    'FlipH "0"', 'FlipV "0"', 'Vertical "0"', 'Clone "0"', 'CaptureCursor "0"', 'Transparent "1"',
+    'ScaleLocked "0"', "CaptureDesktop `"$dev`""
+  ) + $extra -join "`r`n"
+  [System.IO.File]::WriteAllText($sgp, $text, (New-Object System.Text.UTF8Encoding $false))
+  $script:sgProc = Start-Process -FilePath $exe -ArgumentList @('-display', "$n", '-fullscreen', "`"$sgp`"") -PassThru
+  [AquarisSgTop]::Start($script:sgProc.Id) | Out-Null
+  $script:sgKey = $key
+  $true
+}
+
 # ---------- The command loop ----------
 Write-Output (@{ id = 0; ok = $true; data = 'ready' } | ConvertTo-Json -Compress)
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -265,6 +593,14 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'winState'      { [AquarisWin]::State([int]$a.pid) }
       'minimizePid'   { [AquarisWin]::Minimize([int]$a.pid) }
       'restorePid'    { [AquarisWin]::Restore([int]$a.pid) }
+      'pcWindows'     { ,@([AquarisWin]::List([int]$a.exclude, [long]$a.since, [int]$a.x, [int]$a.y, [int]$a.w, [int]$a.h)) }
+      'placeWin'      { [AquarisWin]::Place([long]$a.id, [int]$a.x, [int]$a.y, [int]$a.w, [int]$a.h) }
+      'pcApps'        { ,@(Get-PcApps) }
+      'barHide'       { [AquarisBar]::Hide([int]$a.x, [int]$a.y, [int]$a.w, [int]$a.h) }
+      'barShow'       { [AquarisBar]::Show() }
+      'sgFind'        { Find-ShaderGlass }
+      'sgStart'       { Start-ShaderGlass ([string]$a.shader) ([string]$a.pixel) ([int]$a.x) ([int]$a.y) $a.params }
+      'sgStop'        { Stop-ShaderGlass }
       default         { throw "Unknown command" }
     }
     Write-Output (@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 5)
@@ -272,3 +608,6 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     Write-Output (@{ id = $id; ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress)
   }
 }
+# Aquaris has closed (or stopped): the taskbar always comes back
+try { [AquarisBar]::Show() | Out-Null } catch { }
+try { Stop-ShaderGlass | Out-Null } catch { }

@@ -13,6 +13,7 @@ const term = {
 const PC_SHELL = OS === "WINNT" ? "PowerShell" : OS === "Darwin" ? "zsh" : "bash";
 const shortPath = p => { const home = inChrome ? Services.dirsvc.get("Home", Ci.nsIFile).path : ""; return home && p.startsWith(home) ? "~" + p.slice(home.length) : p; };
 function termPrompt(mode = term.mode) {
+  if (mode === "python") return typeof pyAsking !== "undefined" && pyAsking ? (term.askPrompt || "") : pyBlock.length ? "..." : ">>>";
   if (mode === "pc") return OS === "WINNT" ? `PS ${term.cwd}>` : `${shortPath(term.cwd)} $`;
   return `aquaris ${inChrome ? shortPath(term.cwd) : ""} ❯`.replace("  ", " ");
 }
@@ -25,7 +26,7 @@ function termWrite(text, kind = "out", mode = term.mode) {
 
 // ----- Aquaris's own commands -----
 const AQ_COMMANDS = {
-  help: ["help", "What you can type", () => Object.entries(AQ_COMMANDS).map(([, [use, what]]) => `  ${use.padEnd(22)} ${what}`).join("\n") + (inChrome ? `\n\n  Type "pc" to use ${PC_SHELL}, and "aq" to come back.` : "")],
+  help: ["help", "What you can type", () => Object.entries(AQ_COMMANDS).filter(([, [use]]) => use).map(([, [use, what]]) => `  ${use.padEnd(22)} ${what}`).join("\n") + (inChrome ? `\n\n  Type "pc" to use ${PC_SHELL}, and "aq" to come back.` : "")],
   clear: ["clear", "Empty the screen", () => { term.lines = []; return ""; }],
   apps: ["apps", "Your apps", () => everyApp().map(a => `  ${a.name}`).join("\n")],
   open: ["open <app or website>", "Open an app (or a website in the browser)", (arg) => {
@@ -128,7 +129,7 @@ function stopTerminal() { try { term.running?.kill(); } catch {} }
 async function termExec(line, { mode = term.mode, by = "" } = {}) {
   line = line.trim();
   if (!line) return { ok: true, output: "" };
-  if (!by) { term.history.push(line); if (term.history.length > 200) term.history.shift(); }
+  if (!by) rememberLine(line);
   termWrite(`${termPrompt(mode)} ${line}`, by ? "ai" : "in", mode);
   if (by) term.lines[term.lines.length - 1].by = by;
   try {
@@ -152,16 +153,88 @@ async function termExec(line, { mode = term.mode, by = "" } = {}) {
   }
 }
 
+// ----- Smart typing -----
+// What you type is remembered (also after a restart), so the Terminal can guess the rest of a
+// line, and Tab finishes command, app, folder and file names.
+DEFAULTS.aquarisTermHistory = [];
+let historyLoaded = false;
+function loadTermHistory() {
+  if (historyLoaded) return;
+  historyLoaded = true;
+  term.history = [...(settings.aquarisTermHistory || []), ...term.history].slice(-300);
+}
+function rememberLine(line) {
+  loadTermHistory();
+  term.history = [...term.history.filter(h => h !== line), line].slice(-300);
+  settings.aquarisTermHistory = term.history;
+  store.set({ aquarisTermHistory: term.history });
+}
+// The newest line you typed before that starts with what's typed now: the rest of it
+function termGuess(typed) {
+  loadTermHistory();
+  if (!typed.trim()) return "";
+  for (let i = term.history.length - 1; i >= 0; i--) {
+    const h = term.history[i];
+    if (h.length > typed.length && h.startsWith(typed)) return h.slice(typed.length);
+  }
+  return "";
+}
+const PC_WORDS = ["cd", "ls", "dir", "cls", "clear", "echo", "mkdir", "cat", "type", "copy", "move", "del", "rm", "ren", "git", "python", "pip", "node", "npm", "npx", "code", "winget", "ping", "ipconfig", "curl", "tree", "where", "which", "exit"];
+const commonStart = list => list.reduce((a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return a.slice(0, i); });
+async function termComplete(value) {
+  if (term.mode === "python") return {};
+  const mode = /^\s*(aq|pc)\s*$/i.test(value) ? "aquaris" : term.mode;
+  const lead = value.match(/^\s*/)[0];
+  const words = value.slice(lead.length).split(/\s+/);
+  const last = words[words.length - 1] || "";
+  const before = value.slice(0, value.length - last.length);
+  let names = [];
+  if (words.length === 1) {
+    // The first word: a command
+    const pool = mode === "aquaris" ? Object.keys(AQ_COMMANDS) : [...new Set([...PC_WORDS, ...term.history.map(h => h.split(/\s+/)[0])])];
+    names = pool.filter(k => k && k.toLowerCase().startsWith(last.toLowerCase())).map(k => k + " ");
+  } else if (mode === "aquaris" && words[0].toLowerCase() === "open") {
+    const typed = value.slice(value.indexOf(" ") + 1).trimStart().toLowerCase();
+    const hits = everyApp().map(a => a.name).filter(n => n.toLowerCase().startsWith(typed));
+    if (hits.length === 1) return { value: value.slice(0, value.length - typed.length) + hits[0] };
+    return hits.length ? { value: value.slice(0, value.length - typed.length) + commonStart(hits), choices: hits } : {};
+  } else if (inChrome) {
+    // A folder or file name, inside the folder it's typed from
+    const bare = last.replace(/^["']/, "");
+    const cut = Math.max(bare.lastIndexOf("/"), bare.lastIndexOf("\\"));
+    const dirPart = cut >= 0 ? bare.slice(0, cut + 1) : "", start = bare.slice(cut + 1);
+    const home = Services.dirsvc.get("Home", Ci.nsIFile).path;
+    let dir = dirPart.startsWith("~") ? PathUtils.join(home, dirPart.slice(1).replace(/^[\\/]/, "") || ".") : /^([a-z]:[\\/]|\/)/i.test(dirPart) ? dirPart : PathUtils.join(term.cwd, dirPart || ".");
+    try { dir = PathUtils.normalize(dir); } catch {}
+    const kids = await IOUtils.getChildren(dir).catch(() => []);
+    const found = [];
+    for (const k of kids) {
+      const n = PathUtils.filename(k);
+      if (!n.toLowerCase().startsWith(start.toLowerCase()) || (n.startsWith(".") && !start.startsWith("."))) continue;
+      const st = await IOUtils.stat(k).catch(() => null);
+      found.push(n + (st?.type === "directory" ? "/" : ""));
+      if (found.length > 200) break;
+    }
+    const quote = s => (/\s/.test(dirPart + s) ? `"${dirPart}${s}"` : dirPart + s);
+    if (found.length === 1) return { value: before + quote(found[0]) + (found[0].endsWith("/") ? "" : " ") };
+    if (found.length) return { value: before + (/\s/.test(commonStart(found)) ? last : dirPart + commonStart(found)), choices: found.sort() };
+    return {};
+  }
+  if (names.length === 1) return { value: before + names[0] };
+  if (names.length) return { value: before + commonStart(names).trimEnd(), choices: names.map(n => n.trim()) };
+  return {};
+}
+
 // ----- The Terminal app -----
 function buildTerminal(page, win) {
   setHTML(page, `<div class="term">
     <div class="term-bar">
-      <div class="seg term-modes"><button data-m="aquaris">Aquaris</button>${inChrome ? `<button data-m="pc">${PC_SHELL}</button>` : ""}</div>
+      <div class="seg term-modes"><button data-m="aquaris">Aquaris</button>${inChrome ? `<button data-m="pc">${PC_SHELL}</button><button data-m="python">Python</button>` : ""}</div>
       <span class="term-cwd"></span>
       <button class="btn term-stop" hidden>Stop</button>
     </div>
     <div class="term-out" tabindex="0"></div>
-    <form class="term-line"><span class="term-prompt"></span><input class="term-in" spellcheck="false" autocomplete="off" autocapitalize="off"></form>
+    <form class="term-line"><span class="term-prompt"></span><span class="term-in-wrap"><span class="term-ghost" aria-hidden="true"><i></i><b></b></span><input class="term-in" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Command"></span></form>
   </div>`);
   const $p = s => page.querySelector(s);
   const out = $p(".term-out"), input = $p(".term-in");
@@ -183,37 +256,70 @@ function buildTerminal(page, win) {
       page.querySelectorAll(".term-modes button").forEach(b => b.classList.toggle("on", b.dataset.m === term.mode));
       $p(".term-stop").hidden = !term.running;
       $p(".term").classList.toggle("pc", term.mode === "pc");
+      $p(".term").classList.toggle("py", term.mode === "python");
     }
   };
+  loadTermHistory();
   term.views.add(view);
   win.onClose = () => term.views.delete(view);
-  if (!term.lines.length) termWrite(`Aquaris Terminal. Type "help" to see what you can do.${inChrome ? ` Type "pc" for ${PC_SHELL}.` : ""}`, "info");
+  if (!term.lines.length) termWrite(`Aquaris Terminal. Type "help" to see what you can do.${inChrome ? ` Type "pc" for ${PC_SHELL}, or "python" to start coding.` : ""}`, "info");
   view.draw();
   $p(".term-line").addEventListener("submit", async e => {
     e.preventDefault();
     const line = input.value;
     input.value = "";
     hist = -1;
-    if (/^\s*(aq|pc)\s*$/i.test(line) || term.mode === "aquaris") await termExec(line);
+    showGhost();
+    // "aq" and "pc" switch shells from either one (they're Aquaris's words, never sent to PowerShell)
+    if (typeof pyAsking !== "undefined" && pyAsking) await pyTerminalLine(line);
+    else if (term.mode === "python" && /^\s*(aq|pc)\s*$/i.test(line)) { pyLeaveTerminal(); await termExec(line, { mode: "aquaris" }); }
+    else if (term.mode === "python") await pyTerminalLine(line);
+    else if (/^\s*(aq|pc)\s*$/i.test(line) || term.mode === "aquaris") await termExec(line, { mode: "aquaris" });
     else await termExec(line, { mode: "pc" });
     view.draw();
   });
+  // Smart typing: a faint guess from what you typed before (→ takes it), and Tab finishes names
+  const ghost = $p(".term-ghost");
+  const showGhost = () => {
+    const g = input.selectionStart === input.value.length ? termGuess(input.value) : "";
+    ghost.querySelector("i").textContent = input.value;
+    ghost.querySelector("b").textContent = g;
+    ghost.scrollLeft = input.scrollLeft;
+  };
+  input.addEventListener("input", showGhost);
+  input.addEventListener("keyup", showGhost);
+  input.addEventListener("scroll", showGhost);
   input.addEventListener("keydown", e => {
-    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    const guess = ghost.querySelector("b").textContent;
+    if ((e.key === "ArrowRight" || e.key === "End") && guess && input.selectionStart === input.value.length) {
+      e.preventDefault();
+      input.value += guess;
+      showGhost();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      termComplete(input.value).then(r => {
+        if (r.value != null) input.value = r.value;
+        if (r.choices?.length > 1) termWrite(r.choices.join("   "), "info");
+        input.setSelectionRange(input.value.length, input.value.length);
+        showGhost();
+      });
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
       if (!term.history.length) return;
       hist = hist < 0 ? term.history.length : hist;
       hist = Math.max(0, Math.min(term.history.length, hist + (e.key === "ArrowUp" ? -1 : 1)));
       input.value = term.history[hist] || "";
-    } else if (e.key === "Tab" && term.mode === "aquaris") {
-      e.preventDefault();
-      const m = Object.keys(AQ_COMMANDS).filter(k => k.startsWith(input.value.trim()));
-      if (m.length === 1) input.value = m[0] + " ";
-      else if (m.length) termWrite(m.join("   "), "info");
+      showGhost();
     } else if (e.ctrlKey && e.key.toLowerCase() === "c" && term.running) { e.preventDefault(); stopTerminal(); }
     else if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); term.lines = []; view.draw(); }
   });
-  page.querySelector(".term-modes").addEventListener("click", e => { const m = e.target.closest("[data-m]")?.dataset.m; if (m) { term.mode = m; view.draw(); input.focus(); } });
+  page.querySelector(".term-modes").addEventListener("click", async e => {
+    const m = e.target.closest("[data-m]")?.dataset.m;
+    if (!m || m === term.mode) return input.focus();
+    if (term.mode === "python") pyLeaveTerminal();
+    if (m === "python") await pyStartTerminal(); else term.mode = m;
+    view.draw(); input.focus();
+  });
   $p(".term-stop").addEventListener("click", stopTerminal);
   out.addEventListener("click", () => { if (!getSelection().toString()) input.focus(); });
   setTimeout(() => input.focus(), 50);

@@ -1,6 +1,6 @@
 // PC Games: your computer's own games (any program, really), started from Aquaris and linked to it.
 //  - Add a game's .exe (with Aquaris's own file picker): it gets its real icon, and sits on the
-//    desktop, in Spotlight, Ripple and Aqua like any app (and in the dock while it runs)
+//    desktop, in Spotlight and Aqua like any app (and in the dock while it runs)
 //  - Linked to Aquaris like the full Aeris window: when Aquaris minimises, the game minimises too;
 //    when Aquaris comes back, so does the game; it closes with Aquaris. When you minimise or close
 //    the game yourself, Aquaris carries on. Its dock icon brings it up or puts it away.
@@ -11,20 +11,20 @@
 const pcRunning = new Map();   // game id → { proc, pid, start }
 const pcGames = () => (inChrome ? settings.aquarisPcGames || [] : []);
 const pcIcon = path => "moz-icon://" + PathUtils.toFileURI(path) + "?size=64";
-// The games as apps (desktop, Spotlight, Ripple, Aqua's list)
+// The games as apps (desktop, Spotlight, Aqua's list)
 function pcGameApps() {
   return pcGames().map(g => ({ id: "pc:" + g.id, name: g.name, about: "PC game", color: "#4f46e5", image: pcIcon(g.path), pcGame: true }));
 }
 const pcGameRunning = appId => pcRunning.has(String(appId).replace(/^pc:/, ""));
 const pcRunningApps = () => pcGameApps().filter(a => pcGameRunning(a.id));
-async function savePcGames(list) { await save({ aquarisPcGames: list }); drawIcons(); drawDock(); wins.filter(w => w.app.id === "pcgames").forEach(w => w.drawGames?.()); }
+async function savePcGames(list) { await save({ aquarisPcGames: list }); drawIcons(); drawDock(); wins.filter(w => w.app.id === "pcapps").forEach(w => w.drawGames?.()); }
 const playedText = ms => { const m = Math.round(ms / 60000); return m < 1 ? "under a minute" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 // Program arguments typed like a command line: words, or "words in quotes"
 const splitArgs = s => (String(s || "").match(/"[^"]*"|\S+/g) || []).map(a => a.replace(/^"|"$/g, ""));
 
 async function launchPcGame(g) {
   if (pcRunning.has(g.id)) return focusPcGame(g);
-  if (!(await IOUtils.exists(g.path).catch(() => false))) return toast({ title: g.name, body: "Aquaris can't find the game any more. Was it moved? (PC Games → Change…)" });
+  if (!(await IOUtils.exists(g.path).catch(() => false))) return toast({ title: g.name, body: "Aquaris can't find the game any more. Was it moved? (PC Apps → Games → Change…)" });
   SubprocessModule ??= ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs").Subprocess;
   let proc;
   try {
@@ -38,7 +38,7 @@ async function launchPcGame(g) {
   noteRecent({ id: "pc:" + g.id });
   drawDock();
   toast({ title: g.name, body: "Have fun! It's linked to Aquaris: it minimises and comes back with it." });
-  wins.filter(w => w.app.id === "pcgames").forEach(w => w.drawGames?.());
+  wins.filter(w => w.app.id === "pcapps").forEach(w => w.drawGames?.());
   watchPcGames();
   const { exitCode } = await proc.wait();
   pcRunning.delete(g.id);
@@ -47,8 +47,8 @@ async function launchPcGame(g) {
   await savePcGames(list);
   // Back to Aquaris (if you were in the game)
   if (run.state === "front" || run.state === "none") window.focus();
-  if (time < 5000 && exitCode) notify({ app: "pcgames", title: g.name, body: `It closed straight away (code ${exitCode}). Check the game works on its own.` });
-  else notify({ app: "pcgames", title: g.name, body: `You played for ${playedText(time)}.` });
+  if (time < 5000 && exitCode) notify({ app: "pcapps", title: g.name, body: `It closed straight away (code ${exitCode}). Check the game works on its own.` });
+  else notify({ app: "pcapps", title: g.name, body: `You played for ${playedText(time)}.` });
 }
 // The dock icon: bring the game up, or put it away if it's in front (like the Aeris icon did)
 async function focusPcGame(g) {
@@ -94,7 +94,7 @@ function closePcGame(g) { try { pcRunning.get(g.id)?.proc.kill(); } catch {} }
 // Closing Aquaris closes the games you linked (each game can opt out)
 addEventListener("unload", () => { for (const [id, run] of pcRunning) if (pcGames().find(g => g.id === id)?.closeWith !== false) { try { run.proc.kill(); } catch {} } });
 
-// Opening a game (from the desktop, dock, Spotlight, Ripple or Aqua) plays it
+// Opening a game (from the desktop, dock, Spotlight or Aqua) plays it
 const _openAppGames = openApp;
 openApp = function (app, ...rest) {
   if (app?.pcGame || String(app?.id).startsWith("pc:")) {
@@ -110,7 +110,7 @@ appMenuHooks.push((items, app) => {
   const g = pcGames().find(x => "pc:" + x.id === app.id);
   if (!g) return;
   if (pcRunning.has(g.id)) items.push(null, ["Close the game", () => closePcGame(g)]);
-  items.push(null, ["Game settings…", () => openApp(anyApp("pcgames"))], ["Take it out of Aquaris", () => savePcGames(pcGames().filter(x => x.id !== g.id))]);
+  items.push(null, ["Game settings…", () => { const w = openApp(anyApp("pcapps")); (w || appWindows("pcapps")[0])?.pcTab?.("games"); }], ["Take it out of Aquaris", () => savePcGames(pcGames().filter(x => x.id !== g.id))]);
 });
 
 // ----- The PC Games app -----
@@ -200,4 +200,18 @@ function buildPcGames(page, win) {
   page.querySelector(".pcg-add").addEventListener("click", addAndOpen);
   win.drawGames();
 }
-ownBuilders.pcgames = buildPcGames;
+// ----- Your PC's games now live in PC Apps (its Games tab), and the Arcade's six games sit in the
+// Start menu's Games corner. The old Games app (and the Arcade before it) are gone: their dock pins
+// and removed-app entries become PC Apps.
+readyHooks.push(() => {
+  const p = settings.aquarisPinned || [];
+  if (p.some(id => id === "arcade" || id === "pcgames")) save({ aquarisPinned: [...new Set(p.map(id => (id === "arcade" || id === "pcgames" ? "pcapps" : id)))] });
+});
+// Open one Arcade game straight away, in its own window (Back still shows all six)
+let arcadeWanted = null;
+function openArcadeGame(id) {
+  const open = appWindows("arcade")[0];
+  if (open?.playArcade) { focusWin(open); return open.playArcade(id); }
+  arcadeWanted = id;
+  return openApp(anyApp("arcade"));
+}

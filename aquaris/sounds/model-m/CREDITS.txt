@@ -1,0 +1,10 @@
+IBM Model M keyboard sounds
+
+These are real recordings of an IBM Model M "space saver" buckling-spring keyboard, one press
+(<code>-1.ogg) and one release (<code>-0.ogg) per key, named by the key's Linux/PC key code.
+"ff" is a mouse click.
+
+They come from Bucklespring by Ico Doornekamp: https://github.com/zevv/bucklespring
+Copyright 2016 Ico Doornekamp. Licensed under the GNU General Public License, version 2 (see
+LICENSE in this folder). Aquaris converted the original .wav files to Ogg Opus (64 kbit/s, mono)
+and trimmed the silence at the end of each one; the sounds are otherwise unchanged.

@@ -1,0 +1,15 @@
+/* Aerlite · Aqua glass New Tab: a bright sky, clear glass widgets with sky-blue edges, dark-blue text
+   where it sits on glass so it stays easy to read. */
+#scene { filter: saturate(1.1) brightness(1.06) !important; }
+.glass, .panel, .pill, .clock {
+  background: linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(235,248,255,0.5) 50%, rgba(205,236,255,0.42) 51%, rgba(225,244,255,0.6) 100%) !important;
+  border: 1px solid rgba(255,255,255,0.95) !important;
+  box-shadow: 0 10px 30px rgba(0, 80, 160, 0.28), inset 0 1px 0 #fff, inset 0 -10px 22px rgba(110, 200, 255, 0.3) !important;
+  color: #063b6b !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.6) !important;
+}
+.clock .time, .clock .date, .clock .greeting, .panel header, .panel li, .panel .times, .panel .track * { color: #063b6b !important; }
+.panel header { background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.25)) !important; border-bottom-color: rgba(120, 190, 240, 0.6) !important; }
+.panel .badge { background: rgba(10, 110, 200, 0.15) !important; color: #0a5aa6 !important; }
+.tasks li .del, .queue li .del, .linkbtn { color: #0a5aa6 !important; }
+.panel input[type=text], .panel textarea { background: rgba(255,255,255,0.9) !important; color: #063b6b !important; box-shadow: inset 0 1px 3px rgba(0, 60, 120, 0.2) !important; }

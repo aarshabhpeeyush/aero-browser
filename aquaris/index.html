@@ -13,7 +13,6 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-256.png">
   <link rel="stylesheet" href="aquaris.css">
-  <link rel="stylesheet" href="aqua.css">
   <link rel="stylesheet" href="skins.css">
   <link rel="stylesheet" href="skins-retro.css">
   <link rel="stylesheet" href="minimal.css">
@@ -76,11 +75,20 @@
     <div class="lp-top">
       <label class="lp-search"><svg class="i"><use href="#i-search"/></svg><input id="lnSearch" placeholder="Search" aria-label="Search apps" autocomplete="off" spellcheck="false"></label>
     </div>
-    <div id="lnApps" class="lp-grid" role="group" aria-label="Apps"></div>
+    <div class="lp-body">
+      <aside class="lp-side">
+        <h4>Games</h4><div id="lnGames" class="lp-games" role="group" aria-label="Games"></div>
+        <h4 class="lp-recent-h">Recent</h4><div id="lnRecent" class="lp-recent" role="group" aria-label="Recent apps"></div>
+      </aside>
+      <div id="lnApps" class="lp-grid" role="group" aria-label="Apps"></div>
+    </div>
     <footer class="ln-foot" role="toolbar" aria-label="Aquaris">
       <button class="ln-btn" data-do="add" title="Add an app"><svg class="i"><use href="#i-plus"/></svg></button>
       <button class="ln-btn" data-do="settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
       <button class="ln-btn" data-do="about" title="About Aquaris"><svg class="i"><use href="#i-info"/></svg></button>
+      <span class="ln-sep"></span>
+      <button class="ln-btn" data-do="sleep" title="Sleep (apps nap, then the lock screen)"><svg class="i"><use href="#i-moon"/></svg></button>
+      <button class="ln-btn" data-do="restart" title="Restart Aquaris"><svg class="i"><use href="#i-reload"/></svg></button>
       <button class="ln-btn power" data-do="shutdown" id="powerButton" title="Shut down Aquaris"><svg class="i"><use href="#i-power"/></svg></button>
     </footer>
   </div>
@@ -163,9 +171,10 @@
     <div class="task-head"><b>Task manager</b><span id="taskTotal"></span></div>
     <div id="taskList"></div>
     <div class="limiters">
+      <div class="lim-row"><label class="switch"><input type="checkbox" id="limBal"><span>Balanced mode</span></label><span class="lim-val" id="limBalTxt"></span></div>
       <div class="lim-row"><label class="switch"><input type="checkbox" id="limRam"><span>RAM limiter</span></label><input type="range" id="limRamGb" min="1" max="16" step="0.5"><span class="lim-val" id="limRamTxt"></span></div>
       <div class="lim-row"><label class="switch"><input type="checkbox" id="limCpu"><span>CPU limiter</span></label><input type="range" id="limCpuPct" min="10" max="100" step="5"><span class="lim-val" id="limCpuTxt"></span></div>
-      <p class="hint">Over the RAM limit, the app you used longest ago naps. Over the CPU limit, apps you aren't using are slowed down until you go back to them.</p>
+      <p class="hint">Balanced mode rests apps you can't see and keeps memory under 30% of your computer's. Over the RAM limit (or that 30%), pages first let go of what they can rebuild, then old Aeris tabs unload, then the app you used longest ago naps, but never one with unsaved work. Over the CPU limit, apps you aren't using slow down until it's calm again.</p>
     </div>
   </div>
 
@@ -289,6 +298,7 @@
   <script src="aquaris.js"></script>
   <script src="live.js"></script>
   <script src="extras.js"></script>
+  <script src="arcade.js"></script>
   <script src="accounts.js"></script>
   <script src="wallpapers.js"></script>
   <script src="desk.js"></script>
@@ -316,5 +326,13 @@
   <script src="settingsplus.js"></script>
   <script src="terminal.js"></script>
   <script src="a11y.js"></script>
+  <script src="balance.js"></script>
+  <script src="dropdown.js"></script>
+  <script src="crt.js"></script>
+  <script src="python.js"></script>
+  <script src="pcapps.js"></script>
+  <script src="defaultbrowser.js"></script>
+  <script src="aerlite.js"></script>
+  <script src="transcribe.js"></script>
 </body>
 </html>

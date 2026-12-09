@@ -184,7 +184,18 @@ document.addEventListener("pointerdown", e => { if (!wallMenu.hidden && !e.targe
 BAR_MODULES.wallpaper = ["Wallpaper", () => wallBtn];
 BAR_ORIGINAL.push(wallBtn);
 if (!ADDON_DEFAULTS.bar.right.includes("wallpaper")) ADDON_DEFAULTS.bar.right.splice(ADDON_DEFAULTS.bar.right.indexOf("bell"), 0, "wallpaper");
-setTimeout(() => { if (addon("bar").on) applyBar(); paintWallButton(); if ((settings.aquarisWall || "").startsWith("lib:")) applyLook(); }, 0);
+// A bar you set up before the Wallpaper button existed gets it once, next to the bell (you can still
+// take it out); after that your layout is left alone
+readyHooks.push(() => {
+  const B = settings.aquarisAddons?.bar;
+  if (!B || B.gotWallpaper || ["left", "center", "right"].some(s => B[s]?.includes("wallpaper"))) return;
+  const right = [...(B.right || ADDON_DEFAULTS.bar.right)].filter(m => m !== "wallpaper");
+  const at = right.indexOf("bell");
+  right.splice(at < 0 ? right.length : at, 0, "wallpaper");
+  settings.aquarisAddons = { ...settings.aquarisAddons, bar: { ...B, right, gotWallpaper: true } };
+  store.set({ aquarisAddons: settings.aquarisAddons });
+});
+readyHooks.push(() => { if (addon("bar").on) applyBar(); paintWallButton(); if ((settings.aquarisWall || "").startsWith("lib:")) applyLook(); });
 
 // ======================================================================================
 // ===================================== FOCUS ============================================
@@ -243,89 +254,105 @@ ADDON_SETTINGS.focus = redraw => {
 // ======================================================================================
 // ================================= KEYBOARD SOUNDS ======================================
 // ======================================================================================
-// The sound of a real mechanical keyboard as you type: made on the spot from the physics of a key
-// (the click or scrape of the switch, the keycap hitting the plate, the case's low "thock"), with a
-// little variation every time so it never sounds like one recording on repeat.
-ADDON_DEFAULTS.keys = { on: false, switch: "linear", volume: 60, up: true };
-ADDON_INFO.push(["keys", "Keyboard sounds", "Mechanical keyboard sounds as you type.", "speaker", "#475569"]);
+// The sound of a real mechanical keyboard as you type. Every switch is a real recording, every key on
+// its own, pressed and released, and placed left or right like it sits on the keyboard:
+//  - IBM Model M (the default): buckling springs, from Bucklespring (GPL-2.0: sounds/model-m/CREDITS.txt)
+//  - Cherry MX Black (linear), MX Brown (tactile), MX Blue (clicky) and Topre: from Mechvibes (MIT:
+//    sounds/<name>/CREDITS.txt). Each is one recording of the whole keyboard plus keys.json, which
+//    says where each key's press and release are in it (in ms).
+ADDON_DEFAULTS.keys = { on: false, switch: "modelm", volume: 60, up: true };
+ADDON_INFO.push(["keys", "Keyboard sounds", "Real mechanical keyboard sounds as you type.", "speaker", "#475569", true]);
 const KEY_SWITCHES = {
-  // body: the case's resonance (Hz, how long), tick: the plate/keycap transient (Hz band, how long),
-  // click: a clicky switch's sharp click, up: the softer sound of the key coming back up
-  linear: { name: "Linear (creamy thock)", body: [190, 0.05], tick: [1800, 0.012], click: 0, up: 0.35 },
-  tactile: { name: "Tactile", body: [230, 0.045], tick: [2600, 0.016], click: 0, up: 0.45, bump: true },
-  clicky: { name: "Clicky", body: [260, 0.035], tick: [3200, 0.01], click: [4800, 0.008], up: 0.6 },
-  typewriter: { name: "Typewriter", body: [140, 0.09], tick: [2200, 0.03], click: [3600, 0.02], up: 0.2, bell: true }
+  modelm: { name: "IBM Model M", about: "Buckling springs, loud and clicky", real: "sounds/model-m/" },
+  linear: { name: "Cherry MX Black", about: "Linear: smooth and deep", pack: "sounds/mx-black/", gain: 0.85 },
+  tactile: { name: "Cherry MX Brown", about: "Tactile: a soft bump", pack: "sounds/mx-brown/", gain: 0.85 },
+  clicky: { name: "Cherry MX Blue", about: "Clicky: a sharp click", pack: "sounds/mx-blue/", gain: 0.85 },
+  topre: { name: "Topre", about: "Soft, deep thock", pack: "sounds/topre/", gain: 2.2 }
 };
 let keyCtx = null;
 const keyBank = {};   // switch → { down: [buffers], up: [buffers], space: [...], enter: [...] }
-async function makeKeySound(sw, kind) {
-  const S = KEY_SWITCHES[sw], rate = 44100;
-  const big = kind === "space" || kind === "enter";
-  const len = Math.ceil(rate * (big ? 0.16 : 0.11));
-  const oc = new OfflineAudioContext(1, len, rate);
-  const out = oc.createGain();
-  out.connect(oc.destination);
-  const noise = () => { const b = oc.createBuffer(1, len, rate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; const s = oc.createBufferSource(); s.buffer = b; return s; };
-  const env = (node, peak, decay, at = 0) => { const g = oc.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, at + decay); node.connect(g).connect(out); return g; };
-  const vary = 1 + (Math.random() - 0.5) * 0.12;
-  if (kind === "up") {
-    // Key coming back up: a light, higher tick
-    const n = noise(), f = oc.createBiquadFilter();
-    f.type = "bandpass"; f.frequency.value = S.tick[0] * 1.3 * vary; f.Q.value = 1.4;
-    n.connect(f); env(f, 0.35 * S.up, 0.018); n.start(0);
-  } else {
-    // 1. The switch: a scrape (linear), a bump then a scrape (tactile), or a sharp click (clicky)
-    if (S.bump) { const n = noise(), f = oc.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1200 * vary; f.Q.value = 2; n.connect(f); env(f, 0.25, 0.01); n.start(0); }
-    if (S.click) { const n = noise(), f = oc.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = S.click[0] * vary; f.Q.value = 6; n.connect(f); env(f, 0.9, S.click[1]); n.start(0); }
-    const at = S.bump ? 0.006 : 0.002;
-    // 2. Keycap hitting the plate: a short bright transient
-    const n2 = noise(), f2 = oc.createBiquadFilter();
-    f2.type = "bandpass"; f2.frequency.value = S.tick[0] * vary * (big ? 0.7 : 1); f2.Q.value = 1.1;
-    n2.connect(f2); env(f2, 0.8, S.tick[1] * (big ? 1.6 : 1), at); n2.start(0);
-    // 3. The case's low resonance: the "thock"
-    const o = oc.createOscillator();
-    o.type = "sine";
-    o.frequency.setValueAtTime(S.body[0] * vary * (big ? 0.75 : 1), at);
-    o.frequency.exponentialRampToValueAtTime(S.body[0] * 0.6, at + S.body[1]);
-    env(o, big ? 0.9 : 0.7, S.body[1] * (big ? 1.8 : 1), at); o.start(0);
-    // A low-passed knock, for the plastic of the keycap
-    const n3 = noise(), f3 = oc.createBiquadFilter();
-    f3.type = "lowpass"; f3.frequency.value = 900 * vary;
-    n3.connect(f3); env(f3, 0.5, 0.025 * (big ? 1.6 : 1), at); n3.start(0);
-    // Stabilisers rattle a little on big keys
-    if (big) { const n4 = noise(), f4 = oc.createBiquadFilter(); f4.type = "bandpass"; f4.frequency.value = 2800; f4.Q.value = 3; n4.connect(f4); env(f4, 0.15, 0.04, at + 0.012); n4.start(0); }
-    // A typewriter's bell, on Enter
-    if (S.bell && kind === "enter") { const b = oc.createOscillator(); b.frequency.value = 2093; env(b, 0.25, 0.6, 0.03); b.start(0); }
+// ----- The real recordings -----
+// Each key's Linux/PC key code (what the recordings are named by), from the key's place on the keyboard
+const KEY_CODES = { Escape: 1, Minus: 12, Equal: 13, Backspace: 14, Tab: 15, BracketLeft: 26, BracketRight: 27, Enter: 28, ControlLeft: 29, Semicolon: 39, Quote: 40,
+  Backquote: 41, ShiftLeft: 42, Backslash: 43, Comma: 51, Period: 52, Slash: 53, ShiftRight: 54, NumpadMultiply: 55, AltLeft: 56, Space: 57, CapsLock: 58, NumLock: 69,
+  ScrollLock: 70, Numpad7: 71, Numpad8: 72, Numpad9: 73, NumpadSubtract: 74, Numpad4: 75, Numpad5: 76, Numpad6: 77, NumpadAdd: 78, Numpad1: 79, Numpad2: 80, Numpad3: 81,
+  Numpad0: 82, NumpadDecimal: 83, IntlBackslash: 86, F11: 87, F12: 88, NumpadEnter: 96, ControlRight: 97, NumpadDivide: 98, PrintScreen: 99, AltRight: 100, Home: 102,
+  ArrowUp: 103, PageUp: 104, ArrowLeft: 105, ArrowRight: 106, End: 107, ArrowDown: 108, PageDown: 109, Insert: 110, Delete: 111, Pause: 119, MetaLeft: 125, MetaRight: 125, ContextMenu: 125 };
+"1234567890".split("").forEach((d, i) => (KEY_CODES["Digit" + d] = 2 + i));
+[["QWERTYUIOP", 16], ["ASDFGHJKL", 30], ["ZXCVBNM", 44]].forEach(([row, at]) => row.split("").forEach((c, i) => (KEY_CODES["Key" + c] = at + i)));
+for (let i = 1; i <= 10; i++) KEY_CODES["F" + i] = 58 + i;
+// Where each key sits, left to right (-1 … 1), for the stereo (rows of the Model M, like Bucklespring)
+const KEY_ROWS = [[0x01, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0x6f, 0x6b, 0x6d, 0x47, 0x48, 0x49, 0x4e],
+  [0x29, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x4b, 0x4c, 0x4d],
+  [0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x2b, 0x4f, 0x50, 0x51, 0x60],
+  [0x3a, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x1c, 0x52, 0x53],
+  [0x2a, 0x56, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36], [0x1d, 0x7d, 0x5b, 0x38, 0x39, 0x64, 0x61, 0x67]];
+const keyPan = code => { for (const r of KEY_ROWS) { const i = r.indexOf(code); if (i >= 0) return ((i + 0.5) / r.length) * 2 - 1; } return 0; };
+const hex2 = n => n.toString(16).padStart(2, "0");
+async function loadRealKeys(sw) {
+  const base = KEY_SWITCHES[sw].real, bank = { real: true, press: {}, release: {} };
+  keyCtx ??= new AudioContext();
+  const codes = [...new Set([...Object.values(KEY_CODES), 0x31])];
+  await Promise.all(codes.flatMap(code => [[1, "press"], [0, "release"]].map(async ([n, kind]) => {
+    try { bank[kind][code] = await keyCtx.decodeAudioData(await (await fetch(`${base}${hex2(code)}-${n}.ogg`)).arrayBuffer()); } catch {}
+  })));
+  return bank;
+}
+// A Mechvibes pack: one recording, cut into each key's press and release
+async function loadPackKeys(sw) {
+  const base = KEY_SWITCHES[sw].pack, bank = { real: true, press: {}, release: {} };
+  keyCtx ??= new AudioContext();
+  const [all, keys] = await Promise.all([
+    fetch(base + "sound.ogg").then(r => r.arrayBuffer()).then(b => keyCtx.decodeAudioData(b)),
+    fetch(base + "keys.json").then(r => r.json())
+  ]);
+  const cut = (from, to) => {
+    const r = all.sampleRate, a = Math.max(0, Math.round(from / 1000 * r)), n = Math.max(1, Math.min(all.length, Math.round(to / 1000 * r)) - a);
+    const out = keyCtx.createBuffer(1, n, r), d = out.getChannelData(0), src = all.getChannelData(0);
+    d.set(src.subarray(a, a + n));
+    const fade = Math.min(n, Math.round(r * 0.004));   // a tiny fade at the end, so it never clicks
+    for (let i = 0; i < fade; i++) d[n - 1 - i] *= i / fade;
+    return out;
+  };
+  for (const [code, t] of Object.entries(keys)) {
+    const n = KEY_CODES[code];
+    if (n == null || bank.press[n]) continue;
+    bank.press[n] = cut(t[0], t[1]);
+    bank.release[n] = cut(t[2], t[3]);
   }
-  return oc.startRendering();
+  return bank;
 }
 async function loadKeySwitch(sw) {
+  if (!KEY_SWITCHES[sw]) sw = "modelm";
   if (keyBank[sw]) return keyBank[sw];
-  const bank = { down: [], up: [], space: [], enter: [] };
-  for (const kind of Object.keys(bank)) for (let i = 0; i < (kind === "down" ? 6 : 3); i++) bank[kind].push(await makeKeySound(sw, kind));
-  return (keyBank[sw] = bank);
+  return (keyBank[sw] = await (KEY_SWITCHES[sw].pack ? loadPackKeys(sw) : loadRealKeys(sw)));
 }
-function playKey(kind) {
+function playKey(kind, code) {
   const K = addon("keys");
-  const bank = keyBank[K.switch];
+  const bank = keyBank[KEY_SWITCHES[K.switch] ? K.switch : "modelm"];
   if (!K.on || !bank || (kind === "up" && !K.up)) return;
   keyCtx ??= new AudioContext();
   if (keyCtx.state === "suspended") keyCtx.resume();
-  const list = bank[kind] || bank.down, src = keyCtx.createBufferSource(), g = keyCtx.createGain();
-  src.buffer = list[Math.floor(Math.random() * list.length)];
-  src.playbackRate.value = 0.96 + Math.random() * 0.08;
-  g.gain.value = (K.volume / 100) * (0.85 + Math.random() * 0.3);
-  src.connect(g).connect(keyCtx.destination);
+  // This key's own recording (a key with none borrows N's), placed where the key sits
+  const n = KEY_CODES[code] ?? 0x31, list = kind === "up" ? bank.release : bank.press;
+  const buf = list[n] || list[0x31];
+  if (!buf) return;
+  const src = keyCtx.createBufferSource(), g = keyCtx.createGain(), pan = keyCtx.createStereoPanner();
+  src.buffer = buf;
+  src.playbackRate.value = 0.985 + Math.random() * 0.03;
+  g.gain.value = (K.volume / 100) * 1.4 * (KEY_SWITCHES[K.switch]?.gain || 1);
+  pan.pan.value = keyPan(n) * 0.5;
+  src.connect(g).connect(pan).connect(keyCtx.destination);
   src.start();
 }
-const keyKind = k => (k === " " ? "space" : k === "Enter" || k === "Backspace" ? "enter" : "down");
+const keyKind = () => "down";
 // Typing in Aquaris itself…
-addEventListener("keydown", e => { if (!e.repeat && !(e.target?.localName === "browser")) playKey(keyKind(e.key)); }, true);
-addEventListener("keyup", e => { if (!(e.target?.localName === "browser")) playKey("up"); }, true);
+addEventListener("keydown", e => { if (!e.repeat && !(e.target?.localName === "browser")) playKey(keyKind(e.key), e.code); }, true);
+addEventListener("keyup", e => { if (!(e.target?.localName === "browser")) playKey("up", e.code); }, true);
 // …and in the websites in its windows (a tiny listener in each page tells Aquaris a key was pressed)
 // App windows' pages talk to Aquaris through their group's messenger ("browsers"), not the window's own
 const pageMessages = () => window.getGroupMessageManager?.("browsers") || window.messageManager;
-const KEY_LISTENER = "data:application/javascript," + encodeURIComponent(`addEventListener("keydown", e => { if (!e.repeat) sendAsyncMessage("Aquaris:Key", { k: e.key, up: false }); }, true); addEventListener("keyup", e => sendAsyncMessage("Aquaris:Key", { k: e.key, up: true }), true);`);
+const KEY_LISTENER = "data:application/javascript," + encodeURIComponent(`addEventListener("keydown", e => { if (!e.repeat) sendAsyncMessage("Aquaris:Key", { k: e.key, c: e.code, up: false }); }, true); addEventListener("keyup", e => sendAsyncMessage("Aquaris:Key", { k: e.key, c: e.code, up: true }), true);`);
 let keyListening = false;
 function applyKeySounds() {
   const K = addon("keys");
@@ -333,14 +360,19 @@ function applyKeySounds() {
   if (!inChrome || !K.on || keyListening) return;
   keyListening = true;
   pageMessages().loadFrameScript(KEY_LISTENER, true);
-  pageMessages().addMessageListener("Aquaris:Key", m => playKey(m.data.up ? "up" : keyKind(m.data.k)));
+  pageMessages().addMessageListener("Aquaris:Key", m => playKey(m.data.up ? "up" : keyKind(m.data.k), m.data.c));
 }
+// You found the made-up sounds didn't sound real: your keyboard moves to the Model M once
+readyHooks.push(() => { const K = settings.aquarisAddons?.keys; if (K && !K.gotModelM) setAddon("keys", { switch: "modelm", gotModelM: true }); });
+// The made-up Typewriter is gone (only real recordings now)
+readyHooks.push(() => { if (!KEY_SWITCHES[addon("keys").switch]) setAddon("keys", { switch: "modelm" }); });
 ADDON_SETTINGS.keys = redraw => {
   const K = addon("keys"), box = html("div", "ao-set");
   const sw = html("div", "seg");
   for (const [id, s] of Object.entries(KEY_SWITCHES)) {
     const b = html("button", id === K.switch ? "on" : "", s.name);
-    b.addEventListener("click", async () => { await setAddon("keys", { switch: id }); await loadKeySwitch(id); playKey("down"); redraw(); });
+    b.title = s.about;
+    b.addEventListener("click", async () => { await setAddon("keys", { switch: id }); await loadKeySwitch(id); playKey("down", "KeyJ"); redraw(); });
     sw.append(b);
   }
   box.append(row("Switches", sw));
@@ -352,6 +384,8 @@ ADDON_SETTINGS.keys = redraw => {
   box.append(up);
   const test = Object.assign(html("input", "ao-input"), { placeholder: "Type here to try them…" });
   box.append(row("Try it", test));
+  const S = KEY_SWITCHES[K.switch] || KEY_SWITCHES.modelm;
+  box.append(html("p", "hint", `${S.about}. ` + (S.pack ? "Real recordings of every key, from the Mechvibes sound packs by Hai Nguyen (MIT licence)." : "Real recordings of an IBM Model M buckling-spring keyboard, every key on its own, from Bucklespring by Ico Doornekamp (GPL-2.0).")));
   return box;
 };
 
@@ -360,7 +394,7 @@ ADDON_SETTINGS.keys = redraw => {
 // ======================================================================================
 // A teleprompter: write or paste your script, then it scrolls smoothly at the speed you set, big
 // enough to read from a distance. Mirror mode flips it for teleprompter glass.
-OWN_APPS.push({ id: "prompter", name: "Prompter", about: "A teleprompter for videos and talks", color: "#0f172a", ui: "film", own: true, pre: true, size: [900, 620] });
+OWN_APPS.push({ id: "prompter", name: "Prompter", about: "A teleprompter for videos and talks", color: "#0f172a", ui: "film", own: true, size: [900, 620] });   // in the Aqua Store now, not built in
 const prompts = () => settings.aquarisPrompts || [];
 function buildPrompter(page, win) {
   setHTML(page, `<div class="pr mx-split">
@@ -478,7 +512,7 @@ ownBuilders.prompter = buildPrompter;
 drawIcons();
 
 // ======================================================================================
-// The dock's glass, for the things add-ons put on screen (the wallpaper menu, Ripple, Aqua Bar's
+// The dock's glass, for the things add-ons put on screen (the wallpaper menu, Aqua Bar's
 // islands, the Prompter): read from the dock itself, so it matches in every look
 function copyDockGlass() {
   const cs = getComputedStyle($("#dock")), b = document.body.style;

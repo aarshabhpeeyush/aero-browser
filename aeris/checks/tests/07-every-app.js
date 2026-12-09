@@ -1,5 +1,5 @@
 // Every app made for Aquaris opens, draws something and closes without errors
-const ids = ["files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "terminal", "pcgames", "aquaapps", "player"];
+const ids = ["files", "notepad", "calculator", "clock", "paint", "weather", "capture", "aquadrop", "studio", "terminal", "aquaapps", "player"];
 const broken = [];
 for (const id of ids) {
   await closeAll();

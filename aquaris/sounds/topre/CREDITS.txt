@@ -1,0 +1,3 @@
+Recording: "topre-purple-hybrid-pbt" sound pack from Mechvibes by Hai Nguyen
+https://github.com/hainguyents13/mechvibes (MIT licence, see LICENSE)
+Shrunk to mono Opus 64 kbps for Aquaris; key timings kept from its config.json.

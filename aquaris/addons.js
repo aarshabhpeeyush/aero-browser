@@ -7,7 +7,7 @@
 const ADDON_DEFAULTS = {
   bar: { on: false, style: "islands", height: 36, left: ["launcher", "workspaces", "title"], center: ["clock"], right: ["media", "weather", "cpu", "memory", "wifi", "volume", "battery", "bell", "control"], text: "Stay curious",
     colour: "glass", custom: "#1e293b", opacity: 90, radius: 12, textSize: 13, shadow: true, iconsOnly: false, clock: "24", seconds: false, showDate: true, ws: "numbers", titleWidth: 360 },
-  tiler: { on: false, layout: "dwindle", gap: 8, outer: 8, ratio: 0.55, floatNew: false,
+  tiler: { on: false, layout: "dwindle", gap: 8, outer: 8, ratio: 0.55, floatNew: false, pc: "new",
     border: true, borderColour: "", borderWidth: 2, dim: 0, corners: 12, animate: true }
 };
 const addon = id => ({ ...ADDON_DEFAULTS[id], ...(settings.aquarisAddons?.[id] || {}) });
@@ -238,15 +238,16 @@ function retile(force) {
     if (tileSig) { for (const w of wins) delete w.tileRect; tileSig = ""; }
     return;
   }
-  const list = tileable();
+  const list = tileable(), pcs = pcTileable();
   for (const w of list) if (!tileOrder.includes(w.id)) {
     // A new window: float it if you chose that, otherwise it joins after the one you were using
     if (T.floatNew && !w.tileRect && w.seenByTiler !== true) { w.seenByTiler = true; w.floating = true; continue; }
     w.seenByTiler = true;
     tileOrder.push(w.id);
   }
-  tileOrder = tileOrder.filter(id => wins.some(w => w.id === id));
-  const order = tileOrder.map(id => list.find(w => w.id === id)).filter(Boolean);
+  for (const p of pcs) if (!tileOrder.includes(p.id)) tileOrder.push(p.id);
+  tileOrder = tileOrder.filter(id => wins.some(w => w.id === id) || pcTiles.has(id));
+  const order = tileOrder.map(id => list.find(w => w.id === id) || pcs.find(p => p.id === id)).filter(Boolean);
   const d = deskRect();
   const sig = [order.map(w => w.id).join(","), T.layout, T.gap, T.outer, T.ratio, d.width, d.height, dockSpace()].join("|");
   if (!force && sig === tileSig) return;
@@ -256,6 +257,7 @@ function retile(force) {
   order.forEach((w, i) => {
     const r = rects[i];
     if (!r) return;
+    if (w.pc) { pcPlace(w, r); return; }
     w.rect = r;
     w.tileRect = { ...r };
     w.snapped = false;
@@ -264,6 +266,84 @@ function retile(force) {
   });
   if (T.layout === "monocle") { const f = activeWin(); if (f) focusWin(f); }
 }
+
+// ----- Real PC windows (Windows and Linux) -----
+// Program windows on Aquaris's screen get tiles too, but only ones you can resize: a game that keeps
+// one fixed size is never touched. If a window ends up away from its tile (you dragged it, or the
+// program moved it by itself, like some games do), the tiler lets it go and leaves it alone.
+const pcTiles = new Map(), pcFreed = new Set(), pcSelfMovers = new Set();
+const pcCan = () => (onWindows || onLinux) && addon("tiler").on && addon("tiler").pc !== "off";
+const pcTileable = () => pcCan() ? [...pcTiles.values()].filter(p => !pcFreed.has(p.id)) : [];
+const pcScale = () => devicePixelRatio || 1;
+function pcPlace(p, r) {
+  const d = deskRect(), k = pcScale();
+  const want = { x: Math.round((mozInnerScreenX + d.left + r.x) * k), y: Math.round((mozInnerScreenY + d.top + r.y) * k), w: Math.round(r.w * k), h: Math.round(r.h * k) };
+  p.tileRect = { ...r };
+  p.placedAt = Date.now(); p.settled = false;
+  system("placeWin", { id: p.id.slice(3), ...want }).then(got => { if (got) p.want = got; else pcTiles.delete(p.id); }).catch(() => {});
+}
+const pcFar = (a, b) => !a || !b || Math.abs(a.x - b.x) > 10 || Math.abs(a.y - b.y) > 10 || Math.abs(a.w - b.w) > 10 || Math.abs(a.h - b.h) > 10;
+let pcBusy = false, pcStarted = Date.now() - performance.now();
+async function pcPoll() {
+  if (pcBusy || !pcCan() || document.hidden) { if (!pcCan() && pcTiles.size) { pcTiles.clear(); tilerKick(true); } return; }
+  pcBusy = true;
+  try {
+    const T = addon("tiler"), k = pcScale();
+    let found = await system("pcWindows", { exclude: Services.appinfo.processID, since: T.pc === "new" ? Math.round(pcStarted) : 0,
+      x: Math.round(mozInnerScreenX * k), y: Math.round(mozInnerScreenY * k), w: Math.round(innerWidth * k), h: Math.round(innerHeight * k) });
+    found = (Array.isArray(found) ? found : found ? [found] : []).filter(f => f && f.id);
+    let changed = false;
+    const seen = new Set();
+    for (const f of found) {
+      if (pcSelfMovers.has(f.exe)) continue;
+      const id = "pc:" + f.id;
+      seen.add(id);
+      const now = { x: f.x, y: f.y, w: f.w, h: f.h };
+      let p = pcTiles.get(id);
+      if (!p) { pcTiles.set(id, p = { id, pc: true, title: f.title, exe: f.exe }); if (!pcFreed.has(id)) changed = true; continue; }
+      p.title = f.title;
+      if (pcFreed.has(id) || !p.placedAt) continue;
+      // Just placed: wait for it to settle, then remember where it really is
+      if (!p.settled) { if (Date.now() - p.placedAt > 700) { p.want = now; p.settled = true; } continue; }
+      if (f.mouse) { if (pcFar(now, p.want)) p.dragged = true; continue; }
+      if (!pcFar(now, p.want)) { p.dragged = false; continue; }
+      // It's somewhere else now: let it go
+      pcFreed.add(id); changed = true;
+      if (!p.dragged && onWindows) {
+        pcSelfMovers.add(f.exe);
+        toast({ title: "Tide Tiler", body: `${f.exe} moves its own window, so Tide Tiler will leave it alone.` });
+      }
+    }
+    for (const id of [...pcTiles.keys()]) if (!seen.has(id)) { pcTiles.delete(id); changed = true; }
+    if (changed) tilerKick(true);
+  } catch (e) {
+    if (!pcPoll.warned) { pcPoll.warned = true; console.warn("Tide Tiler (PC windows):", e); }
+  } finally { pcBusy = false; }
+}
+setInterval(pcPoll, onLinux ? 2000 : 1500);
+
+// ----- Aquaris owning its screen (Windows) -----
+// While Aquaris fills the screen, the Windows taskbar on that screen stays hidden: otherwise it pops
+// up over Aquaris's dock whenever a real program is in front. It comes back the moment Aquaris
+// leaves full screen, is minimised or closes (the helper also puts it back when Aquaris stops).
+// The automatic checks never touch the real taskbar (they pretend, with aqTakeoverTest).
+const aqInChecks = inChrome && Services.prefs.getBoolPref("aeris.aquaris.checks", false);
+const aqScreenRect = () => { const k = devicePixelRatio || 1; return { x: Math.round(mozInnerScreenX * k), y: Math.round(mozInnerScreenY * k), w: Math.round(innerWidth * k), h: Math.round(innerHeight * k) }; };
+const aqOwnsScreen = () => onWindows && (!aqInChecks || window.aqTakeoverTest) && !document.hidden &&
+  (window.fullScreen || (innerWidth >= screen.width - 2 && innerHeight >= screen.height - 2));
+let aqBarHidden = false;
+function aqTaskbar() {
+  const own = aqOwnsScreen();
+  if (own) { system("barHide", aqScreenRect()).then(() => { aqBarHidden = true; }).catch(() => {}); }
+  else if (aqBarHidden) { aqBarHidden = false; system("barShow").catch(() => {}); }
+}
+if (onWindows) {
+  setInterval(aqTaskbar, 2000);
+  addEventListener("resize", () => setTimeout(aqTaskbar, 300));
+  document.addEventListener("visibilitychange", aqTaskbar);
+  addEventListener("unload", () => { if (aqBarHidden) system("barShow").catch(() => {}); });
+}
+
 function styleTiler() {
   const T = addon("tiler"), b = document.body;
   b.classList.toggle("tiling", T.on);
@@ -373,52 +453,6 @@ const ADDON_INFO = [
 ];
 // Pages in the Add-ons app that aren't add-ons: { id, name, ui, heading, draw(pane, redraw) }
 const ADDON_PAGES = [];
-function buildAddons(page, win) {
-  setHTML(page, `<div class="mx-split"><aside class="mx-side ao-side"></aside><main class="mx-pane ao-pane"></main></div>`);
-  const side = page.querySelector(".ao-side"), pane = page.querySelector(".ao-pane");
-  let pick = ADDON_INFO[0][0];
-  const draw = () => {
-    side.textContent = "";
-    side.append(html("small", "mx-side-h", "Add-ons"));
-    for (const [id, name, , ui] of ADDON_INFO) {
-      const b = html("button", "mx-item" + (id === pick ? " on" : ""));
-      setHTML(b, icon(ui));
-      b.append(html("span", "", name));
-      if (addon(id).on) b.append(html("i", "mx-dot"));
-      b.addEventListener("click", () => { pick = id; draw(); });
-      side.append(b);
-    }
-    // Extra pages (like Browser extensions), under their own heading
-    for (const [heading, pages] of Object.entries(Object.groupBy(ADDON_PAGES, p => p.heading))) {
-      side.append(html("small", "mx-side-h", heading));
-      for (const p of pages) {
-        const b = html("button", "mx-item" + (p.id === pick ? " on" : ""));
-        setHTML(b, icon(p.ui));
-        b.append(html("span", "", p.name));
-        b.addEventListener("click", () => { pick = p.id; draw(); });
-        side.append(b);
-      }
-    }
-    const extra = ADDON_PAGES.find(p => p.id === pick);
-    if (extra) { pane.textContent = ""; extra.draw(pane, draw); return; }
-    const [id, name, about] = ADDON_INFO.find(x => x[0] === pick);
-    const A = addon(id);
-    pane.textContent = "";
-    const head = html("div", "mx-group");
-    const r = html("label", "mx-row");
-    const t = html("div", "mx-row-text");
-    t.append(html("b", "", name), html("small", "", about));
-    const box = Object.assign(html("input", "mx-switch"), { type: "checkbox", checked: A.on });
-    box.addEventListener("change", async () => { await setAddon(id, { on: box.checked }); draw(); });
-    r.append(t, box);
-    head.append(r);
-    pane.append(head);
-    if (A.on) { const s = ADDON_SETTINGS[id](draw); s.classList.add("mx-group", "mx-form"); pane.append(s); }
-  };
-  draw();
-  win.drawAddons = draw;
-  win.addonsShow = id => { pick = id; draw(); };
-}
 const seg = (opts, value, pick) => {
   const s = html("div", "seg");
   for (const [v, label] of opts) {
@@ -544,6 +578,10 @@ const ADDON_SETTINGS = {
     cb.addEventListener("change", () => setAddon("tiler", { floatNew: cb.checked }));
     fl.append(html("span", "", "New windows float (tile them with Alt+Shift+Space)"), cb);
     box.append(fl);
+    if (onWindows || onLinux) {
+      box.append(row("PC windows", seg([["new", "Opened while Aquaris runs"], ["all", "All programs"], ["off", "Off"]], T.pc, v => setAddon("tiler", { pc: v }).then(redraw))));
+      box.append(html("p", "hint", "Real programs get tiles too, but only ones you can resize. Games that keep one size are never touched, and a program that moves its own window is let go." + (onLinux ? " On Linux this needs wmctrl, and works with X11 windows." : "")));
+    } else box.append(html("p", "hint", "Tiling real programs isn't possible on a Mac: macOS doesn't let apps move other apps' windows without special permission."));
     const set = (c, again) => setAddon("tiler", c).then(again ? redraw : undefined);
     box.append(lookBox("tiler", L => {
       L.append(toggle("A border around the window you're using", T.border, v => set({ border: v }, true)));
@@ -571,11 +609,11 @@ const ADDON_SETTINGS = {
     return box;
   }
 };
-ownBuilders.addons = buildAddons;
 
-// Start (and again when settings sync in from the other device)
+// Start: once your settings have loaded, every add-on is put the way you left it (and again when
+// settings sync in from the other device)
 applyAddons();
-drawBarWeather();
+readyHooks.push(() => { applyAddons(); drawBarModules(); drawBarWeather(); });
 storeHooks.push(changes => { if ("aquarisAddons" in changes) setTimeout(() => { applyBar(); tilerKick(true); }, 0); });
 
 // For Aquaris's own tests

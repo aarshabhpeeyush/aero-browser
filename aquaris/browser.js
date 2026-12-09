@@ -1,8 +1,8 @@
 // Which browser web pages open in: Aeris (built into Aquaris) or Meridian (the professional
-// browser, installed on its own). With Meridian, links, web searches, Spotlight, Ripple and Aqua all
+// browser, installed on its own). With Meridian, links, web searches, Spotlight and Aqua all
 // open pages in Meridian, and a Meridian app sits on the desktop. On an iPad it's always Aeris.
 
-const MERIDIAN_APP = { id: "meridian", name: "Meridian", about: "Open the Meridian browser", color: "#2f3b52", image: "meridian.png", own: true, pre: true, external: true };
+const MERIDIAN_APP = { id: "meridian", name: "MeridiLite", about: "Meridian inside Aquaris: calm, simple and professional", color: "#2f3b52", image: "meridian.png", own: true, pre: true, external: true };
 const useMeridian = () => inChrome && settings.aquarisBrowser === "meridian";
 // Where meridian.exe is: the one you picked, or the usual places
 async function meridianPath() {
@@ -51,8 +51,8 @@ openApp = function (app, ...rest) {
 // ----- Settings: the "Web browser" part -----
 function browserSettingsSection() {
   return `<section class="computer-only"><h3>Web browser</h3>
-    <p class="hint">Where links and web searches open. Both can open inside Aquaris as a window with tabs; the real Meridian app is installed on its own (pick meridian.exe below).</p>
-    <div class="seg" id="setBrowser"><button data-v="aeris">Aeris</button><button data-v="meridian">Meridian</button></div>
+    <div class="row between"><span>Default browser</span><div class="seg" id="setBrowser"><button data-v="aeris">Aerlite</button><button data-v="meridian">MeridiLite</button></div></div>
+    <p class="hint">Links, web searches and Spotlight open in your default browser. Aerlite and MeridiLite are separate apps: get the other one in the Aqua Store too if you'd like both.</p>
     <div class="row between"><span>Aeris opens</span><div class="seg" id="setAerisMode"><button data-v="inside">Inside Aquaris</button><button data-v="window">In its own window</button></div></div>
     <p class="hint">Inside Aquaris, Aeris is a window with tabs like your other apps. In its own window you get all of Aeris: extensions, history, downloads and the side panel.</p>
     <div class="row between"><span>Meridian opens</span><div class="seg" id="setMeridianMode"><button data-v="inside">Inside Aquaris</button><button data-v="app">The real Meridian app</button></div></div>
@@ -72,6 +72,7 @@ function wireBrowserSettings(page) {
     const v = e.target.closest("[data-v]")?.dataset.v;
     if (!v) return;
     if (v === "meridian" && settings.aquarisMeridianMode === "app" && !(await meridianPath())) toast({ title: "Meridian", body: "Pick meridian.exe first (Find Meridian…)." });
+    await getBrowser(v);
     await save({ aquarisBrowser: v });
     drawIcons(); drawDock(); show();
   });
@@ -87,13 +88,29 @@ function wireBrowserSettings(page) {
     const paths = await aquarisPick({ title: "Find meridian.exe", filters: OS === "WINNT" ? [{ title: "Programs", exts: ["exe"] }] : [] });
     if (!paths?.[0]) return;
     if (!/meridian(\.exe)?$/i.test(paths[0])) return toast({ title: "Meridian", body: "That isn't meridian.exe." });
+    await getBrowser("meridian");
     await save({ aquarisMeridianPath: paths[0], aquarisBrowser: "meridian" });
     drawIcons(); drawDock(); show();
   });
   show();
 }
 
-// The Meridian app shows only while Meridian is the browser
+// Aerlite and MeridiLite are separate apps: you can have one or both. Aerlite comes with Aquaris;
+// MeridiLite is in the Aqua Store. Your default browser is always installed (picking it gets it).
+const hasBrowser = id => id === "aeris" ? !settings.aquarisRemoved.includes("aeris") : settings.aquarisGot.includes(id) && !settings.aquarisRemoved.includes(id);
+const installedBrowsers = () => [AERIS_APP, MERIDIAN_APP].filter(a => hasBrowser(a.id));
+async function getBrowser(id) {
+  if (hasBrowser(id)) return;
+  await save({ aquarisRemoved: settings.aquarisRemoved.filter(i => i !== id), aquarisGot: id === "aeris" ? settings.aquarisGot : [...new Set([...settings.aquarisGot, id])] });
+}
+readyHooks.push(async () => {
+  if (!inChrome) return;
+  // Before, MeridiLite only showed while it was the browser (or where outside links went)
+  if (settings.aquarisLinksIn === "meridilite" && settings.aquarisBrowser !== "meridian" && !settings.aquarisLinksMoved) await getBrowser("meridian");
+  if (!settings.aquarisLinksMoved) await save({ aquarisLinksMoved: true });
+  await getBrowser(settings.aquarisBrowser === "meridian" ? "meridian" : "aeris");
+  drawIcons(); drawDock();
+});
 OWN_APPS.push(MERIDIAN_APP);
 drawIcons();
 drawDock();

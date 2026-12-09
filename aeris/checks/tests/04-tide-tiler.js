@@ -1,7 +1,7 @@
 // Tide Tiler tiles windows (even with the ticking Clock open) and fills the gap after a minimise
 await closeAll();
 const before = JSON.stringify(T.addon("tiler"));
-await T.setAddon("tiler", C({ on: true, floatNew: false, layout: "dwindle", ratio: 0.55, gap: 8, outer: 8 })); await wait(400);
+await T.setAddon("tiler", C({ on: true, pc: "off", floatNew: false, layout: "dwindle", ratio: 0.55, gap: 8, outer: 8 })); await wait(400);
 openApp("clock"); await wait(500);
 openApp("notepad"); await wait(500);
 openApp("calculator"); await wait(1500);

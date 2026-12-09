@@ -4,6 +4,16 @@
 (() => {
   const link = document.getElementById("aeroTheme");
   if (!link) return;
+  // Aerlite (Aeris inside Aquaris) gives its New Tab its own theme in the address (#aerlite=aqua),
+  // so it matches Aerlite's top bar instead of the real Aeris's theme
+  const AERLITE = { aqua: "/aerlite-newtab/aqua.css", dark: "/aerlite-newtab/dark.css", dorfic: "/themes/dorfic/newtab.css" };
+  const aerlite = () => new URLSearchParams(location.hash.slice(1)).get("aerlite");
+  if (aerlite()) {
+    const set = () => { link.href = AERLITE[aerlite()] || AERLITE.aqua; };
+    set();
+    addEventListener("hashchange", set);
+    return;
+  }
   let blobUrl = null;
   async function apply() {
     const [{ custom }, { theme }] = await Promise.all([

@@ -34,6 +34,7 @@ fs.mkdirSync(profile); fs.mkdirSync(linked);
 fs.writeFileSync(path.join(profile, "user.js"), [
   `user_pref("marionette.port", ${PORT});`,
   `user_pref("aeris.aquaris.testKeepWindows", true);`,
+  `user_pref("aeris.aquaris.checks", true);`,
   `user_pref("aeris.aquaris.aerisProfile", ${JSON.stringify(linked.replace(/\\/g, "/"))});`,
   `user_pref("browser.shell.checkDefaultBrowser", false);`,
   `user_pref("dom.disable_open_during_load", false);`,
@@ -45,8 +46,9 @@ fs.writeFileSync(path.join(profile, "user.js"), [
   `user_pref("datareporting.policy.dataSubmissionEnabled", false);`
 ].join("\n") + "\n");
 
-const env = { ...process.env, MOZ_HEADLESS: "1", MOZ_MARIONETTE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1", MOZ_HEADLESS_WIDTH: "1366", MOZ_HEADLESS_HEIGHT: "800" };
-const browser = spawn(args.app, ["-headless", "-marionette", "-no-remote", "-profile", profile], { env, stdio: "ignore", detached: process.platform !== "win32" });
+// --visible shows the window on the real screen, with the real graphics chip (for speed checks)
+const env = { ...process.env, MOZ_MARIONETTE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1", ...(args.visible ? {} : { MOZ_HEADLESS: "1", MOZ_HEADLESS_WIDTH: "1366", MOZ_HEADLESS_HEIGHT: "800" }) };
+const browser = spawn(args.app, [...(args.visible ? [] : ["-headless"]), "-marionette", "-no-remote", "-profile", profile], { env, stdio: "ignore", detached: process.platform !== "win32" });
 const stop = () => {
   try {
     if (process.platform === "win32") spawnSync("taskkill", ["/T", "/F", "/PID", String(browser.pid)], { stdio: "ignore" });

@@ -31,7 +31,9 @@ function markAddonsOn() {
     if (addon(b.dataset.addon)?.on) b.append(html("i", "mx-dot"));
   }
 }
-const addonList = () => [...ADDON_INFO.map(([id, name, , ui]) => ({ id, name, ui })), ...ADDON_PAGES.map(p => ({ id: p.id, name: p.name, ui: p.ui }))];
+// Tools for working first, then pages like Browser extensions, then the just-for-fun ones (Extras)
+const addonList = () => [...ADDON_INFO.filter(x => !x[5]).map(([id, name, , ui]) => ({ id, name, ui })), ...ADDON_PAGES.map(p => ({ id: p.id, name: p.name, ui: p.ui })),
+  ...ADDON_INFO.filter(x => x[5]).map(([id, name, , ui]) => ({ id, name, ui, extra: true }))];
 
 // Settings: a section for each add-on, after the usual ones, under an "Add-ons" heading
 const _drawSettingsSide = drawSettingsSide;
@@ -55,6 +57,9 @@ drawSettingsSide = function (page) {
   let first = null;
   for (const b of list.querySelectorAll(".mx-item")) if (names.has(b.dataset.name)) { b.dataset.addon = names.get(b.dataset.name); first ??= b; }
   if (first) first.before(html("small", "mx-side-h set-addons-h", "Add-ons"));
+  const firstExtra = addonList().find(a => a.extra);
+  const fx = firstExtra && list.querySelector(`.mx-item[data-addon="${firstExtra.id}"]`);
+  if (fx && !list.querySelector(".set-extras-h")) fx.before(html("small", "mx-side-h set-extras-h", "Extras"));
   markAddonsOn();
 };
 

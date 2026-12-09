@@ -84,6 +84,9 @@ const windowHooks = [], spotlightHooks = [];
 // share.js adds "Send to iPad" to right-click menus
 const pageMenuHooks = [], appMenuHooks = [];
 const storeHooks = [];
+// Run once your saved settings have loaded (add-ons switch on here, not before, or they'd all
+// look "off" for a moment and stay that way)
+const readyHooks = [];
 
 const store = {
   data: {},
@@ -159,7 +162,6 @@ const DEFAULTS = {
   aquarisDrops: [],           // AquaDrop: what was sent and received (no file contents)
   aquarisMyThemes: [],        // Theme Studio: your own themes
   aquarisAddons: {},          // Add-ons: { bar, tiler, spotlight, island… } each { on, …its settings }
-  aquarisRippleHits: {},      // Ripple: how often you picked each result (they come first)
   aquarisWallLib: [],         // your own wallpapers: { id, name, thumb } (the pictures are in Aquaris's storage)
   aquarisWallShow: null,      // wallpaper slideshow: { on, minutes, shuffle }
   aquarisPrompts: [],         // Prompter scripts: { id, title, text }
@@ -195,7 +197,13 @@ const aerisNewTab = () => {
 };
 const AERIS_APP = inShell ? { id: "aeris", name: "Aeris", about: "The web browser, with Aeris's New Tab and themes", get url() { return aerisNewTab(); }, browser: true, size: [1060, 720] }
   : onWeb ? { id: "aeris", name: "Browser", about: "Opens the web in a new tab", url: "https://duckduckgo.com/", color: "#2a86e8", ui: "globe", size: [1000, 700] }
-  : { id: "aeris", name: "Aeris", about: "The web browser, with Aeris's New Tab and themes", url: NEW_TAB_URL, browser: true, size: [1180, 760] };
+  : { id: "aeris", name: "Aerlite", about: "Aeris inside Aquaris: a simple browser with three themes", color: "#1e9be8", browser: true, size: [1180, 760],
+      // Aerlite's New Tab carries Aerlite's theme, so it matches the window's top bar
+      get url() { const nt = aerisCoreNewTab(); return nt ? nt + "#aerlite=" + (settings.aquarisAerlite?.theme || "aqua") : NEW_TAB_URL; } };
+// Aeris Core's own New Tab page (about:newtab just points at it)
+function aerisCoreNewTab() {
+  try { return WebExtensionPolicy.getByID("aeris-core@aeris.app")?.getURL("newtab/index.html") || ""; } catch { return ""; }
+}
 // On a computer Aeris opens inside Aquaris (a window with tabs, like every other app) unless you chose
 // the full Aeris in its own window (Settings → Web browser)
 const aerisInside = () => inShell || (inChrome && settings.aquarisAerisMode !== "window");
@@ -208,19 +216,22 @@ const OWN_APPS = [
   { id: "clock", name: "Clock", about: "Time, stopwatch and timer", color: "#2a86e8", ui: "clock", own: true, pre: true, size: [440, 600] },
   { id: "paint", name: "Paint", about: "Draw and paint pictures", color: "#e8487b", ui: "brush", own: true, size: [960, 660] },
   { id: "weather", name: "Weather", about: "Today and the next days, anywhere", color: "#1e9be8", ui: "cloud", own: true, size: [520, 560] },
-  { id: "arcade", name: "Arcade", about: "Three games made for Aquaris", color: "#a35cff", ui: "game", own: true, pre: true, size: [760, 640] },
+  { id: "arcade", name: "Arcade", about: "", color: "#a35cff", ui: "game", own: true, pre: true, size: [760, 640] },   // not an app any more: its games are in the Start menu's Games corner
   { id: "capture", name: "Capture", about: "Screenshots and screen recordings", color: "#e8487b", ui: "camera", own: true, pre: true, size: [620, 560] },
   { id: "aquadrop", name: "AquaDrop", about: "Send links, text and files to your iPad or computer", color: "#14b8a6", ui: "up", own: true, pre: true, size: [560, 600] },
   { id: "studio", name: "Theme Studio", about: "Design your own Aquaris look", color: "#a35cff", ui: "sliders", own: true, pre: true, size: [860, 640] },
-  { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] },
-  { id: "pcgames", name: "PC Games", about: "Your computer's games, started from Aquaris and linked to it", color: "#4f46e5", ui: "pc", own: true, pre: true, size: [760, 600] }
+  { id: "terminal", name: "Terminal", about: "Aquaris commands, and your computer's own shell", color: "#1f2937", ui: "code", own: true, pre: true, size: [820, 520] }
   // (Add-ons are in Settings now: settingsplus.js)
 ];
 // Installed: the ones that come with Aquaris (unless you removed them) and the ones you got
-const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(onWeb && a.id === "pcgames") && a.id !== "meridian").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
+const ownInstalled = () => OWN_APPS.filter(a => !(onWeb && a.id === "files") && !(onWeb && !inShell && (a.id === "capture" || a.id === "aquadrop")) && !(onWeb && a.id === "pcapps") && a.id !== "meridian" && a.id !== "arcade" && a.id !== "studio").filter(a => a.id === "aquaapps" || ((a.pre || settings.aquarisGot.includes(a.id)) && !settings.aquarisRemoved.includes(a.id)));
 const browserName = () => browserApp().name;   // "Aeris" or "Meridian": what menus call the browser
 const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && settings.aquarisBrowser === "meridian" ? MERIDIAN_APP : AERIS_APP);
-const everyApp = () => [browserApp(), ...ownInstalled(), ...allApps(), ...(typeof pcGameApps === "function" ? pcGameApps() : [])];
+// On a computer both browsers are apps of their own (get either or both in the Aqua Store);
+// Settings picks which one is the default. Elsewhere there's just the one browser.
+const ownBrowsers = () => (inChrome && typeof installedBrowsers === "function" ? dockBrowsers() : [browserApp()]);
+const dockBrowsers = () => { const d = browserApp(); return inChrome && typeof installedBrowsers === "function" ? [d, ...installedBrowsers().filter(a => a.id !== d.id)] : [d]; };
+const everyApp = () => [...ownBrowsers(), ...ownInstalled(), ...allApps(), ...(typeof pcGameApps === "function" ? pcGameApps() : []), ...(typeof pcAppApps === "function" ? pcAppApps() : [])];
 // Look up any app, installed or not (for the Aqua Store)
 const anyApp = id => [AERIS_APP, ...OWN_APPS, ...AQUARIS_APPS, ...settings.aquarisApps].find(a => a.id === id);
 const appById = id => everyApp().find(a => a.id === id);
@@ -265,6 +276,12 @@ function loadView(v, url) {
   if (!inChrome) return void (v.src = url);
   v.fixupAndLoadURIString(url, { triggeringPrincipal: ALL_PRINCIPAL() });
 }
+// Back and forward, read from the page's own history (a view's canGoBack only updates in full Firefox tabs)
+const viewHistory = v => { try { const h = v.browsingContext?.sessionHistory; return h ? { i: h.index, n: h.count } : null; } catch { return null; } };
+const viewCanBack = v => { const h = viewHistory(v); return h ? h.i > 0 : !!v.canGoBack; };
+const viewCanFwd = v => { const h = viewHistory(v); return h ? h.i < h.n - 1 : !!v.canGoForward; };
+const viewBack = v => { if (!viewCanBack(v)) return; try { v.browsingContext.goBack(); } catch { v.goBack(); } };
+const viewFwd = v => { if (!viewCanFwd(v)) return; try { v.browsingContext.goForward(); } catch { v.goForward(); } };
 const viewUrl = v => (inChrome ? v.currentURI?.spec : v.src || v.dataset.url) || v.dataset.first || "";
 const viewTitle = v => (inChrome ? v.contentTitle : v.dataset.title) || "";
 const viewLoading = v => (inChrome ? !!v.webProgress?.isLoadingDocument : v.dataset.loading === "1");
@@ -288,7 +305,7 @@ const webIcons = url => {
   } catch { return []; }
 };
 // Aquaris's own apps have designed icons (icons/apps/<id>.svg), each its own object, not a template
-const APP_ART = new Set(["files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "addons", "terminal", "pcgames", "prompter", "aquaapps", "settings", "about", "add"]);
+const APP_ART = new Set(["files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "addons", "terminal", "pcapps", "prompter", "aquaapps", "settings", "about", "add"]);
 function tile(app, size = "") {
   const t = html("span", "tile" + (size ? " " + size : ""));
   if (APP_ART.has(app.id) && !app.image) {
@@ -397,7 +414,10 @@ function makeWindow({ app, title, kind, rect, state = "normal" }) {
   const name = html("span", "title", title);
   bar.append(name);
   const tools = html("span", "tools");
-  setHTML(tools, `<button class="tool t-split" title="Split screen: this on the left, pick what goes on the right">${icon("split")}</button>` +
+  const webApp = kind === "app" && !app.own && !app.browser && app.url;   // a website in a window: it can go back and forward
+  setHTML(tools, (webApp ? `<button class="tool t-back" title="Back (Alt+Left)" disabled>${icon("left")}</button><button class="tool t-fwd" title="Forward (Alt+Right)" disabled>${icon("right")}</button>` : "") +
+    `<button class="tool t-split" title="Split screen: this on the left, pick what goes on the right">${icon("split")}</button>` +
+    (webApp ? `<button class="tool t-copy" title="Copy the link">${icon("copy")}</button>` : "") +
     (kind === "app" ? `<button class="tool t-reload" title="Reload">${icon("reload")}</button><button class="tool t-out" title="Open in the browser">${icon("out")}</button>` : ""));
   bar.append(tools);
   const caption = html("span", "caption");
@@ -525,6 +545,17 @@ function wireWindow(win, bar, caption, tools) {
   bar.addEventListener("dblclick", e => !e.target.closest("button") && maximise(win));
   tools.querySelector(".t-reload")?.addEventListener("click", () => (inChrome && win.view ? win.view.reload() : inShell && win.view ? shell.postMessage({ cmd: "reload", id: win.view.dataset.shell }) : loadApp(win)));
   tools.querySelector(".t-split").addEventListener("click", () => splitScreen(win, "left"));
+  // Back / forward / copy the link, for websites in windows
+  const go = dir => {
+    const v = win.view;
+    if (!v) return;
+    if (inShell) return shell.postMessage({ cmd: dir, id: v.dataset.shell });
+    if (dir === "back") viewBack(v);
+    if (dir === "forward") viewFwd(v);
+  };
+  tools.querySelector(".t-back")?.addEventListener("click", () => go("back"));
+  tools.querySelector(".t-fwd")?.addEventListener("click", () => go("forward"));
+  tools.querySelector(".t-copy")?.addEventListener("click", () => copyLink(win.view ? viewUrl(win.view) : win.app.url));
   tools.querySelector(".t-out")?.addEventListener("click", () => { openInAeris([win.view ? viewUrl(win.view) : win.app.url]); closeWin(win); });
 
   // Moving. Drop at the top edge to maximise, a side for half the screen, a corner for a quarter.
@@ -702,18 +733,24 @@ function cover(win, kind) {
 
 function loadApp(win) {
   win.view?.remove();
-  const v = makeView(win.app.url, win.app.space || mySpace());
+  // A napped app wakes up on the page it was on (the video you were watching), not its first page
+  const url = win.napUrl || win.app.url;
+  win.napUrl = "";
+  const v = makeView(url, win.app.space || mySpace());
   win.view = v;
   win.napped = false;
+  win.rested = false;
   win.loadedOnce = false;
   cover(win, "loading");
   win.body.prepend(v);
-  loadView(v, win.app.url);
+  loadView(v, url);
   if (!inChrome && !inShell) v.addEventListener("load", () => cover(win, null), { once: true });
   drawDock();
 }
 function nap(win) {
   if (win.kind !== "app" || win.napped) return;
+  const here = win.view && viewUrl(win.view);
+  if (here && /^https?:/.test(here)) win.napUrl = here;
   win.view?.remove();
   win.view = null;
   win.napped = true;
@@ -758,7 +795,10 @@ function napCheck(force = false) {
   for (const w of wins) {
     if (w.kind !== "app" || !w.state.startsWith("min") || w.napped) continue;
     if (w.app.music || w.app.browser || settings.aquarisAwake.includes(w.app.id)) continue;
-    if (force || (after && Date.now() - w.minimisedAt > after * 60000)) nap(w);
+    if (force) { nap(w); continue; }
+    // Balanced mode rests minimised apps instead (they keep everything); otherwise only apps
+    // that can't lose anything nap by themselves
+    if (!settings.aquarisBalanced && after && Date.now() - w.minimisedAt > after * 60000 && safeToNap(w)) nap(w);
   }
 }
 setInterval(napCheck, 10000);
@@ -774,7 +814,7 @@ function addBrowserBar(win) {
     <button class="ab-btn" data-a="reload" title="Reload (F5)">${icon("reload")}</button>
     <button class="ab-btn" data-a="home" title="Home">${icon("home")}</button>
     <label class="ab-url"><span class="ab-lock"></span><input spellcheck="false" placeholder="Search DuckDuckGo or type a web address"></label>
-    ${AERIS_PANEL || inShell ? `<button class="ab-btn" data-a="customize" title="Customize Aeris: themes, colours and more">${icon("sliders")}</button>` : ""}
+    ${AERIS_PANEL || inShell || inChrome ? `<button class="ab-btn" data-a="customize" title="Customize Aeris: themes, colours and more">${icon("sliders")}</button>` : ""}
     ${inChrome ? `<button class="ab-btn" data-a="full" title="Open this page in the full Aeris (its own window, with extensions, history and downloads)">${icon("out")}</button>` : ""}`);
   win.body.before(tb);
   win.toolbar = tb;
@@ -796,8 +836,8 @@ function addBrowserBar(win) {
       if (a === "home") shell.postMessage({ cmd: "go", id, url: aerisNewTab() });
       return;
     }
-    if (a === "back" && v.canGoBack) v.goBack();
-    if (a === "forward" && v.canGoForward) v.goForward();
+    if (a === "back") viewBack(v);
+    if (a === "forward") viewFwd(v);
     if (a === "reload") viewLoading(v) ? v.stop() : v.reload();
     if (a === "home") loadView(v, win.app.url);
     if (a === "customize") toggleCustomize(win);
@@ -843,8 +883,8 @@ function updateBrowserBar(win) {
     if (win.url.value !== shown) win.url.value = shown;
   }
   win.toolbar.querySelector(".ab-lock").classList.toggle("secure", url.startsWith("https:"));
-  win.toolbar.querySelector('[data-a="back"]').disabled = !(v && (inChrome ? v.canGoBack : v.dataset.back === "1"));
-  win.toolbar.querySelector('[data-a="forward"]').disabled = !(v && (inChrome ? v.canGoForward : v.dataset.forward === "1"));
+  win.toolbar.querySelector('[data-a="back"]').disabled = !(v && (inChrome ? viewCanBack(v) : v.dataset.back === "1"));
+  win.toolbar.querySelector('[data-a="forward"]').disabled = !(v && (inChrome ? viewCanFwd(v) : v.dataset.forward === "1"));
   const t = (v && viewTitle(v)) || "Aeris";
   if (win.name.textContent !== t) win.name.textContent = t;
   if (win.tabs) drawTabs(win);
@@ -1160,6 +1200,21 @@ function openInAerisTab(url) {
   newTab(win, url);
 }
 setInterval(() => { for (const w of wins) if (w.toolbar) updateBrowserBar(w); }, 500);
+// Copy a link, and say so
+async function copyLink(url) {
+  try { if (inChrome) clipboard(url); else await navigator.clipboard.writeText(url); toast({ title: "Link copied", body: url }); }
+  catch { toast({ title: "Couldn't copy the link", body: url }); }
+}
+// Websites in windows: Back and Forward light up only when there's somewhere to go
+setInterval(() => {
+  for (const w of wins) {
+    const back = w.el.querySelector(".titlebar .t-back");
+    if (!back) continue;
+    const v = w.view;
+    back.disabled = !(v && (inChrome ? viewCanBack(v) : v.dataset.back === "1"));
+    w.el.querySelector(".titlebar .t-fwd").disabled = !(v && (inChrome ? viewCanFwd(v) : v.dataset.forward === "1"));
+  }
+}, 500);
 
 // ================= The real Aeris, linked to Aquaris =================
 // The Aeris icon opens a real Aeris window: everything Aeris has (tabs, the side panel, Quick
@@ -1264,8 +1319,8 @@ document.addEventListener("keydown", e => {
   if (e.ctrlKey && e.key === "Tab" && win.tabs?.length > 1) stepTabSwitch(win, e.shiftKey ? -1 : 1);
   else if (ctrl && e.key.toLowerCase() === "l") win.url.focus();
   else if (e.key === "F5" || (ctrl && e.key.toLowerCase() === "r")) v?.reload();
-  else if (e.altKey && e.key === "ArrowLeft" && v?.canGoBack) v.goBack();
-  else if (e.altKey && e.key === "ArrowRight" && v?.canGoForward) v.goForward();
+  else if (e.altKey && e.key === "ArrowLeft" && v) viewBack(v);
+  else if (e.altKey && e.key === "ArrowRight" && v) viewFwd(v);
   else if (e.altKey && e.key === "Home" && v) loadView(v, win.app.url);
   else done = false;
   if (done) e.preventDefault();
@@ -1359,15 +1414,15 @@ function webMenu() {
   const data = window.nsContextMenu.contentData;
   if (!data) return;
   const { context: c, browser: view, actor } = data;
-  const win = wins.find(w => w.view === view || w.drawer === view);
+  const win = wins.find(w => w.view === view || w.drawer === view || w.tabs?.includes(view));   // a background tab counts too
   const sel = (data.selectionInfo?.fullText || "").trim();
   const items = [];
   const short = s => (s.length > 24 ? s.slice(0, 24) + "…" : s);
   if (c.onLink && c.linkURL) {
-    const u = c.linkURL, tabbed = win?.tabs && win.app.id === "aeris";
+    const u = c.linkURL, tabbed = win?.tabs && win.tabStrip && win.app.browser && win.drawer !== view;   // Aerlite and MeridiLite
     if (tabbed) {
       items.push(["Open link in new tab", () => newTab(win, u, { after: view, background: true })],
-        ["Open link in new window", () => newAerisWin(u)],
+        ["Open link in new window", () => (win.app.id === "meridian" ? openApp(Object.defineProperty({ ...win.app }, "url", { value: u }), { newWindow: true }) : newAerisWin(u))],
         ["Open link on a new desktop", () => openLinkOnNewDesktop(u)],
         ["Open link in new tab group", () => { const v = newTab(win, u, { after: view, background: true, sameGroup: false }); newGroup(win, [v]); }],
         null);
@@ -1385,7 +1440,7 @@ function webMenu() {
     items.push(["Copy", () => clipboard(sel)], [`Search ${browserName()} for “${short(sel)}”`, () => openInAeris([webSearchUrl(sel)])], null);
   }
   if (!c.onLink && !c.onImage && !c.onEditable && !sel) {
-    items.push(["Back", () => view.canGoBack && view.goBack()], ["Forward", () => view.canGoForward && view.goForward()], ["Reload", () => view.reload()], null);
+    items.push(["Back", () => viewBack(view)], ["Forward", () => viewFwd(view)], ["Reload", () => view.reload()], null);
     if (win && !win.app.browser && view === win.view) items.push([`Open this page in ${browserName()}`, () => openInAeris([viewUrl(view)])]);
     items.push(["Copy page address", () => clipboard(viewUrl(view))]);
     if (win?.app.browser && AERIS_PANEL) items.push(null, ["Customize Aeris…", () => toggleCustomize(win)]);
@@ -1507,11 +1562,11 @@ function drawDock() {
   if (!bar) return;
   setTimeout(() => typeof paintBadges === "function" && paintBadges(), 0);
   bar.textContent = "";
-  // The browser first: Meridian in Aeris's spot when it's your browser
-  if (browserApp().id === "meridian") bar.append(meridianDockItem());
-  else {
+  // The browsers first: your default one, then the other if you have it too
+  for (const bApp of dockBrowsers()) {
+  if (bApp.id === "meridian") { bar.append(meridianDockItem()); continue; }
   const aw = aerisWindows();
-  const ab = dockItem(AERIS_APP, aw.length ? aerisTitle(aw[aw.length - 1]) : "Aeris");
+  const ab = dockItem(AERIS_APP, aw.length ? aerisTitle(aw[aw.length - 1]) : AERIS_APP.name);
   ab.dataset.app = "aeris";
   ab.classList.toggle("running", aw.length > 0);
   ab.classList.toggle("front", aw.some(aerisFront));
@@ -1536,7 +1591,7 @@ function drawDock() {
   } else bar.append(ab);
   }
   const apps = settings.aquarisPinned.filter(id => id !== "aeris" && id !== "meridian").map(appById).filter(Boolean);
-  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== browserApp().id && !apps.some(a => a.id === w.app.id)) apps.push(w.app);
+  for (const w of wins) if ((w.kind === "app" || w.kind === "own") && w.app.id !== "aeris" && w.app.id !== "meridian" && !apps.some(a => a.id === w.app.id)) apps.push(w.app);
   // PC games show while they're running (pinned ones always)
   for (const a of typeof pcRunningApps === "function" ? pcRunningApps() : []) if (!apps.some(x => x.id === a.id)) apps.push(a);
   for (const app of apps) {
@@ -1588,7 +1643,7 @@ function appMenu(e, app, win) {
   if (app.url && !app.music && (!onWeb || app.frame)) items.push([awake ? "Let it nap when hidden" : "Never nap this app", () => save({ aquarisAwake: awake ? settings.aquarisAwake.filter(i => i !== app.id) : [...settings.aquarisAwake, app.id] })]);
   if (win && !win.napped) items.push(["Nap now", () => { if (!win.state.startsWith("min")) minimise(win); nap(win); }]);
   if (settings.aquarisApps.some(a => a.id === app.id)) items.push(null, ["Change name or icon", () => openAddApp(settings.aquarisApps.find(a => a.id === app.id))], ["Delete app", () => removeApp(app)]);
-  else if (app.id !== "aeris" && app.id !== "aquaapps" && !app.pcGame) items.push(null, ["Delete app", () => uninstall(app)]);
+  else if ((app.id !== "aeris" || inChrome) && app.id !== "aquaapps" && !app.pcGame) items.push(null, ["Delete app", () => uninstall(app)]);
   for (const hook of appMenuHooks) hook(items, app, win);
   if (win) items.push(null, ["Close", () => closeWin(win)]);
   showMenu(e, items);
@@ -1691,7 +1746,8 @@ function menuItems(name) {
       ["Lock Screen", lockScreen, "Ctrl+Alt+L"],
       ["Switch Account…", () => lockScreen({ pick: true })],
       null,
-      ["Restart Aquaris", () => (inChrome ? Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart) : location.reload())],
+      ["Sleep", sleepAquaris],
+      ["Restart Aquaris", restartAquaris],
       ["Shut Down…", async () => { if (await askYes($("#desktop"), "Shut down Aquaris?")) shutDown(); }]
     ];
     case "app": return f.kind === "desktop" ? [
@@ -1913,7 +1969,7 @@ $("#tbQuick").addEventListener("click", () => toggleOverlay("#quick"));
 $("#tbRam").addEventListener("click", () => toggleOverlay("#tasks"));
 $("#tbClock").addEventListener("click", () => toggleOverlay("#calendar"));
 $("#tbSearch").addEventListener("click", () => toggleOverlay("#spotlight"));
-$("#launcher").addEventListener("pointerdown", e => { if (e.target === $("#launcher") || e.target === $("#lnApps")) toggleOverlay("#launcher", false); });
+$("#launcher").addEventListener("pointerdown", e => { if (e.target === $("#launcher") || e.target === $("#lnApps") || e.target.classList.contains("lp-body")) toggleOverlay("#launcher", false); });
 $("#spotlight").addEventListener("pointerdown", e => { if (e.target === $("#spotlight")) toggleOverlay("#spotlight", false); });
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest("#quick, #tbQuick")) $("#quick").hidden = true;
@@ -2089,10 +2145,37 @@ addEventListener("blur", () => finishTabSwitch(true));
 
 // ----- Launcher -----
 
+// The Games corner: the Arcade's six games as small icons (their names show when you point at them)
+const LN_GAMES = [["bubble", "Bubble Pop"], ["swap", "Drop Swap"], ["memory", "Memory Tides"], ["coral", "Coral Break"], ["mines", "Sea Mines"], ["drift", "Drift"]];
+function drawLauncherSide() {
+  const games = $("#lnGames"), recent = $("#lnRecent");
+  if (!games.childElementCount) for (const [id, name] of LN_GAMES) {
+    const b = html("button", "lp-game");
+    b.dataset.tip = name;
+    b.setAttribute("aria-label", name);
+    const img = html("img");
+    img.src = `icons/games/${id}.svg`;
+    img.alt = "";
+    b.append(img);
+    b.addEventListener("click", () => { toggleOverlay("#launcher", false); openArcadeGame(id); });
+    games.append(b);
+  }
+  recent.textContent = "";
+  const apps = settings.aquarisRecent.map(appById).filter(a => a && a.id !== "arcade").slice(0, 4);
+  $(".lp-recent-h").hidden = !apps.length;
+  for (const app of apps) {
+    const b = html("button", "lp-rec");
+    b.append(tile(app), html("span", "", app.name));
+    b.addEventListener("click", () => { toggleOverlay("#launcher", false); openApp(app); });
+    recent.append(b);
+  }
+}
 function drawLauncher(filter = "") {
   const q = filter.trim().toLowerCase();
   const grid = $("#lnApps");
   grid.textContent = "";
+  drawLauncherSide();
+  $("#launcher").classList.toggle("searching", !!q);
   const shown = new Set();
   for (const app of [...everyApp(), SYSTEM.add, SYSTEM.settings]) {
     if (q && !app.name.toLowerCase().includes(q)) continue;
@@ -2139,8 +2222,23 @@ $(".ln-foot").addEventListener("click", e => {
   const b = e.target.closest("[data-do]");
   if (!b) return;
   toggleOverlay("#launcher", false);
-  b.dataset.do === "shutdown" ? shutDown() : openSystem(b.dataset.do);
+  const what = b.dataset.do;
+  if (what === "shutdown") shutDown();
+  else if (what === "sleep") sleepAquaris();
+  else if (what === "restart") restartAquaris();
+  else openSystem(what);
 });
+// Sleep: every app naps (so they use no memory; music keeps playing) and the lock screen comes up.
+// It's Aquaris's sleep, not the computer's.
+function sleepAquaris() {
+  for (const x of wins.filter(x => x.kind === "app" && !x.app.music)) nap(x);
+  updateRam();
+  lockScreen();
+}
+function restartAquaris() {
+  if (inChrome) Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+  else location.reload();
+}
 
 // ----- Spotlight -----
 // Type anything: apps, Aquaris's settings, a sum, a website, or a web search. Results are grouped
@@ -2166,7 +2264,7 @@ function quickSum(text) {
 }
 
 const SETTING_HITS = [
-  ["Wallpaper", "Change the desktop picture"], ["Dark mode", "Light, dark or automatic"], ["Themes", "Minimal, Frutiger Aqua and your own (Theme Studio)"],
+  ["Wallpaper", "Change the desktop picture"], ["Dark mode", "Light, dark or automatic"], ["Themes", "Aquaris, Minimal and your own (Theme Studio)"],
   ["Dock size", "Make the dock bigger or smaller"], ["Pointer", "Change the mouse pointer"], ["Start with my computer", "Open Aquaris when the computer starts"]
 ];
 let spItems = [], spAt = 0;
@@ -2349,7 +2447,35 @@ async function macWifi() {
   return (macWifiDevice = m[1]);
 }
 
+// Linux windows for the Tide Tiler (X11, through wmctrl and xprop)
+const procStart = async pid => +(await IOUtils.readUTF8(`/proc/${pid}/stat`)).split(") ").pop().split(" ")[19];
+async function linuxWindows(a) {
+  if (!(await has("wmctrl")) || !(await has("xprop"))) throw new Error("Tiling programs needs wmctrl and xprop");
+  const mine = a.since ? await procStart(a.exclude) : 0, list = [];
+  for (const line of (await run("wmctrl", ["-lpG"])).split(/\r?\n/)) {
+    const m = line.match(/^(0x[0-9a-f]+)\s+(-?\d+)\s+(\d+)\s+(-?\d+)\s+(-?\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(.+)$/i);
+    if (!m) continue;
+    const [, id, desk, pid, x, y, w, h, title] = m;
+    if (desk === "-1" || +pid === a.exclude || +w < 120 || +h < 80) continue;
+    const cx = +x + w / 2, cy = +y + h / 2;
+    if (cx < a.x || cy < a.y || cx > a.x + a.w || cy > a.y + a.h) continue;
+    const p = await run("xprop", ["-id", id, "_NET_WM_STATE", "_NET_WM_WINDOW_TYPE", "WM_NORMAL_HINTS"]).catch(() => "");
+    if (/MAXIMIZED|HIDDEN|FULLSCREEN/.test(p) || (/_NET_WM_WINDOW_TYPE\(ATOM\)/.test(p) &&!/WINDOW_TYPE_NORMAL/.test(p))) continue;
+    const min = p.match(/minimum size: (\d+) by (\d+)/), max = p.match(/maximum size: (\d+) by (\d+)/);
+    if (min && max && min[1] === max[1] && min[2] === max[2]) continue; // one fixed size: not resizable
+    if (mine && (await procStart(+pid).catch(() => 0)) < mine) continue;
+    const exe = (await IOUtils.readUTF8(`/proc/${pid}/comm`).catch(() => "")).trim();
+    list.push({ id: String(parseInt(id, 16)), pid: +pid, title, exe, x: +x, y: +y, w: +w, h: +h, mouse: false });
+  }
+  return list;
+}
+
 async function unixSystem(cmd, a) {
+  if (onLinux && cmd === "pcWindows") return linuxWindows(a);
+  if (onLinux && cmd === "placeWin") {
+    await run("wmctrl", ["-i", "-r", "0x" + Number(a.id).toString(16), "-e", `0,${a.x | 0},${a.y | 0},${a.w | 0},${a.h | 0}`]);
+    return { x: a.x, y: a.y, w: a.w, h: a.h };
+  }
   if (onLinux) switch (cmd) {
     case "getVolume":
       if (await has("wpctl")) {
@@ -3002,92 +3128,193 @@ function openOwnApp(app, opts = {}) {
   return win;
 }
 
-// ----- Aqua Store (was AquaApps): Aquaris apps, web apps and Firefox extensions -----
+// ----- Aqua Store (was AquaApps): Aquaris apps, web apps, private apps and Firefox extensions -----
+// Laid out like a real app store: Discover (a featured app and shelves), a search box that looks
+// through everything, compact rows (icon, name, one line, a Get/Open pill), and "See all" links.
+// A daily featured app, picked from these (the first one you don't have yet)
+const STORE_FEATURED = ["khan", "excalidraw", "protonmail", "duolingo", "figma", "ente", "geogebra", "wokwi", "tldraw", "ddg", "musiclab", "onshape", "element"];
+// The Top 10 shelf on Discover, in order
+const STORE_TOP10 = ["khan", "notion", "excalidraw", "photopea", "canva", "duolingo", "protonmail", "geogebra", "ente", "ytmusic"];
+const STORE_SHELVES = [
+  ["aquaris", "Aquaris originals", null],
+  ["web", "School & work", "School & work"],
+  ["private", "Private picks", null],
+  ["web", "Learn", "Learn"],
+  ["web", "Create", "Create"],
+  ["web", "Code & engineering", "Code & engineering"]
+];
 function buildStore(page, win) {
+  const navBtn = (id, ic, name) => `<button data-tab="${id}">${icon(ic)}<span>${name}</span></button>`;
   setHTML(page, `<div class="store">
     <aside class="store-nav">
-      <button data-tab="aquaris" class="on">Aquaris apps</button>
-      <button data-tab="web">Web apps</button>
-      <button data-tab="extensions">Extensions</button>
-      <button data-tab="library">Your library</button>
+      <label class="store-find">${icon("search")}<input placeholder="Search the Store" spellcheck="false"></label>
+      ${navBtn("discover", "star", "Discover")}${navBtn("aquaris", "store", "Aquaris apps")}${navBtn("web", "globe", "Web apps")}${navBtn("private", "lock", "Private")}${navBtn("extensions", "box", "Extensions")}
+      <span class="store-nav-gap"></span>
+      ${navBtn("library", "grid", "Your library")}
     </aside>
     <div class="store-main">
       <header class="store-head"><h2></h2><p class="hint"></p></header>
       <div class="store-grid"></div>
       <div class="store-ext" hidden></div>
     </div></div>`);
-  let tab = "aquaris";
+  let tab = "discover";
+  const find = page.querySelector(".store-find input");
   const heads = {
+    discover: ["Discover", ""],
     aquaris: ["Aquaris apps", "Made by Aquaris, for Aquaris. Nothing from the internet, nothing to sign in to."],
     web: ["Web apps", "Websites that work great as apps, including ones that do the job of programs on Windows and Mac. Get any you like, or add your own."],
+    private: ["Private", "Open-source and privacy-first web apps, each next to the big-company app it can replace. They don't sell what you do, and many encrypt your stuff so only you can read it."],
     extensions: ["Extensions", "Firefox extensions work everywhere in Aquaris: in every app, window and Aeris tab. uBlock Origin blocks ads in all of them at once."],
-    library: ["Your library", "Everything you have in Aquaris."]
+    library: ["Your library", "Everything you have in Aquaris."],
+    search: ["Results", ""]
   };
   const isIn = a => everyApp().some(x => x.id === a.id);
-  const draw = () => {
-    page.querySelectorAll(".store-nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-    page.querySelector(".store-head h2").textContent = heads[tab][0];
-    page.querySelector(".store-head p").textContent = heads[tab][1];
-    const grid = page.querySelector(".store-grid"), ext = page.querySelector(".store-ext");
-    grid.hidden = tab === "extensions";
-    ext.hidden = tab !== "extensions";
-    if (tab === "extensions") { if (!ext.dataset.drawn && typeof drawExtensionsPage === "function") { ext.dataset.drawn = "1"; drawExtensionsPage(ext); } return; }
-    grid.textContent = "";
-    const list = tab === "aquaris" ? OWN_APPS.filter(a => a.id !== "aquaapps")
-      : tab === "web" ? AQUARIS_APPS   // the store's own; websites you added yourself are in Your library
-      : everyApp().filter(a => a.id !== "aquaapps");
-    // Web apps come in sections (School & work, Calls & chat…); anything not in one goes at the end
-    const sections = tab !== "web" ? [[null, list]] : (() => {
-      const placed = new Set(WEB_APP_SECTIONS.flatMap(x => x[1]));
-      const out = WEB_APP_SECTIONS.map(([t, ids]) => [t, ids.map(id => list.find(a => a.id === id)).filter(Boolean)]);
-      const rest = list.filter(a => !placed.has(a.id));
-      if (rest.length) out.push(["More", rest]);
-      return out.filter(x => x[1].length);
-    })();
-    for (const [title, apps] of sections) {
-    if (title) grid.append(html("h3", "store-cat", title));
-    for (const app of apps) {
-      const card = html("div", "store-card");
-      card.append(tile(app, "big"));
-      const words = html("div", "store-words");
-      words.append(html("b", "", app.name), html("small", "", app.about || ""));
-      if (app.own) words.append(html("span", "store-tag", "Aquaris original"));
-      if (app.instead) words.append(html("span", "store-tag store-instead", "Instead of " + app.instead));
-      card.append(words);
-      const btns = html("div", "store-btns");
-      if (isIn(app)) {
-        const open = html("button", "btn primary", "Open");
-        open.addEventListener("click", () => openApp(app));
-        btns.append(open);
-        if (app.id !== "aeris") {
-          const rm = html("button", "btn", "Remove");
-          rm.addEventListener("click", async () => { await uninstall(app); draw(); });
-          btns.append(rm);
-        }
-      } else {
-        const get = html("button", "btn primary", "Get");
-        get.addEventListener("click", async () => {
-          get.disabled = true;
-          get.textContent = "Getting…";
-          await new Promise(r => setTimeout(r, 500));
-          await install(app);
-          draw();
-        });
-        btns.append(get);
+  const ownList = () => [...(inChrome ? [AERIS_APP] : []), ...OWN_APPS.filter(a => a.id !== "aquaapps" && a.id !== "studio" && a.id !== "arcade" && !a.termOnly && (inChrome || a.id !== "meridian"))];
+  const swaps = new Map(PRIVATE_APP_SECTIONS.flatMap(x => x[1]));
+  const webSection = name => (WEB_APP_SECTIONS.find(x => x[0] === name)?.[1] || []).map(id => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean);
+  const privateApps = () => PRIVATE_APP_SECTIONS.flatMap(x => x[1]).map(([id]) => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean);
+
+  // The Get / Open pill (and Remove, in Your library)
+  const buttons = (app, full) => {
+    const btns = html("div", "store-btns");
+    if (isIn(app)) {
+      const open = html("button", "btn store-pill", "Open");
+      open.addEventListener("click", () => openApp(app));
+      btns.append(open);
+      if (app.browser && inChrome && app.id === browserApp().id) btns.append(html("span", "store-tag", "Your default browser"));
+      else if (full && (app.id !== "aeris" || inChrome)) {
+        const rm = html("button", "btn store-pill store-rm", "Remove");
+        rm.addEventListener("click", async () => { await uninstall(app); draw(); });
+        btns.append(rm);
       }
-      card.append(btns);
-      grid.append(card);
+    } else {
+      const get = html("button", "btn primary store-pill", "Get");
+      get.addEventListener("click", async () => {
+        get.disabled = true;
+        get.textContent = "Getting…";
+        await new Promise(r => setTimeout(r, 500));
+        await install(app);
+        draw();
+      });
+      btns.append(get);
     }
+    return btns;
+  };
+  // One app: a compact row
+  const row = (app, opts = {}) => {
+    const card = html("div", "store-card");
+    card.append(tile(app, "big"));
+    const words = html("div", "store-words");
+    words.append(html("b", "", app.name), html("small", "", app.about || ""));
+    const instead = (opts.private && swaps.get(app.id)) || app.instead;
+    if (app.own) words.append(html("span", "store-tag", "Aquaris original"));
+    else if (instead) words.append(html("span", "store-tag store-instead", "Instead of " + instead));
+    card.append(words, buttons(app, tab === "library"));
+    if (isIn(app) && (app.id !== "aeris" || inChrome) && !(app.browser && inChrome && app.id === browserApp().id))
+      card.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, [["Open", () => openApp(app)], ["Remove", async () => { await uninstall(app); draw(); }]]); });
+    return card;
+  };
+  const shelfHead = (grid, title, go) => {
+    const h = html("div", "store-cat", title);
+    if (go) {
+      const all = html("button", "store-all", "See all");
+      all.addEventListener("click", () => { tab = go; draw(); page.querySelector(".store-main").scrollTop = 0; });
+      h.append(all);
     }
-    if (tab === "web") {
+    grid.append(h);
+  };
+  // The big featured card at the top of Discover
+  const hero = grid => {
+    const day = Math.floor(Date.now() / 86400000);
+    const pool = STORE_FEATURED.map(id => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean);
+    if (!pool.length) return;
+    const fresh = pool.filter(a => !isIn(a));
+    const list = fresh.length ? fresh : pool;
+    const app = list[day % list.length];
+    const box = html("div", "store-hero");
+    box.style.setProperty("--c", app.color || "#1e86e0");
+    const words = html("div", "store-hero-words");
+    words.append(html("span", "store-hero-kicker", "Featured today"), html("div", "store-hero-name", app.name), html("div", "store-hero-about", app.about || ""));
+    const instead = swaps.get(app.id) || app.instead;
+    if (instead) words.append(html("span", "store-tag store-instead", "Instead of " + instead));
+    words.append(buttons(app));
+    box.append(words, tile(app, "big"));
+    grid.append(box);
+  };
+
+  const draw = () => {
+    const q = find.value.trim().toLowerCase();
+    const showing = q ? "search" : tab;
+    page.querySelectorAll(".store-nav button").forEach(b => b.classList.toggle("on", !q && b.dataset.tab === tab));
+    page.querySelector(".store-head h2").textContent = q ? `Results for “${find.value.trim()}”` : heads[tab][0];
+    page.querySelector(".store-head p").textContent = q ? "" : heads[tab][1];
+    page.querySelector(".store-head p").hidden = !page.querySelector(".store-head p").textContent;
+    const grid = page.querySelector(".store-grid"), ext = page.querySelector(".store-ext");
+    grid.hidden = showing === "extensions";
+    ext.hidden = showing !== "extensions";
+    if (showing === "extensions") { if (!ext.dataset.drawn && typeof drawExtensionsPage === "function") { ext.dataset.drawn = "1"; drawExtensionsPage(ext); } return; }
+    grid.textContent = "";
+    grid.classList.toggle("discover", showing === "discover");
+    if (showing === "search") {
+      const seen = new Set();
+      const all = [...ownList(), ...AQUARIS_APPS, ...everyApp()].filter(a => a.id !== "aquaapps" && !seen.has(a.id) && seen.add(a.id));
+      const hits = all.filter(a => `${a.name} ${a.about || ""} ${a.instead || ""} ${swaps.get(a.id) || ""}`.toLowerCase().includes(q));
+      if (!hits.length) grid.append(html("p", "store-none", "Nothing in the Store matches that. Try another word, or add the website yourself."));
+      for (const a of hits) grid.append(row(a, { private: swaps.has(a.id) }));
+      return;
+    }
+    if (showing === "discover") {
+      hero(grid);
+      // Top 10: numbered, in two columns
+      const top = STORE_TOP10.map(id => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean);
+      if (top.length) {
+        shelfHead(grid, "Top 10");
+        const list = html("ol", "store-top");
+        top.forEach((a, i) => { const li = html("li"); li.append(html("span", "store-rank", String(i + 1)), row(a, { private: swaps.has(a.id) })); list.append(li); });
+        grid.append(list);
+      }
+      for (const [go, title, section] of STORE_SHELVES) {
+        const apps = go === "aquaris" ? ownList() : go === "private" ? privateApps() : webSection(section);
+        shelfHead(grid, title, go);
+        // a shelf: what you don't have yet first, six of them
+        const sorted = [...apps.filter(a => !isIn(a)), ...apps.filter(isIn)].slice(0, 6);
+        for (const a of sorted) grid.append(row(a, { private: go === "private" }));
+      }
+      return;
+    }
+    const sections = showing === "aquaris" ? [[null, ownList()]]
+      : showing === "library" ? [[null, everyApp().filter(a => a.id !== "aquaapps")]]
+      : showing === "private" ? PRIVATE_APP_SECTIONS.map(([t, pairs]) => [t, pairs.map(([id]) => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean)])
+      : (() => {
+        const placed = new Set(WEB_APP_SECTIONS.flatMap(x => x[1]));
+        const out = WEB_APP_SECTIONS.map(([t, ids]) => [t, ids.map(id => AQUARIS_APPS.find(a => a.id === id)).filter(Boolean)]);
+        const rest = AQUARIS_APPS.filter(a => !placed.has(a.id) && !a.privOnly);
+        if (rest.length) out.push(["More", rest]);
+        return out;
+      })();
+    for (const [title, apps] of sections.filter(x => x[1].length)) {
+      if (title) shelfHead(grid, title);
+      for (const app of apps) grid.append(row(app, { private: showing === "private" }));
+    }
+    if (showing === "web") {
       const add = html("button", "store-card store-add");
       add.append(tile(SYSTEM.add, "big"), html("b", "", "Add a website"));
       add.addEventListener("click", () => openSystem("add"));
       grid.append(add);
     }
   };
-  page.querySelector(".store-nav").addEventListener("click", e => { if (e.target.dataset.tab) { tab = e.target.dataset.tab; draw(); } });
+  page.querySelector(".store-nav").addEventListener("click", e => {
+    const b = e.target.closest("button[data-tab]");
+    if (!b) return;
+    tab = b.dataset.tab;
+    find.value = "";
+    draw();
+    page.querySelector(".store-main").scrollTop = 0;
+  });
+  find.addEventListener("input", draw);
+  find.addEventListener("keydown", e => { if (e.key === "Escape") { find.value = ""; draw(); } e.stopPropagation(); });
   win.redraw = draw;
+  win.storeTab = t => { tab = t; find.value = ""; draw(); };
   draw();
 }
 
@@ -4243,10 +4470,13 @@ function squareIcon(file) {
 
 // Take an app out of Aquaris (the Aqua Store can bring it back)
 async function uninstall(app) {
+  if (app.pcApp && typeof pcPlaceApp === "function") return pcPlaceApp(app.pcApp, { desk: false, dock: false });
+  if (app.browser && inChrome && app.id === browserApp().id) return toast({ title: app.name, body: "This is your default browser. Pick the other one in Settings → Web browser first." });
   for (const w of wins.filter(w => w.app.id === app.id)) closeWin(w);
   await save({ aquarisRemoved: [...new Set([...settings.aquarisRemoved, app.id])], aquarisGot: settings.aquarisGot.filter(i => i !== app.id), aquarisPinned: settings.aquarisPinned.filter(i => i !== app.id) });
 }
 async function install(app) {
+  if (app.browser && inChrome && typeof getBrowser === "function") return getBrowser(app.id);
   await save({ aquarisRemoved: settings.aquarisRemoved.filter(i => i !== app.id), aquarisGot: (app.own && !app.pre) || app.extra ? [...new Set([...settings.aquarisGot, app.id])] : settings.aquarisGot });
 }
 
@@ -4269,10 +4499,18 @@ function openSettings() {
       <div class="cards" id="setStyle">
         <button data-v="gel" class="card c-gel"><i></i><b>Aquaris</b><small>Glossy and colourful, like its icons</small></button>
         <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, flat and quiet</small></button>
+        <button data-v="studio" class="card c-studio"><i></i><b>Your own</b><small>Design a look in Theme Studio</small></button>
       </div>
       <div class="row between"><span>Light or dark</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       <div class="row between"><span>Glass</span><div class="qs-slider"><small>Clear</small><input id="setGlass" type="range" min="0" max="100"><small>Frosted</small></div></div>
       <label class="row between switch"><span>Less motion</span><input type="checkbox" id="setMotion"></label>
+      <label class="row between switch"><span>CRT screen</span><input type="checkbox" id="setCrt"></label>
+      <div id="crtMore" hidden>
+        <div class="row between"><span>Strength</span><div class="seg" id="crtLevel"><button data-v="subtle">Subtle</button><button data-v="classic">Classic</button><button data-v="strong">Arcade</button></div></div>
+        <label class="row between switch"><span>Flicker and rolling beam</span><input type="checkbox" id="crtFlicker"></label>
+        <label class="row between switch"><span>Curved picture <small>(heavy: can lag)</small></span><input type="checkbox" id="crtBend"></label>
+      </div>
+      <p class="hint">Makes everything look like an old tube screen: phosphor stripes, scanlines, glowing highlights and curved glass. It's drawn by your graphics chip, so it stays smooth. "Curved picture" really bends everything, but your processor has to redraw the whole screen for it, so it can lag.</p>
     </section>
     <section data-ic="camera">
       <h3>Wallpaper</h3>
@@ -4299,10 +4537,8 @@ function openSettings() {
     <section data-ic="grid">
       <h3>Desktop</h3>
       <label class="row between switch"><span>Show app icons on the desktop</span><input type="checkbox" id="setIcons"></label>
-      <div class="row between"><span>Nap minimised apps after</span>
-        <select id="napAfter"><option value="1">1 minute</option><option value="3">3 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="0">Never</option></select>
-      </div>
-      <p class="hint">A napping app is unloaded, so it uses no memory. It wakes up when you open it. Music apps keep playing.</p>
+      <div class="row between"><span>Memory</span><div class="seg" id="setMemory"><button data-v="balanced">Balanced</button><button data-v="saver">Save the most</button><button data-v="off">Off</button></div></div>
+      <p class="hint" id="memoryHint"></p>
     </section>
     ${accountsSettingsSection()}
     ${browserSettingsSection()}
@@ -4315,7 +4551,7 @@ function openSettings() {
     </section></div></main></div>`);
   drawSettingsSide(page);
   const sync = () => {
-    page.querySelectorAll("#setStyle .card").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisTheme));
+    page.querySelectorAll("#setStyle .card").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisTheme || (b.dataset.v === "studio" && settings.aquarisTheme.startsWith("my:"))));
     page.querySelectorAll("#setMode button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisMode));
     page.querySelector("#setGlass").value = settings.aquarisGlass;
     page.querySelector("#setMotion").checked = settings.aquarisLessMotion;
@@ -4336,11 +4572,12 @@ function openSettings() {
     page.querySelector("#setIntro").checked = L.intro;
     page.querySelectorAll(".walls button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisWall));
   };
-  page.querySelector("#setStyle").addEventListener("click", e => { const b = e.target.closest(".card"); if (b) save({ aquarisTheme: b.dataset.v }).then(sync); });
+  page.querySelector("#setStyle").addEventListener("click", e => { const b = e.target.closest(".card"); if (!b) return; if (b.dataset.v === "studio") return void openApp(anyApp("studio")); save({ aquarisTheme: b.dataset.v }).then(sync); });
   page.querySelector("#setMode").addEventListener("click", e => e.target.dataset.v && save({ aquarisMode: e.target.dataset.v }).then(sync));
   page.querySelector("#setGlass").addEventListener("input", e => { settings.aquarisGlass = +e.target.value; applyLook(); });
   page.querySelector("#setGlass").addEventListener("change", e => save({ aquarisGlass: +e.target.value }));
   page.querySelector("#setMotion").addEventListener("change", e => save({ aquarisLessMotion: e.target.checked }));
+  if (typeof crtSettings === "function") crtSettings(page);
   page.querySelector("#setIcons").addEventListener("change", e => save({ aquarisDesktopIcons: e.target.checked }));
   const look = changes => save({ aquarisLookMore: { ...settings.aquarisLookMore, ...changes } }).then(sync);
   page.querySelector("#setRadius").addEventListener("input", e => { settings.aquarisLookMore.radius = +e.target.value; applyLook(); });
@@ -4388,9 +4625,25 @@ function openSettings() {
     };
     r.readAsDataURL(file);
   });
-  const nap = page.querySelector("#napAfter");
-  nap.value = String(settings.aquarisNapAfter);
-  nap.addEventListener("change", () => save({ aquarisNapAfter: +nap.value }));
+  // Memory: one choice instead of two switches that fought each other
+  //  Balanced: hidden apps rest (keep everything), memory kept under a budget
+  //  Save the most: minimised apps nap after 3 minutes (unloaded, wake on the same page)
+  //  Off: nothing is put to sleep
+  const MEMORY_HINTS = {
+    balanced: "Apps you can't see rest: they keep everything (your drawing, your video) and wake the moment you look. Memory stays under 30% of your computer's.",
+    saver: "Apps you minimise nap after 3 minutes: they use no memory and wake up on the same page. Apps with unsaved work or playing sound never nap.",
+    off: "Every app stays fully awake, even when you can't see it. Uses the most memory."
+  };
+  const memMode = () => settings.aquarisBalanced ? "balanced" : settings.aquarisNapAfter ? "saver" : "off";
+  const memSeg = page.querySelector("#setMemory");
+  const memDraw = () => { const m = memMode(); memSeg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === m)); page.querySelector("#memoryHint").textContent = MEMORY_HINTS[m]; };
+  memDraw();
+  memSeg.addEventListener("click", async e => {
+    const v = e.target.closest("button")?.dataset.v;
+    if (!v) return;
+    await save(v === "balanced" ? { aquarisBalanced: true } : { aquarisBalanced: false, aquarisNapAfter: v === "saver" ? 3 : 0 });
+    memDraw();
+  });
   page.querySelector("#makeShortcut").addEventListener("click", async () => {
     const msg = page.querySelector("#shortcutMsg");
     try {
@@ -4409,6 +4662,8 @@ function openSettings() {
 
 // Settings shows one section at a time, picked in the sidebar (or found with the search box)
 let settingsShowing = "Appearance";
+// Each section's icon sits on its own little gel tile (the Aquaris look), in a colour that fits it
+const SETTING_TONES = { Accounts: "blue", Appearance: "purple", Wallpaper: "teal", "Lock screen": "gray", Personalise: "orange", Desktop: "blue", "Web browser": "sky", "Sync with your iPad": "sky", "Aquaris on your computer": "gray", Sound: "pink", Memory: "green", Accessibility: "blue", "Add-ons": "orange", Extras: "pink" };
 const SETTING_ICONS = { Accounts: "home", "Lock screen": "lock", "Web browser": "globe", "Sync with your iPad": "cloud" };
 function drawSettingsSide(page) {
   const pane = page.querySelector(".set-pane"), list = page.querySelector(".set-list"), find = page.querySelector(".set-find input");
@@ -4436,7 +4691,8 @@ function drawSettingsSide(page) {
     const name = nameOf(s);
     const b = html("button", "mx-item");
     b.dataset.name = name;
-    setHTML(b, icon(s.dataset.ic || SETTING_ICONS[name] || "gear"));
+    b.dataset.tone = SETTING_TONES[name] || "slate";
+    setHTML(b, `<span class="set-ic">${icon(s.dataset.ic || SETTING_ICONS[name] || "gear")}</span>`);
     b.append(html("span", "", name));
     b.addEventListener("click", () => { find.value = ""; show(name); });
     list.append(b);
@@ -4617,30 +4873,74 @@ function drawRamDetail() {
 // CPU limiter: over the limit, apps you aren't using are slowed down (their pages run on low power
 // until you go back to them).
 const canNap = w => w.kind === "app" && !w.napped && !w.app.music && !w.app.browser && !isFront(w) && !settings.aquarisAwake.includes(w.app.id);
+// Napping reloads the app later, so never nap one that could lose something: a page that asks
+// "leave without saving?" (drawings, documents), one playing sound, or one you used a moment ago
+function safeToNap(w) {
+  if (!canNap(w) || !w.view) return false;
+  if (!inChrome) return true;
+  try {
+    const bc = w.view.browsingContext;
+    if (bc?.mediaController?.isPlaying) return false;
+    if (bc?.getAllBrowsingContextsInSubtree?.().some(c => c.currentWindowGlobal?.hasBeforeUnload)) return false;
+  } catch { return false; }
+  return Date.now() - (w.lastUsed || 0) > 10 * 60000;
+}
+let lastSqueeze = 0, lastFree = 0, cpuCalm = 0;
 function limiters() {
   const ram = settings.aquarisRamLimit, cpu = settings.aquarisCpuLimit;
-  if (ram.on && ramMb > ram.gb * 1024) {
-    const oldest = wins.filter(canNap).sort((a, b) => (a.lastUsed || 0) - (b.lastUsed || 0))[0];
-    if (oldest) { nap(oldest); oldest.nappedBy = "ram"; }
-  }
+  const budget = ram.on ? ram.gb * 1024 : settings.aquarisBalanced ? autoRamBudget() : 0;
+  if (budget && ramMb > budget) freeMemory(budget, ram.on ? "ram" : "balance");
   const background = wins.filter(w => w.view && !w.napped && !isFront(w) && !w.app.music && !w.isAeris);
   if (cpu.on && cpuPct > cpu.pct) {
-    // Minimised apps first, then the ones behind
+    cpuCalm = 0;
+    // Minimised apps first, then the ones behind, the busiest first
     const next = background.filter(w => !w.throttled).sort((a, b) => (b.state.startsWith("min") - a.state.startsWith("min")) || (b.cpu || 0) - (a.cpu || 0))[0];
     if (next) throttle(next);
-  } else if (!cpu.on || cpuPct < cpu.pct * 0.7) {
+  } else if (!cpu.on || (cpuPct < cpu.pct * 0.7 && ++cpuCalm >= 3)) {
+    // Let them go only once it has been calm for a while, or they'd flip on and off
     for (const w of wins.filter(w => w.throttled)) unthrottle(w);
   }
 }
+// Over the memory budget: first ask every page to drop what it can rebuild (caches, old pictures),
+// which loses nothing; then unload Aeris tabs you haven't looked at in a while (they reload when
+// you click them); then nap the hidden app you used longest ago, if it's safe to
+function freeMemory(budget, by) {
+  const now = Date.now();
+  if (now - lastSqueeze > 60000 && inChrome) {
+    lastSqueeze = lastFree = now;
+    try { Services.obs.notifyObservers(null, "memory-pressure", "heap-minimize"); } catch {}
+    return;
+  }
+  // One step at a time, giving the memory meter time to catch up
+  if (now - lastFree < 15000) return;
+  lastFree = now;
+  if (inChrome) {
+    const tabs = aerisWindows().flatMap(win => [...win.gBrowser.tabs].map(tab => ({ win, tab })))
+      .filter(({ tab }) => !tab.selected && !tab.pinned && !tab.soundPlaying && tab.linkedPanel && tab.linkedBrowser?.isConnected && now - (tab.lastAccessed || 0) > 5 * 60000)
+      .sort((a, b) => (a.tab.lastAccessed || 0) - (b.tab.lastAccessed || 0));
+    for (const { win, tab } of tabs) {
+      try { if (win.gBrowser.discardBrowser(tab)) return; } catch {}
+    }
+  }
+  const oldest = wins.filter(safeToNap).sort((a, b) => (a.lastUsed || 0) - (b.lastUsed || 0))[0];
+  if (oldest) { nap(oldest); oldest.nappedBy = by; }
+}
+function autoRamBudget() {
+  let total = 8 * 1024;
+  try { total = Services.sysinfo.getProperty("memsize") / 1048576; } catch {}
+  return Math.max(1536, total * 0.3);
+}
+// A page draws only when it should: not while it's resting (hidden) or slowed down
+const setActive = w => { if (inChrome && w.view) w.view.docShellIsActive = !(w.throttled || w.rested); };
 function throttle(w) {
   if (!inChrome || !w.view) return;
-  w.view.docShellIsActive = false;
   w.throttled = true;
+  setActive(w);
   w.el.classList.add("throttled");
 }
 function unthrottle(w) {
-  if (w.view && inChrome) w.view.docShellIsActive = true;
   w.throttled = false;
+  setActive(w);
   w.el.classList.remove("throttled");
 }
 
@@ -4662,6 +4962,7 @@ async function drawTasks() {
       : r.w.isAeris ? `${aerisWindows().reduce((s, w) => s + w.gBrowser.tabs.length, 0)} tabs`
       : r.w.napped ? (r.w.nappedBy === "ram" ? "Napped by the RAM limiter" : "Napping")
       : r.w.throttled ? "Slowed down by the CPU limiter"
+      : r.w.rested ? "Resting (hidden)"
       : r.w.state.startsWith("min") ? "Minimised" : "Open";
     words.append(html("b", "", r.own ? "Aquaris and the engine" : app.name), html("small", "", state));
     const bar = html("span", "task-bar");
@@ -4689,14 +4990,24 @@ async function drawTasks() {
   $("#limCpu").checked = cpu.on;
   $("#limCpuPct").value = cpu.pct;
   $("#limCpuTxt").textContent = cpu.pct + "%";
+  $("#limBal").checked = !!settings.aquarisBalanced;
+  const resting = wins.filter(w => w.rested).length;
+  $("#limBalTxt").textContent = settings.aquarisBalanced ? `${resting} resting` : "";
 }
+$("#limBal").addEventListener("change", e => save({ aquarisBalanced: e.target.checked }).then(drawTasks));
 $("#limRam").addEventListener("change", e => save({ aquarisRamLimit: { ...settings.aquarisRamLimit, on: e.target.checked } }));
 $("#limRamGb").addEventListener("input", e => { $("#limRamTxt").textContent = e.target.value + " GB"; });
 $("#limRamGb").addEventListener("change", e => save({ aquarisRamLimit: { ...settings.aquarisRamLimit, gb: +e.target.value } }));
 $("#limCpu").addEventListener("change", e => save({ aquarisCpuLimit: { ...settings.aquarisCpuLimit, on: e.target.checked } }).then(limiters));
 $("#limCpuPct").addEventListener("input", e => { $("#limCpuTxt").textContent = e.target.value + "%"; });
 $("#limCpuPct").addEventListener("change", e => save({ aquarisCpuLimit: { ...settings.aquarisCpuLimit, pct: +e.target.value } }));
-setInterval(updateRam, 3000);
+// Measuring every process is slow work (30–80 ms each time), so when nothing is showing the
+// numbers, Balanced mode measures every 15 seconds instead of every 3
+let ramTick = 0;
+setInterval(() => {
+  const watching = !$("#tasks").hidden || !$("#quick").hidden || settings.aquarisRamLimit.on || settings.aquarisCpuLimit.on;
+  if (watching || !settings.aquarisBalanced || ++ramTick % 5 === 0) updateRam();
+}, 3000);
 
 // ================= Themes =================
 // Minimal and Frutiger Aqua, plus Aeris's themes: its colour themes (the same as Aeris's) and its
@@ -4746,7 +5057,7 @@ function applyLook() {
   // Aquaris's look became the gel one (matching the icons): the old default moves over, once
   if (!s.aquarisGelMoved) { s.aquarisGelMoved = true; if (s.aquarisTheme === "minimal") s.aquarisTheme = "gel"; save({ aquarisGelMoved: true, aquarisTheme: s.aquarisTheme }); }
   const aerisTheme = null;
-  // Frutiger Aqua became the Aquaris style (aqua.css + gel.css): anyone on it moves over
+  // Frutiger Aqua became the Aquaris style (gel.css): anyone on it moves over
   if (s.aquarisTheme === "aqua") { s.aquarisTheme = "gel"; save({ aquarisTheme: "gel" }); }
   const theme = "minimal";   // (Aquaris's gel style is built on Minimal's layout: body.gel, gel.css)
   // Frutiger Aqua is always light; an Aeris theme is light or dark unless you choose
@@ -5289,6 +5600,7 @@ function playIntro() {
   }
   // Windows from last time might be bigger than this screen (an iPad turned the other way)
   dispatchEvent(new Event("resize"));
+  for (const hook of readyHooks) try { hook(); } catch (e) { console.error("Aquaris start:", e); }
   drawDock();
   drawTopApp();
   liveReady();

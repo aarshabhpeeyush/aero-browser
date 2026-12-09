@@ -236,3 +236,94 @@ body.gel:not([data-skin])[data-contrast="high"] :is(input, textarea, select, but
 }
 /* Notepad keeps its yellow paper in dark mode too, so its grey words go dark brown */
 body.gel:not([data-skin])[data-contrast="high"] .win[data-art="notepad"] .np-count { color: #4a3200; }
+
+/* ======================================================================================
+   UI overhaul (1.4.1): the parts that didn't wear the gel yet
+   ====================================================================================== */
+/* Window buttons: silver gel beads, the close one a red gel (Windows-style layout) */
+body.gel:not([data-skin]):not(.mac-buttons) .caption { gap: 6px; padding-right: 10px; align-items: center; }
+body.gel:not([data-skin]):not(.mac-buttons) .caption button {
+  width: 30px; height: 22px; border-radius: 999px; color: #3a5274;
+  background: linear-gradient(180deg, #ffffff, #e9eef5 48%, #cfd9e5 52%, #e4eaf2);
+  box-shadow: inset 0 0 0 1px rgba(107, 132, 164, 0.67), 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+body.gel:not([data-skin]):not(.mac-buttons) .caption button .i { width: 12px; height: 12px; }
+body.gel:not([data-skin]):not(.mac-buttons) .caption button:hover { filter: brightness(1.05) saturate(1.2); background: linear-gradient(180deg, #ffffff, #e9eef5 48%, #cfd9e5 52%, #e4eaf2); box-shadow: inset 0 0 0 1px rgba(30, 134, 224, 0.8), 0 1px 3px rgba(0, 0, 0, 0.2); }
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close,
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close:hover {
+  color: #fff; background: linear-gradient(180deg, #ffb0b0, #ff5a5a 48%, #d61f27 52%, #ff6b6b);
+  box-shadow: inset 0 0 0 1px #8a0d13, 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close:hover { filter: brightness(1.08); }
+body.gel:not([data-skin]):not(.mac-buttons) .caption button:active { transform: translateY(0.5px); filter: brightness(0.94); }
+body.gel:not([data-skin]):not(.mac-buttons) .win:not(.active) .caption button:not(:hover) { filter: saturate(0.4); opacity: 0.85; }
+body.gel:not([data-skin])[data-mode="dark"]:not(.mac-buttons) .caption button:not(.c-close) {
+  color: #fff; background: linear-gradient(180deg, #6a778c, #535f73 48%, #3c4658 52%, #4a5567);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.67), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Settings: every section's icon on its own small gel tile */
+body.gel:not([data-skin]) .set-list .mx-item .set-ic {
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.19) 48%, transparent 52%), linear-gradient(180deg, var(--t1), var(--t2));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 20, 50, 0.25);
+}
+body.gel:not([data-skin]) .set-list .mx-item .set-ic .i { color: #fff; width: 15px; height: 15px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)); }
+body.gel:not([data-skin]) .set-list .mx-item.on .set-ic { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+.set-list .mx-item[data-tone="blue"] { --t1: #5fb4ff; --t2: #1679c9; }
+.set-list .mx-item[data-tone="sky"] { --t1: #7fd6ff; --t2: #1f9bd6; }
+.set-list .mx-item[data-tone="purple"] { --t1: #b98cff; --t2: #8a4ef0; }
+.set-list .mx-item[data-tone="teal"] { --t1: #4fd8c8; --t2: #14a596; }
+.set-list .mx-item[data-tone="green"] { --t1: #8de08a; --t2: #2fa54a; }
+.set-list .mx-item[data-tone="orange"], .set-list .mx-item[data-addon][data-tone="slate"] { --t1: #ffc06a; --t2: #f0861c; }
+.set-list .mx-item[data-tone="pink"] { --t1: #ff9ac4; --t2: #e8487b; }
+.set-list .mx-item[data-tone="gray"] { --t1: #a8adb7; --t2: #6e737d; }
+body.gel:not([data-skin]) .set-list .mx-item .set-ic { background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.19) 48%, transparent 52%), linear-gradient(180deg, var(--t1, #8ea2bb), var(--t2, #5b6f89)); }
+body.gel:not([data-skin]) .set-list .mx-item { gap: 10px; }
+/* the sidebar itself: a soft silver column with a line on its edge */
+body.gel:not([data-skin]) .set-side { background: linear-gradient(90deg, #e7eef6, #eef3f8); box-shadow: inset -1px 0 0 #c5d2e0; }
+body.gel:not([data-skin])[data-mode="dark"] .set-side { background: #161c26; box-shadow: inset -1px 0 0 #000; }
+
+/* Group cards in Settings: glossy white cards with a crisp rim */
+body.gel:not([data-skin]) .mx-group {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff, #f7f9fc);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(16, 52, 96, 0.14), 0 1px 3px rgba(0, 30, 70, 0.08);
+}
+body.gel:not([data-skin])[data-mode="dark"] .mx-group {
+  background: linear-gradient(180deg, #252d3a, #212834);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+/* Aqua Store: the Get pill is a gel, Open a white gel; the search box is sunken */
+body.gel:not([data-skin]) .store-find { background: var(--field); box-shadow: var(--field-rim); }
+body.gel:not([data-skin]) .store-card .store-tag:not(.store-instead) { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.2) 48%, transparent 52%), linear-gradient(180deg, #5fb4ff, #1679c9); box-shadow: inset 0 0 0 1px #0b4f99; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.27); }
+/* Tags are little green gels */
+body.gel:not([data-skin]) .store-instead { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.69), rgba(255, 255, 255, 0.25) 48%, transparent 52%), linear-gradient(180deg, #8de08a, #2fa54a); box-shadow: inset 0 0 0 1px #1d6a2e; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.27); }
+
+/* Spotlight (overhaul): a glossy white sheet; the search field is a silver gel band like a title
+   bar, results sit in rounded rows and the picked one is a blue gel */
+body.gel:not([data-skin]) .sp-box {
+  width: min(660px, calc(100vw - 32px)); border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(243, 247, 251, 0.96));
+  box-shadow: 0 0 0 1px #8ea2bb, inset 0 1px 0 #fff, 0 20px 50px rgba(0, 22, 58, 0.4);
+}
+body.gel:not([data-skin]) .sp-field {
+  height: 58px; color: #2c4669;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.5) 49%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #f3f6fa 0%, #e3e9f1 50%, #d6dee8 51%, #e6ebf2 100%);
+  box-shadow: inset 0 -1px 0 #a9b9cc;
+}
+body.gel:not([data-skin]) .sp-field .i { color: var(--accent); filter: drop-shadow(0 1px 0 #fff); }
+body.gel:not([data-skin]) .sp-field input { color: #1b2f4a; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8); }
+body.gel:not([data-skin]) .sp-results { border-top: 0; padding: 6px 10px 12px; }
+body.gel:not([data-skin]) .sp-row { border-radius: 10px; height: 34px; }
+body.gel:not([data-skin]) .sp-row.big { height: 48px; }
+body.gel:not([data-skin]) .sp-row:hover:not(.on) { background: rgba(30, 134, 224, 0.08); }
+body.gel:not([data-skin]) .sp-row.on { background: var(--gel); color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); box-shadow: var(--gel-rim-accent); }
+body.gel:not([data-skin]) .sp-group { color: #5b7290; font-weight: 700; }
+body.gel:not([data-skin])[data-mode="dark"] .sp-box { background: rgba(38, 47, 61, 0.96); color: #e8eef6; box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.65); }
+body.gel:not([data-skin])[data-mode="dark"] .sp-field { color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 49%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #4e5b70 0%, #3c4759 50%, #2b3444 51%, #343e4f 100%); box-shadow: inset 0 -1px 0 #000; }
+body.gel:not([data-skin])[data-mode="dark"] .sp-field .i { color: #8fd2ff; filter: none; }
+body.gel:not([data-skin])[data-mode="dark"] .sp-field input { color: #fff; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4); }
+body.gel:not([data-skin])[data-mode="dark"] .sp-row:hover:not(.on) { background: rgba(255, 255, 255, 0.06); }
+body.gel:not([data-skin])[data-mode="dark"] .sp-group { color: #9fb0c6; }
