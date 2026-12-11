@@ -47,6 +47,8 @@ jobs:
           bash aeris/prepare.sh /mnt/aeris/src windows
 
       - uses: mozilla-actions/sccache-action@v0.0.9
+        with:
+          version: "v0.20.1"   # 0.21.0 can't talk to the build's sccache server (Dec 2026)
 
       - name: Get build tools
         working-directory: /mnt/aeris/src

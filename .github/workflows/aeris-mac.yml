@@ -52,9 +52,13 @@ jobs:
       - uses: mozilla-actions/sccache-action@v0.0.9
         id: cache1
         continue-on-error: true
+        with:
+          version: "v0.20.1"   # 0.21.0 can't talk to the build's sccache server (Dec 2026)
       - uses: mozilla-actions/sccache-action@v0.0.9
         if: steps.cache1.outcome != 'success'
         continue-on-error: true
+        with:
+          version: "v0.20.1"   # 0.21.0 can't talk to the build's sccache server (Dec 2026)
       - name: Use the build cache if it's there
         working-directory: ${{ runner.temp }}/aeris/src
         run: |
