@@ -126,6 +126,9 @@ const DEFAULTS = {
   aquarisGelMoved: false,     // once: people on the old default (Minimal) move to the new one
   aquarisMode: "auto",        // light / dark / auto (follows the computer)
   aquarisGlass: 55,           // 0 = clear glass, 100 = frosted
+  aquarisDockUnpinned: [],    // browsers taken off the dock (they still show there while open)
+  aquarisIconStyle: "colour", // app icons: "colour" (their own colours) or "tinted" (all one colour)
+  aquarisIconTint: "#3d8bfd", // the colour tinted icons take
   aquarisLessMotion: false,
   aquarisWall: "auto",        // "auto" = the style's own wallpaper
   aquarisOwnWall: "",
@@ -230,6 +233,10 @@ const browserApp = () => (typeof MERIDIAN_APP !== "undefined" && inChrome && set
 // On a computer both browsers are apps of their own (get either or both in the Aqua Store);
 // Settings picks which one is the default. Elsewhere there's just the one browser.
 const ownBrowsers = () => (inChrome && typeof installedBrowsers === "function" ? dockBrowsers() : [browserApp()]);
+// The browsers sit at the front of the dock unless you take them off (then only while they're open)
+const browserPinned = id => !(settings.aquarisDockUnpinned || []).includes(id);
+const browserPinItem = id => [browserPinned(id) ? "Remove from the dock" : "Keep in the dock",
+  () => save({ aquarisDockUnpinned: browserPinned(id) ? [...(settings.aquarisDockUnpinned || []), id] : settings.aquarisDockUnpinned.filter(i => i !== id) })];
 const dockBrowsers = () => { const d = browserApp(); return inChrome && typeof installedBrowsers === "function" ? [d, ...installedBrowsers().filter(a => a.id !== d.id)] : [d]; };
 const everyApp = () => [...ownBrowsers(), ...ownInstalled(), ...allApps(), ...(typeof pcGameApps === "function" ? pcGameApps() : []), ...(typeof pcAppApps === "function" ? pcAppApps() : [])];
 // Look up any app, installed or not (for the Aqua Store)
@@ -1410,6 +1417,44 @@ if (inChrome) {
 // Aquaris draws its own: page, link, picture, selected text and text-box choices.
 
 const clipboard = text => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+// The picture's bytes, fetched with the page's cookies (so pictures behind a sign-in still work)
+async function pictureBytes(url, view) {
+  let referrer; try { const u = view && viewUrl(view); if (/^https?:/.test(u)) referrer = u; } catch {}
+  const r = await fetch(url, { credentials: "include", ...(referrer ? { referrer } : {}) });
+  if (!r.ok) throw new Error(`the site said ${r.status}`);
+  return { buf: await r.arrayBuffer(), type: (r.headers.get("content-type") || "").split(";")[0] };
+}
+async function copyPicture(url, view) {
+  try {
+    const { buf, type } = await pictureBytes(url, view);
+    const img = Cc["@mozilla.org/image/tools;1"].getService(Ci.imgITools).decodeImageFromArrayBuffer(buf, type || "image/png");
+    const t = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
+    t.init(null);
+    t.addDataFlavor("application/x-moz-nativeimage");
+    t.setTransferData("application/x-moz-nativeimage", img);
+    Services.clipboard.setData(t, null, Ci.nsIClipboard.kGlobalClipboard);
+    toast({ title: "Picture copied", body: "Paste it into any app." });
+  } catch (e) { toast({ title: "Couldn't copy the picture", body: e.message || String(e) }); }
+}
+const PIC_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/avif": "avif", "image/svg+xml": "svg", "image/bmp": "bmp", "image/x-icon": "ico" };
+async function savePicture(url, view) {
+  try {
+    const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+    const { buf, type } = await pictureBytes(url, view);
+    // a tidy file name: the last part of the address, with the right ending
+    let name = "picture";
+    try { name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "") || name; } catch {}
+    name = name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 80);
+    const ext = PIC_TYPES[type] || (name.match(/\.(\w{2,5})$/)?.[1]) || "png";
+    const base = name.replace(/\.\w{2,5}$/, "") || "picture";
+    const dir = await Downloads.getPreferredDownloadsDirectory();
+    let path = PathUtils.join(dir, `${base}.${ext}`);
+    for (let n = 2; await IOUtils.exists(path); n++) path = PathUtils.join(dir, `${base} (${n}).${ext}`);
+    await IOUtils.write(path, new Uint8Array(buf));
+    toast({ title: "Picture saved", body: `Downloads → ${PathUtils.filename(path)}` });
+  } catch (e) { toast({ title: "Couldn't save the picture", body: e.message || String(e) }); }
+}
+
 function webMenu() {
   const data = window.nsContextMenu.contentData;
   if (!data) return;
@@ -1431,7 +1476,8 @@ function webMenu() {
     items.push(["Copy link", () => clipboard(u)], null);
   }
   if (c.onImage && c.mediaURL) {
-    items.push([`Open picture in ${browserName()}`, () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
+    items.push(["Save picture to Downloads", () => savePicture(c.mediaURL, view)], ["Copy picture", () => copyPicture(c.mediaURL, view)],
+      [`Open picture in ${browserName()}`, () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
   }
   if (c.onEditable) {
     items.push(["Cut", () => windowUtils.sendContentCommandEvent("cut")], ["Copy", () => windowUtils.sendContentCommandEvent("copy")],
@@ -1564,8 +1610,12 @@ function drawDock() {
   bar.textContent = "";
   // The browsers first: your default one, then the other if you have it too
   for (const bApp of dockBrowsers()) {
-  if (bApp.id === "meridian") { bar.append(meridianDockItem()); continue; }
+  if (bApp.id === "meridian") {
+    if (browserPinned("meridian") || wins.some(w => w.app.id === "meridian" && w.kind === "app")) bar.append(meridianDockItem());
+    continue;
+  }
   const aw = aerisWindows();
+  if (!browserPinned(bApp.id) && !aw.length && !(aerisInside() && wins.some(w => w.app.id === "aeris" && w.kind === "app"))) continue;
   const ab = dockItem(AERIS_APP, aw.length ? aerisTitle(aw[aw.length - 1]) : AERIS_APP.name);
   ab.dataset.app = "aeris";
   ab.classList.toggle("running", aw.length > 0);
@@ -1573,7 +1623,7 @@ function drawDock() {
   ab.addEventListener("click", showOrOpenAeris);
   ab.addEventListener("contextmenu", e => {
     e.preventDefault();
-    showMenu(e, [["New Aeris window", () => openAerisWindow()], ...(aw.length ? [null] : []), ...aw.map(w => [aerisTitle(w), () => showAeris(w)]), ...(aw.length ? [null, ["Close Aeris", () => aw.forEach(w => w.close())]] : [])]);
+    showMenu(e, [["New Aeris window", () => openAerisWindow()], ...(aw.length ? [null] : []), ...aw.map(w => [aerisTitle(w), () => showAeris(w)]), ...(aw.length ? [null, ["Close Aeris", () => aw.forEach(w => w.close())]] : []), null, browserPinItem(bApp.id)]);
   });
   // In the iPad app, Aeris is a window inside Aquaris: its dock icon shows and switches that window
   const shellAeris = aerisInside() ? wins.find(w => w.app.id === "aeris" && w.kind === "app") : null;
@@ -1585,7 +1635,7 @@ function drawDock() {
     fresh.addEventListener("contextmenu", e => {
       e.preventDefault();
       const full = inChrome ? [null, ["Open the full Aeris (own window)", () => openAerisWindow()]] : [];
-      showMenu(e, shellAeris ? [["New tab", () => { restore(shellAeris); newTab(shellAeris); }], ...full, null, ["Close Aeris", () => closeWin(shellAeris)]] : [["Open Aeris", () => openApp(AERIS_APP)], ...full]);
+      showMenu(e, [...(shellAeris ? [["New tab", () => { restore(shellAeris); newTab(shellAeris); }], ...full, null, ["Close Aeris", () => closeWin(shellAeris)]] : [["Open Aeris", () => openApp(AERIS_APP)], ...full]), null, browserPinItem(bApp.id)]);
     });
     bar.append(fresh);
   } else bar.append(ab);
@@ -1753,7 +1803,8 @@ function menuItems(name) {
     case "app": return f.kind === "desktop" ? [
       ["About Aquaris", () => openSystem("about")],
       ["What's New", () => typeof showWhatsNew === "function" && showWhatsNew()],
-      ["Take the Tour", () => typeof startTour === "function" && startTour()],
+      ["Take the Tour", () => typeof startWelcome === "function" && startWelcome(6)],
+      ["Keyboard shortcuts", () => typeof showKeyCard === "function" && showKeyCard()],
       null,
       ["Settings…", () => openSystem("settings"), "Ctrl+,"],
       ["Show Desktop Icons", () => save({ aquarisDesktopIcons: !settings.aquarisDesktopIcons }), settings.aquarisDesktopIcons ? "✓" : ""],
@@ -4485,10 +4536,31 @@ async function removeApp(app) {
   await save({ aquarisApps: settings.aquarisApps.filter(a => a.id !== app.id), aquarisPinned: settings.aquarisPinned.filter(i => i !== app.id) });
 }
 
+// Tinted app icons: every icon is drawn in one colour, keeping its light and shade
+// (CSS colour filters: grey it, warm it to sepia, then turn that hue round to the tint's)
+const ICON_TINTS = [["#3d8bfd", "Blue"], ["#8e5cf7", "Purple"], ["#ef5da8", "Pink"], ["#f0524f", "Red"], ["#f7913d", "Orange"], ["#f5c544", "Yellow"], ["#3cc46b", "Green"], ["#8e97a3", "Graphite"]];
+function iconTintFilter(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) hex = "#3d8bfd";
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  // sepia leaves things at about 38°; a little extra brightness for the light colours (yellow), less for dark ones
+  return `grayscale(1) sepia(1) hue-rotate(${Math.round(h - 38)}deg) saturate(${(0.4 + sat * 3.2).toFixed(2)}) brightness(${(0.75 + l * 0.45).toFixed(2)})`;
+}
+function applyIconTint(s) {
+  const on = s.aquarisIconStyle === "tinted";
+  document.body.classList.toggle("icons-tinted", on);
+  if (on) document.body.style.setProperty("--icon-tint", iconTintFilter(s.aquarisIconTint));
+}
+
 const WALLS = [["auto", "Matches the style"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"]];
 
-function openSettings() {
-  const made = nativeWin("settings", [820, 620]);
+// (into: a box to build Settings in instead of a window, such as the Drop-down add-on's panel)
+function openSettings(into) {
+  const made = into ? { page: into } : nativeWin("settings", [820, 620]);
   if (!made) return;
   const { page } = made;
   setHTML(page, `<div class="set mx-split">
@@ -4503,6 +4575,8 @@ function openSettings() {
       </div>
       <div class="row between"><span>Light or dark</span><div class="seg" id="setMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
       <div class="row between"><span>Glass</span><div class="qs-slider"><small>Clear</small><input id="setGlass" type="range" min="0" max="100"><small>Frosted</small></div></div>
+      <div class="row between"><span>App icons</span><div class="seg" id="setIconStyle"><button data-v="colour">Colour</button><button data-v="tinted">Tinted</button></div></div>
+      <div class="row between" id="tintRow" hidden><span>Tint colour</span><div class="tint-dots" id="setTint">${ICON_TINTS.map(([c, n]) => `<button data-v="${c}" title="${n}" style="--dot:${c}"></button>`).join("")}<label class="tint-own" title="Pick any colour"><input type="color" id="setTintOwn"></label></div></div>
       <label class="row between switch"><span>Less motion</span><input type="checkbox" id="setMotion"></label>
       <label class="row between switch"><span>CRT screen</span><input type="checkbox" id="setCrt"></label>
       <div id="crtMore" hidden>
@@ -4541,6 +4615,7 @@ function openSettings() {
       <p class="hint" id="memoryHint"></p>
     </section>
     ${accountsSettingsSection()}
+    ${typeof keysSettingsSection === "function" ? keysSettingsSection() : ""}
     ${browserSettingsSection()}
     ${syncSettingsSection()}
     <section class="computer-only" data-ic="pc">
@@ -4555,6 +4630,12 @@ function openSettings() {
     page.querySelectorAll("#setMode button").forEach(b => b.classList.toggle("on", b.dataset.v === settings.aquarisMode));
     page.querySelector("#setGlass").value = settings.aquarisGlass;
     page.querySelector("#setMotion").checked = settings.aquarisLessMotion;
+    const tinted = settings.aquarisIconStyle === "tinted", tint = (settings.aquarisIconTint || "").toLowerCase();
+    page.querySelectorAll("#setIconStyle button").forEach(b => b.classList.toggle("on", b.dataset.v === (tinted ? "tinted" : "colour")));
+    page.querySelector("#tintRow").hidden = !tinted;
+    page.querySelectorAll("#setTint button").forEach(b => b.classList.toggle("on", b.dataset.v === tint));
+    page.querySelector("#setTintOwn").value = /^#[0-9a-f]{6}$/.test(tint) ? tint : "#3d8bfd";
+    page.querySelector(".tint-own").classList.toggle("on", !ICON_TINTS.some(([c]) => c === tint));
     page.querySelector("#setIcons").checked = settings.aquarisDesktopIcons;
     page.querySelector("#setAutostart").checked = settings.aquarisAutostart;
     const L = settings.aquarisLookMore;
@@ -4577,6 +4658,10 @@ function openSettings() {
   page.querySelector("#setGlass").addEventListener("input", e => { settings.aquarisGlass = +e.target.value; applyLook(); });
   page.querySelector("#setGlass").addEventListener("change", e => save({ aquarisGlass: +e.target.value }));
   page.querySelector("#setMotion").addEventListener("change", e => save({ aquarisLessMotion: e.target.checked }));
+  page.querySelector("#setIconStyle").addEventListener("click", e => { const v = e.target.closest("button")?.dataset.v; if (v) save({ aquarisIconStyle: v }).then(sync); });
+  page.querySelector("#setTint").addEventListener("click", e => { const v = e.target.closest("button")?.dataset.v; if (v) save({ aquarisIconTint: v }).then(sync); });
+  page.querySelector("#setTintOwn").addEventListener("input", e => { settings.aquarisIconTint = e.target.value; applyIconTint(settings); });
+  page.querySelector("#setTintOwn").addEventListener("change", e => save({ aquarisIconTint: e.target.value }).then(sync));
   if (typeof crtSettings === "function") crtSettings(page);
   page.querySelector("#setIcons").addEventListener("change", e => save({ aquarisDesktopIcons: e.target.checked }));
   const look = changes => save({ aquarisLookMore: { ...settings.aquarisLookMore, ...changes } }).then(sync);
@@ -4657,20 +4742,21 @@ function openSettings() {
   wireBrowserSettings(page);
   wireWallpaperExtras(page, sync);
   wireAccountsSettings(page);
+  if (typeof wireKeysSettings === "function") wireKeysSettings(page);
   sync();
 }
 
 // Settings shows one section at a time, picked in the sidebar (or found with the search box)
 let settingsShowing = "Appearance";
 // Each section's icon sits on its own little gel tile (the Aquaris look), in a colour that fits it
-const SETTING_TONES = { Accounts: "blue", Appearance: "purple", Wallpaper: "teal", "Lock screen": "gray", Personalise: "orange", Desktop: "blue", "Web browser": "sky", "Sync with your iPad": "sky", "Aquaris on your computer": "gray", Sound: "pink", Memory: "green", Accessibility: "blue", "Add-ons": "orange", Extras: "pink" };
+const SETTING_TONES = { Accounts: "blue", Appearance: "purple", Wallpaper: "teal", "Lock screen": "gray", Personalise: "orange", Desktop: "blue", "Keyboard shortcuts": "gray", "Web browser": "sky", "Sync with your iPad": "sky", "Aquaris on your computer": "gray", Sound: "pink", Memory: "green", Accessibility: "blue", "Add-ons": "orange", Extras: "pink" };
 const SETTING_ICONS = { Accounts: "home", "Lock screen": "lock", "Web browser": "globe", "Sync with your iPad": "cloud" };
 function drawSettingsSide(page) {
   const pane = page.querySelector(".set-pane"), list = page.querySelector(".set-list"), find = page.querySelector(".set-find input");
   const sections = [...pane.querySelectorAll(":scope > section")].filter(s => getComputedStyle(s).display !== "none" && s.querySelector("h3"));
   const nameOf = s => s.querySelector("h3").textContent.trim();
   // Accounts first, then the look, then the rest
-  const order = ["Accounts", "Appearance", "Wallpaper", "Lock screen", "Personalise", "Desktop", "Web browser", "Sync with your iPad", "Aquaris on your computer"];
+  const order = ["Accounts", "Appearance", "Wallpaper", "Lock screen", "Personalise", "Desktop", "Keyboard shortcuts", "Web browser", "Sync with your iPad", "Aquaris on your computer"];
   const rank = s => { const i = order.indexOf(nameOf(s)); return i < 0 ? 99 : i; };
   sections.sort((a, b) => rank(a) - rank(b));
   const show = name => {
@@ -5088,6 +5174,7 @@ function applyLook() {
   b.dataset.wall = wall;
   b.style.setProperty("--own-wall", s.aquarisOwnWall ? `url("${s.aquarisOwnWall}")` : "none");
   b.style.setProperty("--frost", (s.aquarisGlass / 100).toFixed(2));
+  applyIconTint(s);
   b.classList.toggle("less-motion", !!s.aquarisLessMotion);
   const L = s.aquarisLookMore;
   b.style.setProperty("--r-win", L.radius + "px");

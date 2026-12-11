@@ -1,8 +1,7 @@
 // ======================================================================================
 // ============================ THE TOUR and WHAT'S NEW ===================================
 // ======================================================================================
-// The first time you open Aquaris, a short tour shows the everyday things: the dock, the start
-// menu, windows, Spotlight, Control Centre, Aeris, Capture and Add-ons, then a page of shortcuts.
+// The first time you open Aquaris, the welcome (welcome.js) sets it up and offers the tour.
 // After an update, a small window (it can't be resized) says what's new. Both can be opened again
 // from the Aquaris menu.
 //
@@ -14,6 +13,13 @@ DEFAULTS.aquarisSeenVersion = "";
 const AQUARIS_RELEASE = "1.4.2";
 const WHATS_NEW = [
   ["1.4.2", [
+    ["star", "A welcome for new people", "The first time someone opens Aquaris, a welcome sets it up: their name, photo, Google sign-in and PIN, the look, the colours, and two keys to try. Then a tour in chapters they pick shows the real dock, Store, PC Apps and more, and waits for them to press each shortcut."],
+    ["keyboard", "Every shortcut in Settings", "Settings → Keyboard shortcuts lists every shortcut, with a search box, the key card, and a button to take the tour again. The key card is also in the Aquaris menu."],
+    ["code", "Settings in the Drop-down", "When the Drop-down add-on shows Settings, all of Settings slides down in the same panel as the Terminal and PC Apps, instead of a separate window."],
+    ["brush", "Aquaris's own colour picker", "Every colour choice now opens a picker that matches your look (glossy gel or liquid glass): a colour square, a rainbow strip, the colour's code, ready colours, your recent ones, and an eyedropper that grabs any colour on the screen."],
+    ["brush", "Tinted app icons", "Settings → Appearance → App icons → Tinted turns every app icon one colour. Pick from eight colours or any colour you like."],
+    ["pin", "Take the browsers off the dock", "Right-click Aerlite or MeridiLite in the dock → Remove from the dock. They still show up while they're open."],
+    ["down", "Save and copy pictures", "Right-click a picture on any website: Save picture to Downloads, or Copy picture to paste it straight into another app."],
     ["left", "Back, Forward and Copy link on web apps", "Websites in windows (YouTube, Gmail, Discord…) have Back and Forward buttons on their title bar, lit up only when there's somewhere to go, plus a button that copies the link of the page you're on."],
     ["store", "A new-look Aqua Store", "The Aqua Store opens on Discover: a big featured app that changes every day, a Top 10, and shelves for Aquaris originals, School & work, Private picks, Learn, Create and Code. Apps are neat rows with a Get or Open button, \"See all\" opens the whole list, and the search box looks through everything at once (try \"gmail\")."],
     ["lock", "A Private tab in the Aqua Store", "Aqua Store → Private has over 100 open-source and privacy-first web apps in 12 groups, each one labelled with the big-company app it can replace: Proton Mail and Tuta instead of Gmail, DuckDuckGo instead of Google Search, Ente instead of Google Photos, Element instead of Discord, Lichess instead of Chess.com, freeCodeCamp instead of Codecademy, Lumo and Duck.ai instead of ChatGPT, and lots more."],
@@ -23,7 +29,6 @@ const WHATS_NEW = [
     ["pc", "Your PC games moved into PC Apps", "PC Apps has two tabs now: Apps and Games. The separate Games app is gone, and so is the Arcade app (its games are in the Start menu). Prompter is in the Aqua Store instead of built in, and the top bar leaves music to the Island when the Island is on."],
     ["globe", "Aerlite: Aeris inside Aquaris, made simple", "Its sliders button opens one small panel with three themes: Aqua glass, Frutiger Dark and DorFIC (orange and white gel). The theme you pick owns the tabs and address bar, so nothing else can change them. Everything else is in the real Aeris."],
     ["store", "58 new web apps in the Aqua Store", "Aqua Store → Web apps has new Learn, Social, Play and Plan & organise sections, plus the big everyday ones: Netflix, Disney+, Instagram, Reddit, Outlook, Slack and Google Translate. Learn has Khan Academy, Duolingo, WolframAlpha and GeoGebra, and Plan & organise has Notion and Trello. Code & engineering gains GitHub, Wokwi, the Arduino Cloud Editor, a circuit simulator and Onshape. There's also Figma, Google Sheets, Slides and Drive, plus handy checks like Speedtest and VirusTotal."],
-    ["sparkle", "A real CRT, over everything", "If ShaderGlass is installed, the CRT screen is now drawn by real CRT shaders on your graphics chip, over the whole screen, so programs like Spotify glow and curve just like Aquaris does. It only runs while Aquaris fills the screen, and stops when you turn the CRT off or close Aquaris."],
     ["pc", "Real programs fit in better", "While Aquaris fills the screen, the Windows taskbar stays hidden, so it no longer pops up over the dock when Spotify (or any program) is in front. It comes back as soon as Aquaris closes. Programs that won't shrink to their tile are slid back onto the screen, so their close button is never out of reach. And in PC Apps, right-click an app to put it on the desktop or keep it in the dock."],
     ["globe", "Two browsers, your pick", "Aerlite and MeridiLite are now apps of their own. Aerlite comes with Aquaris and MeridiLite is in the Aqua Store, so you can have one or both. Settings → Web browser picks your default: that's where links, searches and links from other programs open. Aerlite's New Tab now matches its theme too (Aqua glass, Frutiger Dark or DorFIC)."],
     ["sliders", "Theme Studio moved into Settings", "Design your own look from Settings → Appearance → Your own. One place for every look."],
@@ -73,107 +78,9 @@ const WHATS_NEW = [
   ]]
 ];
 
-const TOUR_KEYS = [
-  ["Ctrl", "Space", "Spotlight: find apps, files, settings, sums"],
-  ["Alt", "Shift", "T", "Switch windows"],
-  ["Ctrl", "Tab", "Switch tabs in Aeris, with pictures"],
-  ["Ctrl", "Shift", "S", "Capture: screenshot part of the screen"],
-  ["Ctrl", "Shift", "V", "Clipboard history"],
-  ["Ctrl", "Alt", "← →", "Move between desktops"],
-  ["Ctrl", "Alt", "F", "Focus (an add-on): blur everything else"],
-  ["Ctrl", "Alt", "L", "Lock the screen"],
-  ["Ctrl", "Alt", "Esc", "Task manager"],
-  ["F11", "Full screen"]
-];
-
-// Each step: [title, words, what to point at (or nothing for the middle of the screen), extra]
-const TOUR_STEPS = [
-  ["Welcome to Aquaris 👋", "Aquaris is a desktop for your apps and websites. This tour takes about a minute. You can skip it, and see it again any time from the Aquaris menu."],
-  ["The dock", "Your favourite apps live here. Click one to open it. Right-click it for more, like keeping it in the dock.", "#dock"],
-  ["All your apps", "This button shows every app, with a search box. Drag one app onto another to make a folder, like on a phone.", "#dockLauncher"],
-  ["The desktop", "Double-click an icon to open it. Drag icons to move them around.", "#icons"],
-  ["Windows", "Drag a window by its top bar. Drop it on the left or right edge to fill half the screen, or in a corner for a quarter. Alt+Shift+T switches between windows."],
-  ["Spotlight", "Press Ctrl+Space (or click the magnifying glass) to find anything: apps, files, settings, websites, or a sum like 12*8.", "#tbSearch"],
-  ["Control Centre", "Wi-Fi, sound, brightness and dark mode are all in here.", "#tbQuick"],
-  ["Aeris, your browser", "Websites open in Aeris. Ctrl+Tab shows pictures of your tabs. Right-click a link to open it in a new tab, window or tab group."],
-  ["Capture", "Ctrl+Shift+S takes a screenshot of part of the screen. The Capture app also records your screen, and its editor adds zooms and a nice background."],
-  ["Add-ons ✨", "Add-ons change how Aquaris works: Island at the top, Aqua Bar, Tide Tiler for tidy windows, Focus, Spotlight and more. They are in Settings, under Add-ons.", null, "addons"],
-  ["Shortcuts", "", null, "keys"]
-];
-
 const isTestCopy = () => inChrome && Services.prefs.getBoolPref("aeris.aquaris.testKeepWindows", false) && !Services.prefs.getBoolPref("aeris.aquaris.testTour", false);
 
-function startTour(at = 0) {
-  endTour(false);
-  const box = html("div");
-  box.id = "tour";
-  const hole = html("div", "tour-hole");
-  const card = html("div", "tour-card");
-  card.setAttribute("role", "dialog");
-  card.setAttribute("aria-label", "Aquaris tour");
-  box.append(hole, card);
-  document.body.append(box);
-  closeOverlays();
-  const show = i => {
-    at = i;
-    const [title, words, target, extra] = TOUR_STEPS[i];
-    const el = target && $(target);
-    const r = el && !el.hidden && el.getBoundingClientRect();
-    const has = r && r.width && r.height;
-    box.classList.toggle("centre", !has);
-    if (has) Object.assign(hole.style, { left: r.left - 8 + "px", top: r.top - 8 + "px", width: r.width + 16 + "px", height: r.height + 16 + "px" });
-    setHTML(card, `<div class="tour-step">${i + 1} of ${TOUR_STEPS.length}</div><h2></h2><p></p><div class="tour-extra"></div>
-      <div class="tour-foot"><button class="btn tour-skip">${i === TOUR_STEPS.length - 1 ? "" : "Skip"}</button><span class="mx-flex"></span>
-      ${i ? `<button class="btn tour-back">Back</button>` : ""}<button class="btn primary tour-next">${i === TOUR_STEPS.length - 1 ? "Start using Aquaris" : "Next"}</button></div>`);
-    card.querySelector("h2").textContent = title;
-    card.querySelector("p").textContent = words;
-    card.querySelector("p").hidden = !words;
-    card.querySelector(".tour-skip").hidden = i === TOUR_STEPS.length - 1;
-    const x = card.querySelector(".tour-extra");
-    if (extra === "keys") {
-      const t = html("div", "tour-keys");
-      for (const k of TOUR_KEYS) {
-        const row = html("div", "tour-key");
-        const keys = html("span", "tour-kbds");
-        for (const p of k.slice(0, -1)) keys.append(html("kbd", "", p));
-        row.append(keys, html("span", "", k[k.length - 1]));
-        t.append(row);
-      }
-      x.append(t);
-    } else if (extra === "addons") {
-      const b = html("button", "btn", "Open Add-ons now");
-      b.addEventListener("click", () => { endTour(true); openSettingsAt(ADDON_INFO[0][1]); });
-      x.append(b);
-    }
-    // Put the card next to what it's about, or in the middle
-    card.style.left = card.style.top = "";
-    if (has) {
-      const cw = 360, below = r.bottom + 20, above = r.top - 20;
-      const ch = card.offsetHeight || 200;
-      const left = Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2));
-      card.style.left = left + "px";
-      card.style.top = (below + ch < innerHeight - 12 ? below : Math.max(12, above - ch)) + "px";
-    }
-    card.querySelector(".tour-next").focus();
-  };
-  card.addEventListener("click", e => {
-    if (e.target.closest(".tour-next")) at === TOUR_STEPS.length - 1 ? endTour(true) : show(at + 1);
-    else if (e.target.closest(".tour-back")) show(at - 1);
-    else if (e.target.closest(".tour-skip")) endTour(true);
-  });
-  box.addEventListener("keydown", e => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endTour(true); }
-    if (e.key === "ArrowRight") show(Math.min(TOUR_STEPS.length - 1, at + 1));
-    if (e.key === "ArrowLeft") show(Math.max(0, at - 1));
-  });
-  addEventListener("resize", startTour.re = () => $("#tour") && show(at));
-  show(at);
-}
-function endTour(done) {
-  $("#tour")?.remove();
-  removeEventListener("resize", startTour.re || (() => {}));
-  if (done) store.set({ aquarisToured: true, aquarisSeenVersion: AQUARIS_RELEASE }), Object.assign(settings, { aquarisToured: true, aquarisSeenVersion: AQUARIS_RELEASE });
-}
+// The welcome, the tour and the key card are in welcome.js
 
 // The "What's new" window: small, and it can't be resized
 function showWhatsNew() {
@@ -198,7 +105,7 @@ function showWhatsNew() {
     ul.append(li);
   }
   page.querySelector(".wn-ok").addEventListener("click", () => closeWin(win));
-  page.querySelector(".wn-tour").addEventListener("click", () => { closeWin(win); startTour(); });
+  page.querySelector(".wn-tour").addEventListener("click", () => { closeWin(win); startWelcome(6); });
   win.body.append(page);
   settings.aquarisSeenVersion = AQUARIS_RELEASE;
   store.set({ aquarisSeenVersion: AQUARIS_RELEASE });
@@ -213,7 +120,7 @@ function showWhatsNew() {
   if (isTestCopy()) return;
   // Someone who used Aquaris before the tour existed isn't new: they get What's new instead
   const usedBefore = settings.aquarisRecent?.length || settings.aquarisLayout?.length || settings.aquarisApps?.length;
-  if (!settings.aquarisToured && !usedBefore) return startTour();
+  if (!settings.aquarisToured && !usedBefore) return startWelcome();
   if (!settings.aquarisToured) { settings.aquarisToured = true; store.set({ aquarisToured: true }); }
   if (settings.aquarisSeenVersion !== AQUARIS_RELEASE) showWhatsNew();
 })();

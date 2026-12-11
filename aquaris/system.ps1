@@ -204,7 +204,7 @@ public class AquarisWin {
 }
 '@
 
-# ---------- The Windows taskbar, and the CRT screen over program windows ----------
+# ---------- The Windows taskbar ----------
 Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -244,67 +244,6 @@ public static class AquarisBar {
     hidden.Clear();
     return true;
   }
-}
-'@
-
-# ---------- Keeping ShaderGlass on top ----------
-# ShaderGlass only puts itself on top now and then, so clicking Aquaris (or a program) would put that
-# in front of it and hide the CRT. A small watcher checks 10 times a second whether any visible window
-# is above ShaderGlass's screen window and, if so, lifts ShaderGlass back over it (without taking focus).
-Add-Type -TypeDefinition @'
-using System;
-using System.Threading;
-using System.Runtime.InteropServices;
-public static class AquarisSgTop {
-  [StructLayout(LayoutKind.Sequential)] struct RC { public int L, T, R, B; }
-  delegate bool EnumProc(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
-  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
-  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint f);
-  static Thread thread;
-  static volatile int pid;
-  static IntPtr Find(int id) {
-    IntPtr best = IntPtr.Zero; long area = 0;
-    EnumWindows((h, l) => {
-      uint o; GetWindowThreadProcessId(h, out o);
-      if (o == id && IsWindowVisible(h)) {
-        RC r; GetWindowRect(h, out r);
-        long a = (long)(r.R - r.L) * (r.B - r.T);
-        if (a > area) { area = a; best = h; }
-      }
-      return true;
-    }, IntPtr.Zero);
-    return best;
-  }
-  public static bool Start(int id) {
-    pid = id;
-    if (thread != null && thread.IsAlive) return true;
-    thread = new Thread(() => {
-      IntPtr h = IntPtr.Zero;
-      while (pid != 0) {
-        try {
-          if (h == IntPtr.Zero || !IsWindow(h)) h = Find(pid);
-          if (h != IntPtr.Zero) {
-            bool covered = false;
-            for (IntPtr p = GetWindow(h, 3); p != IntPtr.Zero; p = GetWindow(p, 3)) {
-              if (IsWindowVisible(p)) { covered = true; break; }
-            }
-            // HWND_TOPMOST; no move, no resize, no focus, no owner reshuffle
-            if (covered) SetWindowPos(h, (IntPtr)(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200);
-          }
-        } catch { }
-        Thread.Sleep(100);
-      }
-    });
-    thread.IsBackground = true;
-    thread.Start();
-    return true;
-  }
-  public static void Stop() { pid = 0; }
 }
 '@
 
@@ -465,74 +404,6 @@ function Get-PcApps {
   })
 }
 
-# ---------- Real CRT: ShaderGlass ----------
-# ShaderGlass (free, open source, github.com/mausimus/ShaderGlass) runs real CRT shaders on the
-# graphics chip over the whole screen, programs included, with glow. Aquaris writes it a profile
-# and starts it in its click-through "desktop glass" mode; only the copy Aquaris started is ever closed.
-$script:sgExe = Join-Path $env:LOCALAPPDATA 'Programs\ShaderGlass\ShaderGlass.exe'
-$script:sgProc = $null
-$script:sgKey = ''
-function Find-ShaderGlass { if (Test-Path -LiteralPath $script:sgExe) { $script:sgExe } else { $null } }
-# Closed politely first, so ShaderGlass puts back anything it changed; then the normal Windows
-# pointers are reloaded anyway, in case it ever swapped them for blank ones
-function Stop-ShaderGlass {
-  $was = $false
-  if ($script:sgProc) {
-    try {
-      if (-not $script:sgProc.HasExited) {
-        $was = $true
-        [void]$script:sgProc.CloseMainWindow()
-        if (-not $script:sgProc.WaitForExit(2000)) { $script:sgProc.Kill() }
-      }
-    } catch { }
-  }
-  [AquarisSgTop]::Stop()
-  $script:sgProc = $null; $script:sgKey = ''
-  if ($was) {
-    try {
-      if (-not ('AquarisPointer' -as [type])) { Add-Type -Name AquarisPointer -Namespace '' -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfoW(uint a, uint b, IntPtr c, uint d);' }
-      [void][AquarisPointer]::SystemParametersInfoW(0x57, 0, [IntPtr]::Zero, 0)
-    } catch { }
-  }
-  $true
-}
-function Start-ShaderGlass([string]$shader, [string]$pixel, [int]$x, [int]$y, $params) {
-  $exe = Find-ShaderGlass
-  if (-not $exe) { return $false }
-  if ($shader -notmatch '^[a-z0-9_-]+$' -or $pixel -notmatch '^[0-9.]+$') { throw 'Bad shader' }
-  Add-Type -AssemblyName System.Windows.Forms
-  $screens = @([System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.Left }, { $_.Bounds.Top })
-  $scr = [System.Windows.Forms.Screen]::FromPoint((New-Object System.Drawing.Point($x, $y)))
-  $n = 1; for ($i = 0; $i -lt $screens.Count; $i++) { if ($screens[$i].DeviceName -eq $scr.DeviceName) { $n = $i + 1 } }
-  # Shader settings, like "6-bloomAmount" = 0.5 (pass number, then the setting's name)
-  $extra = @()
-  if ($params) {
-    foreach ($pr in $params.PSObject.Properties) {
-      if ($pr.Name -notmatch '^[0-9]+-[A-Za-z_]+$') { throw 'Bad shader setting' }
-      $v = [double]$pr.Value
-      $extra += "Param-$($pr.Name) `"$($v.ToString([Globalization.CultureInfo]::InvariantCulture))`""
-    }
-  }
-  $key = "$shader|$pixel|$($scr.DeviceName)|$($extra -join ',')"
-  if ($script:sgProc -and -not $script:sgProc.HasExited -and $script:sgKey -eq $key) { return $true }
-  Stop-ShaderGlass | Out-Null
-  $dir = Join-Path $env:LOCALAPPDATA 'Aquaris'
-  New-Item -ItemType Directory -Force -Path $dir | Out-Null
-  $sgp = Join-Path $dir 'crt.sgp'
-  $dev = $scr.DeviceName.Replace('\', '\')
-  $text = @(
-    'ProfileVersion "1.1"', "PixelSize `"$pixel`"", 'DPIScaling "0"', 'AspectRatio "1"',
-    'ShaderCategory "crt"', "ShaderName `"$shader`"", 'FrameSkip "1"', 'OutputScale "Free"',
-    'FlipH "0"', 'FlipV "0"', 'Vertical "0"', 'Clone "0"', 'CaptureCursor "0"', 'Transparent "1"',
-    'ScaleLocked "0"', "CaptureDesktop `"$dev`""
-  ) + $extra -join "`r`n"
-  [System.IO.File]::WriteAllText($sgp, $text, (New-Object System.Text.UTF8Encoding $false))
-  $script:sgProc = Start-Process -FilePath $exe -ArgumentList @('-display', "$n", '-fullscreen', "`"$sgp`"") -PassThru
-  [AquarisSgTop]::Start($script:sgProc.Id) | Out-Null
-  $script:sgKey = $key
-  $true
-}
-
 # ---------- The command loop ----------
 Write-Output (@{ id = 0; ok = $true; data = 'ready' } | ConvertTo-Json -Compress)
 while ($null -ne ($line = [Console]::In.ReadLine())) {
@@ -598,9 +469,6 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       'pcApps'        { ,@(Get-PcApps) }
       'barHide'       { [AquarisBar]::Hide([int]$a.x, [int]$a.y, [int]$a.w, [int]$a.h) }
       'barShow'       { [AquarisBar]::Show() }
-      'sgFind'        { Find-ShaderGlass }
-      'sgStart'       { Start-ShaderGlass ([string]$a.shader) ([string]$a.pixel) ([int]$a.x) ([int]$a.y) $a.params }
-      'sgStop'        { Stop-ShaderGlass }
       default         { throw "Unknown command" }
     }
     Write-Output (@{ id = $id; ok = $true; data = $data } | ConvertTo-Json -Compress -Depth 5)
@@ -610,4 +478,3 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
 }
 # Aquaris has closed (or stopped): the taskbar always comes back
 try { [AquarisBar]::Show() | Out-Null } catch { }
-try { Stop-ShaderGlass | Out-Null } catch { }

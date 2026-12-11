@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aquaris first-run welcome — mockup</title>
+<link rel="stylesheet" href="mockups.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<header class="ctl">
+  <b>First-run welcome</b>
+  <nav id="steps">
+    <button data-s="1" class="on">1 Hello</button>
+    <button data-s="2">2 You</button>
+    <button data-s="3">3 Look</button>
+    <button data-s="4">4 Colours</button>
+    <button data-s="5">5 Two keys</button>
+    <button data-s="6">6 All set</button>
+    <button data-s="tour">Tour: a stop</button>
+    <button data-s="try">Tour: try a key</button>
+    <button data-s="sheet">Tour: key card</button>
+    <button data-s="keys">Settings: shortcuts</button>
+  </nav>
+  <nav id="styles"><button data-k="gel" class="on">Aquaris</button><button data-k="min">Minimal</button></nav>
+  <nav id="modes"><button data-m="light" class="on">Light</button><button data-m="dark">Dark</button></nav>
+</header>
+
+<main class="fit"><div id="stage" class="stage gel light">
+  <div class="wall"><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+  <!-- the desktop, quiet behind the welcome -->
+  <div class="wl-desk">
+    <div class="wl-bar"><span class="wl-drop"></span><b>Aquaris</b><span class="grow"></span><span>Fri 11 Dec&nbsp;&nbsp;7:02 pm</span></div>
+    <div class="wl-dock" id="dock"><i style="--c:#e9eef5"></i><i style="--c:#2bb3f0" class="store"></i><i style="--c:#2a86e8"></i><i style="--c:#5865f2"></i><i style="--c:#ff0033"></i><i style="--c:#25d366"></i><i style="--c:#00a884"></i><i style="--c:#3d4757"></i></div>
+  </div>
+
+  <!-- ============ the welcome sheet ============ -->
+  <section class="wl" id="sheet">
+    <aside class="wl-rail">
+      <div class="wl-logo"></div>
+      <ol>
+        <li data-s="1">Hello</li><li data-s="2">You</li><li data-s="3">Your look</li><li data-s="4">Colours</li><li data-s="5">Two keys</li><li data-s="6">All set</li>
+      </ol>
+      <small>You can change all of this later in Settings.</small>
+    </aside>
+
+    <div class="wl-main">
+      <!-- 1 -->
+      <div class="wl-page" data-p="1">
+        <div class="wl-hero"><div class="wl-big-logo"></div></div>
+        <h1>Welcome to Aquaris</h1>
+        <p class="wl-lead">A desktop for your apps and websites. Let's make it yours: it takes about a minute.</p>
+        <div class="wl-foot"><button class="btn">Skip, keep the defaults</button><span class="grow"></span><button class="btn primary">Let's go</button></div>
+      </div>
+
+      <!-- 2: who's using it -->
+      <div class="wl-page" data-p="2">
+        <h2>Who's using Aquaris?</h2>
+        <p class="wl-sub">Each person gets their own desktop, settings and website sign-ins. You can add more people later.</p>
+        <div class="wl-you">
+          <div class="wl-avatar"><span>A</span><button class="wl-avatar-edit" title="Pick a picture">✎</button></div>
+          <div class="wl-you-fields">
+            <label class="wl-field"><small>Your name</small><input value="Aarshabh" spellcheck="false"></label>
+            <button class="wl-google"><span class="g">G</span><span><b>Sign in with Google</b><small>Optional. Brings your name and photo, and signs you in to Gmail, YouTube and Docs here. You type your password on Google's own page, never in Aquaris.</small></span></button>
+            <label class="wl-field wl-pin"><small>PIN for the lock screen <i>(optional)</i></small><input type="password" placeholder="4 to 12 numbers" inputmode="numeric"></label>
+          </div>
+        </div>
+        <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+      </div>
+
+      <!-- 3 -->
+      <div class="wl-page" data-p="3">
+        <h2>Pick your look</h2>
+        <p class="wl-sub">You'll see it change behind this box as you pick.</p>
+        <div class="wl-looks">
+          <button class="wl-look on" data-k="gel"><span class="wl-mini mini-gel"><i class="mb"></i><i class="mw"></i><i class="md"></i></span><b>Aquaris</b><small>Glossy and colourful, like its icons</small></button>
+          <button class="wl-look" data-k="min"><span class="wl-mini mini-min"><i class="mb"></i><i class="mw"></i><i class="md"></i></span><b>Minimal</b><small>Calm glass, flat and quiet</small></button>
+        </div>
+        <div class="wl-row"><span>Light or dark</span><div class="wl-seg" id="wlMode"><button data-m="auto">Auto</button><button data-m="light" class="on">Light</button><button data-m="dark">Dark</button></div></div>
+        <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+      </div>
+
+      <!-- 3 -->
+      <div class="wl-page" data-p="4">
+        <h2>Pick your colours</h2>
+        <p class="wl-sub">A wallpaper, and how your app icons look.</p>
+        <div class="wl-walls">
+          <button class="on" style="--w:linear-gradient(160deg,#0a3c8f,#1d72d6 55%,#4fb0f5)"><small>Aquaris</small></button>
+          <button style="--w:linear-gradient(160deg,#e3eef8,#b4d3ee 50%,#7fb0de)"><small>Tide</small></button>
+          <button style="--w:linear-gradient(160deg,#2b1640,#7a3a8a 55%,#f09a7a)"><small>Dusk</small></button>
+          <button style="--w:linear-gradient(170deg,#7fd0ff,#c9f0ff 45%,#6cc36b 46%,#3e9a3c)"><small>Aeris hills</small></button>
+          <button style="--w:linear-gradient(160deg,#121820,#25303e)"><small>Night</small></button>
+          <button class="wl-own"><small>Your picture…</small></button>
+        </div>
+        <div class="wl-row"><span>App icons</span><div class="wl-seg" id="wlIcons"><button class="on" data-i="colour">Colour</button><button data-i="tinted">Tinted</button></div></div>
+        <div class="wl-row wl-tints" id="wlTints"><span>Tint colour</span><div class="wl-dots">
+          <i style="--d:#3d8bfd" class="on"></i><i style="--d:#8e5cf7"></i><i style="--d:#ef5da8"></i><i style="--d:#f0524f"></i><i style="--d:#f7913d"></i><i style="--d:#f5c544"></i><i style="--d:#3cc46b"></i><i style="--d:#8e97a3"></i><i class="any"></i></div></div>
+        <div class="wl-icons" id="wlIconRow"><i style="--c:#2a86e8"></i><i style="--c:#5865f2"></i><i style="--c:#ff0033"></i><i style="--c:#25d366"></i><i style="--c:#f7913d"></i><i style="--c:#8e5cf7"></i></div>
+        <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+      </div>
+
+      <!-- 4 -->
+      <div class="wl-page" data-p="5">
+        <h2>Two keys worth knowing</h2>
+        <p class="wl-sub">Try them now: each one ticks when you press it.</p>
+        <div class="wl-key done">
+          <div class="wl-kbds"><kbd>Ctrl</kbd><kbd>Space</kbd></div>
+          <div class="wl-key-words"><b>Spotlight</b><small>Find any app, file, setting or website. It does sums too.</small></div>
+          <span class="wl-tick">✓ Nice!</span>
+        </div>
+        <div class="wl-key">
+          <div class="wl-kbds"><kbd>Ctrl</kbd><kbd>`</kbd></div>
+          <div class="wl-key-words"><b>Drop-down</b><small>Slides down from the top of the screen, like a game's console. Press it again to hide it.</small>
+            <div class="wl-row tight"><span>What slides down</span><div class="wl-seg"><button class="on">Terminal</button><button>PC Apps</button><button>Settings</button><button>Off</button></div></div>
+          </div>
+          <span class="wl-try">Press it now</span>
+        </div>
+        <p class="wl-note"><kbd>`</kbd> is the key under Esc, left of 1.</p>
+        <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+      </div>
+
+      <!-- 6: all set, pick a tour -->
+      <div class="wl-page" data-p="6">
+        <h2>You're all set, Aarshabh</h2>
+        <p class="wl-sub">Now learn your way around. Pick the chapters you want; each one shows you the real thing and lets you try it.</p>
+        <div class="wl-chapters">
+          <label class="on"><input type="checkbox" checked><i>1</i><span><b>The desktop</b><small>Dock, Start menu, Games corner, folders, Sleep and Restart</small></span><em>1 min</em></label>
+          <label class="on"><input type="checkbox" checked><i>2</i><span><b>Windows</b><small>Snap to halves, <kbd>Alt</kbd><kbd>Shift</kbd><kbd>T</kbd> to switch, desktops, napping</small></span><em>1 min</em></label>
+          <label class="on"><input type="checkbox" checked><i>3</i><span><b>Finding things</b><small>Spotlight, clipboard history, Control Centre, the Island</small></span><em>1 min</em></label>
+          <label class="on"><input type="checkbox" checked><i>4</i><span><b>Getting apps</b><small>Aqua Store (Top 10, Private), PC Apps and games, web apps, the browsers</small></span><em>1 min</em></label>
+          <label class="on"><input type="checkbox" checked><i>5</i><span><b>Making things</b><small>Capture, Files, Paint, Notepad, Terminal</small></span><em>1 min</em></label>
+          <label class="on"><input type="checkbox" checked><i>6</i><span><b>Add-ons and power keys</b><small>Drop-down, Focus, Tide Tiler, lock, task manager, the key card</small></span><em>1 min</em></label>
+        </div>
+        <div class="wl-foot"><button class="btn">Skip the tour</button><span class="grow"></span><span class="wl-total">About 6 min</span><button class="btn primary">Start the tour</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ the tour, on the real desktop ============ -->
+  <div class="wl-tour" id="tour">
+    <div class="wl-chapbar"><b>Chapter 4 of 6 · Getting apps</b><span class="wl-chap-pips"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i></i><i></i></span><button>Chapters ▾</button><button>Leave the tour</button></div>
+    <div class="wl-hole" data-stop="tour"></div>
+    <div class="wl-coach" data-stop="tour">
+      <div class="wl-coach-top"><span>Stop 1 of 4</span><span class="wl-pips"><i class="on"></i><i></i><i></i><i></i></span></div>
+      <h3>The Aqua Store</h3>
+      <p>Every app lives here. <b>Discover</b> has a featured app each day and the <b>Top 10</b>. The <b>Private</b> tab has open-source apps that keep your data yours, like Proton instead of Gmail.</p>
+      <div class="wl-coach-try"><span class="wl-dot-live"></span>Try it: open the Aqua Store from the dock</div>
+      <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+    </div>
+
+    <!-- a key to try, with a picture of what it does -->
+    <div class="wl-keystop" data-stop="try">
+      <div class="wl-coach-top"><span>Chapter 2 · Windows · Stop 3 of 5</span></div>
+      <h3>Switch windows</h3>
+      <div class="wl-bigkeys"><kbd>Alt</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd class="pressed">T</kbd></div>
+      <p>Hold <b>Alt</b> and <b>Shift</b>, then tap <b>T</b> to move along your open windows. Let go to jump to the one that's picked.</p>
+      <div class="wl-switch"><span><i style="--c:#2a86e8"></i>Files</span><span class="on"><i style="--c:#ff0033"></i>YouTube</span><span><i style="--c:#5865f2"></i>Discord</span><span><i style="--c:#3d4757"></i>Terminal</span></div>
+      <div class="wl-coach-try done"><span>✓</span>You did it! 3 windows switched.</div>
+      <div class="wl-foot"><button class="btn">Back</button><span class="grow"></span><button class="btn primary">Next</button></div>
+    </div>
+
+    <!-- the end: the key card -->
+    <div class="wl-sheet" data-stop="sheet">
+      <h2>Your key card</h2>
+      <p class="wl-sub">Everything from the tour on one page. It's always in the Aquaris menu → Keyboard shortcuts.</p>
+      <div class="wl-cards">
+        <section><h4>Find and switch</h4>
+          <div><span><kbd>Ctrl</kbd><kbd>Space</kbd></span>Spotlight</div>
+          <div><span><kbd>Alt</kbd><kbd>Shift</kbd><kbd>T</kbd></span>Switch windows</div>
+          <div><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>← →</kbd></span>Move between desktops</div>
+          <div><span><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>V</kbd></span>Clipboard history</div></section>
+        <section><h4>Websites and browsers</h4>
+          <div><span><kbd>Alt</kbd><kbd>← →</kbd></span>Back and forward</div>
+          <div><span><kbd>Ctrl</kbd><kbd>Tab</kbd></span>Switch tabs, with pictures</div>
+          <div><span><kbd>Ctrl</kbd><kbd>L</kbd></span>Type an address</div>
+          <div><span><kbd>Ctrl</kbd><kbd>R</kbd></span>Reload</div></section>
+        <section><h4>Make and capture</h4>
+          <div><span><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></span>Screenshot part of the screen</div>
+          <div><span><kbd>Ctrl</kbd><kbd>`</kbd></span>Drop-down</div>
+          <div><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></span>Focus: blur everything else</div>
+          <div><span><kbd>F11</kbd></span>Full screen</div></section>
+        <section><h4>Keep it safe</h4>
+          <div><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>L</kbd></span>Lock the screen</div>
+          <div><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Esc</kbd></span>Task manager</div>
+          <div><span><kbd>Esc</kbd></span>Close menus and panels</div></section>
+      </div>
+      <div class="wl-foot"><button class="btn">Save it as a picture</button><span class="grow"></span><button class="btn primary">Start using Aquaris</button></div>
+    </div>
+  </div>
+  <!-- ============ afterwards: Settings → Keyboard shortcuts ============ -->
+  <div class="wl-set" data-stop="keys">
+    <div class="wl-set-bar"><span class="wl-set-ic"></span><b>Settings</b><span class="grow"></span><i></i><i></i><i class="x"></i></div>
+    <div class="wl-set-body">
+      <aside class="wl-set-side">
+        <label class="wl-set-find">⌕ <input placeholder="Search"></label>
+        <div><span style="--t:#3d8bfd"></span>Accounts</div>
+        <div><span style="--t:#8e5cf7"></span>Appearance</div>
+        <div><span style="--t:#1fb5a8"></span>Wallpaper</div>
+        <div><span style="--t:#f7913d"></span>Personalise</div>
+        <div><span style="--t:#3d8bfd"></span>Desktop</div>
+        <div class="on"><span style="--t:#3a4250"></span>Keyboard shortcuts</div>
+        <div><span style="--t:#3cc46b"></span>Web browser</div>
+        <small>Add-ons</small>
+        <div><span style="--t:#f7913d"></span>Drop-down</div>
+        <div><span style="--t:#f7913d"></span>Focus</div>
+      </aside>
+      <main class="wl-set-main">
+        <header><b>Keyboard shortcuts</b><span class="grow"></span><label class="wl-set-search">⌕ <input placeholder="Find a shortcut… (try “window”)"></label></header>
+        <div class="wl-set-pane">
+          <div class="wl-set-cta">
+            <div><b>New to Aquaris, or forgot one?</b><small>Every shortcut is here. Take the tour again, or keep the key card handy.</small></div>
+            <button class="btn">Show the key card</button><button class="btn primary">Take the tour again</button>
+          </div>
+          <section><h4>Find and switch</h4>
+            <div><span>Spotlight: find apps, files, settings, sums</span><em><kbd>Ctrl</kbd><kbd>Space</kbd></em></div>
+            <div><span>Switch windows</span><em><kbd>Alt</kbd><kbd>Shift</kbd><kbd>T</kbd></em></div>
+            <div><span>Move between desktops</span><em><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>← →</kbd></em></div>
+            <div><span>Clipboard history</span><em><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>V</kbd></em></div></section>
+          <section><h4>Websites and browsers</h4>
+            <div><span>Back and forward</span><em><kbd>Alt</kbd><kbd>← →</kbd></em></div>
+            <div><span>Switch tabs, with pictures</span><em><kbd>Ctrl</kbd><kbd>Tab</kbd></em></div>
+            <div><span>Type an address</span><em><kbd>Ctrl</kbd><kbd>L</kbd></em></div>
+            <div><span>Reload the page</span><em><kbd>Ctrl</kbd><kbd>R</kbd></em></div></section>
+          <section><h4>Add-ons <small>(only when they're on)</small></h4>
+            <div><span>Drop-down: Terminal slides down</span><em><kbd>Ctrl</kbd><kbd>`</kbd></em><a>Change</a></div>
+            <div class="off"><span>Focus: blur everything else</span><em><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></em><a>Turn on</a></div></section>
+          <section><h4>Make, capture and stay safe</h4>
+            <div><span>Screenshot part of the screen</span><em><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></em></div>
+            <div><span>Lock the screen</span><em><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>L</kbd></em></div>
+            <div><span>Task manager</span><em><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Esc</kbd></em></div>
+            <div><span>Full screen</span><em><kbd>F11</kbd></em></div></section>
+        </div>
+      </main>
+    </div>
+  </div>
+</div></main>
+<script src="welcome.js"></script>
+</body>
+</html>

@@ -98,54 +98,6 @@ function applyCrt() {
 lookHooks.push(applyCrt);
 readyHooks.push(applyCrt);
 
-// Real CRT over everything (Windows): if ShaderGlass is installed, Aquaris hands the whole screen to it.
-// ShaderGlass runs real CRT shaders on the graphics chip, so programs like Spotify get the same glow,
-// scanlines and curve as Aquaris. While it runs, Aquaris leaves out its own stripes, lines and glass
-// (or they'd be doubled) but keeps its own glow, colour fringes, beam and flicker,
-// and it only runs while Aquaris fills the screen. It's never started during checks (aqOwnsScreen).
-// The glow shader's own settings are turned up so programs glow like Aquaris does
-// (pass 5 makes the bloom, pass 6 draws the lines and spreads light into the dark: "DIFFUSION")
-// The stripes and lines darken the picture, so it's brightened back up: brightBoost, lighter dark
-// stripes (maskDark) and softer gaps between lines (hardScan nearer 0), or programs look dull
-const crtGlowSet = (bloom, diffusion, boost, maskDark, scan) => ({
-  "5-bloomAmount": bloom, "6-bloomAmount": bloom, "6-DIFFUSION": diffusion,
-  "6-brightBoost": boost, "6-maskDark": maskDark, "6-maskLight": 1.2, "6-hardScan": scan
-});
-const CRT_REAL = {
-  subtle: { shader: "crt-lottes-multipass-glow", pixel: "2", params: crtGlowSet(0.45, 0.15, 1.35, 0.9, -5) },
-  classic: { shader: "crt-lottes-multipass-glow", pixel: "2", params: crtGlowSet(0.6, 0.3, 1.4, 0.8, -6) },
-  strong: { shader: "crt-lottes-multipass-glow", pixel: "3", params: crtGlowSet(0.8, 0.45, 1.45, 0.7, -8) }
-};
-let crtRealKey = "", crtRealFound = null, crtRealLooked = 0;
-function crtReal() {
-  if (!onWindows) return;
-  // Look for ShaderGlass now and then (it can be installed while Aquaris is open)
-  if (crtRealFound === null || (!crtRealFound && Date.now() - crtRealLooked > 30000)) {
-    crtRealLooked = Date.now();
-    if (crtRealFound === null) crtRealFound = false;
-    system("sgFind").then(p => { const was = crtRealFound; crtRealFound = !!p; if (crtRealFound !== was) crtReal(); }).catch(() => {});
-  }
-  const C = { ...DEFAULTS.aquarisCrt, ...settings.aquarisCrt };
-  const want = crtRealFound && !!C.on && C.real !== false && aqOwnsScreen();
-  const L = CRT_REAL[C.level] || CRT_REAL.classic, r = aqScreenRect();
-  const key = want ? [L.shader, L.pixel, r.x, r.y, JSON.stringify(L.params)].join(",") : "off";
-  if (key === crtRealKey) return;
-  const was = crtRealKey;
-  crtRealKey = key;
-  if (!want) { document.body.classList.remove("crt-real"); if (was && was !== "off") system("sgStop").catch(() => {}); return; }
-  system("sgStart", { shader: L.shader, pixel: L.pixel, params: L.params, x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2) })
-    .then(ok => document.body.classList.toggle("crt-real", !!ok && crtRealKey === key))
-    .catch(() => { document.body.classList.remove("crt-real"); crtRealKey = ""; });
-}
-if (onWindows) {
-  lookHooks.push(crtReal);
-  readyHooks.push(crtReal);
-  setInterval(crtReal, 2000);
-  addEventListener("resize", () => setTimeout(crtReal, 300));
-  document.addEventListener("visibilitychange", crtReal);
-  addEventListener("unload", () => { if (crtRealKey && crtRealKey !== "off") system("sgStop").catch(() => {}); });
-}
-
 // Settings → Appearance
 function crtSettings(page) {
   const C = () => ({ ...DEFAULTS.aquarisCrt, ...settings.aquarisCrt });

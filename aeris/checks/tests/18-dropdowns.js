@@ -14,14 +14,17 @@ check(!box.classList.contains("open"), "Ctrl+` again didn't hide it");
 await W.setAddon("dropterm", C({ show: "pcapps" }));
 await press("Backquote", "`", { ctrlKey: true });
 check(box.classList.contains("open") && box.querySelector(".pca-pane"), "Ctrl+` didn't drop PC Apps down");
+await wait(800); await shot("18-drop-pcapps");
 await press("Escape", "Escape");
 check(!box.classList.contains("open"), "Esc didn't hide it");
-// Settings: the real Settings window drops down
+// Settings: all of Settings, in the same sliding panel as the others (not a window)
 await W.setAddon("dropterm", C({ show: "settings" }));
 await press("Backquote", "`", { ctrlKey: true });
-const sw = T.wins.find(w => w.app.id === "settings");
-check(sw && sw.dropped && sw.el.classList.contains("as-drop-win") && sw.rect.y === 0, "Ctrl+` didn't drop Settings down");
-await wait(1200); await shot("18-drop-settings");
+check(box.classList.contains("open") && box.querySelector(".drop-settings .set-list .mx-item"), "Ctrl+` didn't drop Settings down in the panel");
+check(!T.wins.some(w => w.app.id === "settings"), "Settings opened as a window instead of in the drop-down");
+box.querySelectorAll(".set-list .mx-item")[2]?.click(); await wait(300);
+check(box.querySelector(".set-title")?.textContent, "Picking a section in the dropped Settings didn't work");
+await wait(800); await shot("18-drop-settings");
 await press("Backquote", "`", { ctrlKey: true });
-check(!T.wins.some(w => w.app.id === "settings"), "Ctrl+` again didn't put Settings away");
+check(!box.classList.contains("open"), "Ctrl+` again didn't put Settings away");
 await W.setAddon("dropterm", C({ on: false, show: "terminal" }));

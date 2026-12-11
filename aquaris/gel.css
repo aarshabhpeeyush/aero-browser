@@ -327,3 +327,37 @@ body.gel:not([data-skin])[data-mode="dark"] .sp-field .i { color: #8fd2ff; filte
 body.gel:not([data-skin])[data-mode="dark"] .sp-field input { color: #fff; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.4); }
 body.gel:not([data-skin])[data-mode="dark"] .sp-row:hover:not(.on) { background: rgba(255, 255, 255, 0.06); }
 body.gel:not([data-skin])[data-mode="dark"] .sp-group { color: #9fb0c6; }
+
+/* ---------- Colour picker in gel: a glossy white panel, gel knobs and swatches like beads ---------- */
+body.gel:not([data-skin]) {
+  & .cp { background: var(--gel-white); border-radius: 18px; box-shadow: var(--gel-rim), 0 14px 36px rgba(0, 30, 70, 0.3); backdrop-filter: none; }
+  & .cp-sv { border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.3), inset 0 2px 5px rgba(0, 0, 0, 0.18); }
+  & .cp-hue { height: 16px; box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.3), inset 0 2px 4px rgba(0, 0, 0, 0.25); }
+  & .cp-hue::after { content: ""; position: absolute; inset: 1px 1px 50%; border-radius: 999px 999px 0 0; background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.1)); pointer-events: none; }
+  /* beads: a soft rounded highlight on top and a little glow at the bottom (never a hard line,
+     which made dark beads look cut in half) */
+  --cp-bead: radial-gradient(ellipse 64% 40% at 50% 26%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.18) 62%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 70% 40% at 50% 104%, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 70%);
+  & .cp-dot { background: var(--cp-bead), var(--dot); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 30, 70, 0.3); }
+  & .cp-knob { background: var(--cp-bead), var(--pick); }
+  & .cp-hknob { background: var(--cp-bead), var(--hue); }
+  & :is(.cp-knob, .cp-hknob) { width: 18px; height: 18px; margin: -9px 0 0 -9px; box-shadow: 0 0 0 2.5px #fff, 0 0 0 3.5px rgba(16, 52, 96, 0.45), 0 2px 5px rgba(0, 30, 70, 0.4); }
+  & .cp-eye-btn { border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); }
+  & .cp-code { border-radius: 999px; background: var(--field); box-shadow: var(--field-rim); }
+  & .cp-pair { width: 50px; border-radius: 999px; box-shadow: 0 1px 2px rgba(0, 30, 70, 0.3); }
+  & .cp-pair::after { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); background: radial-gradient(ellipse 60% 42% at 50% 22%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 72%); }
+  & .cp-was, & .cp-now { width: 25px; }
+}
+
+/* ----- The welcome and the tour: gel beads and a glossy rail ----- */
+body.gel:not([data-skin]) .wl-rail { background: linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06) 22%, transparent 40%), linear-gradient(170deg, #3d9cf0, #1667c4 55%, #0c4796); box-shadow: inset -1px 0 0 rgba(0, 30, 80, 0.4); }
+body.gel:not([data-skin]) :is(.wl-chapters label.on i, .wl-rail nav button.on i) { background: radial-gradient(ellipse 64% 40% at 50% 26%, rgba(255, 255, 255, 0.7), transparent 74%), var(--accent); color: #fff; box-shadow: inset 0 0 0 1px rgba(0, 40, 100, 0.35); }
+body.gel:not([data-skin]) .wl-rail nav button.on i { background: radial-gradient(ellipse 64% 40% at 50% 26%, #fff, transparent 74%), #e8f3ff; color: #1667c4; }
+body.gel:not([data-skin]) :is(.wl-look, .wl-google, .wl-key, .wl-chapters label, .ks-group) { background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface), #9bb4d0 10%)); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 3px rgba(0, 30, 70, 0.1); }
+body.gel[data-mode="dark"]:not([data-skin]) :is(.wl-look, .wl-google, .wl-key, .wl-chapters label, .ks-group) { box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+body.gel:not([data-skin]) .wl-look.on, body.gel:not([data-skin]) .wl-key.done { box-shadow: inset 0 0 0 2px var(--accent), inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 4px 14px rgba(0, 60, 140, 0.18); }
+body.gel:not([data-skin]) .wl-key.done { box-shadow: inset 0 0 0 2px #2fb35b, 0 4px 14px rgba(20, 120, 60, 0.15); }
+body.gel:not([data-skin]) .tour-bigkeys kbd { background: linear-gradient(#fff, #eef3f9 50%, #e2e9f2 52%, #f3f6fa); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.3), 0 3px 0 rgba(16, 52, 96, 0.3); }
+body.gel:not([data-skin]) .tour-bigkeys kbd.pressed { color: #fff; background: radial-gradient(ellipse 64% 40% at 50% 26%, rgba(255, 255, 255, 0.7), transparent 74%), var(--accent); box-shadow: inset 0 0 0 1px rgba(0, 40, 100, 0.4), 0 0 0 rgba(0, 0, 0, 0); }
+body.gel[data-mode="dark"]:not([data-skin]) .tour-bigkeys kbd:not(.pressed) { color: #18202c; }
+body.gel:not([data-skin]) .tour-switch-ic { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2), 0 2px 5px rgba(0, 0, 0, 0.2); }

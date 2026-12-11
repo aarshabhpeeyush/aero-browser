@@ -5,7 +5,7 @@
 // console in a game, and slides back up when you press it again (or Esc). It shows your pick of:
 //  - the Terminal (the same one as the app: same history, same folder)
 //  - Games (your PC's games)
-//  - Settings (the real Settings window, dropping from the top middle)
+//  - Settings (all of it, in the same sliding panel)
 // (There used to be two of these, a Drop-down Terminal and a Drop-down panel. They're one now.)
 
 ADDON_DEFAULTS.dropterm = { on: false, key: "ctrl+`", show: "terminal", height: 45, hideOnClick: true };
@@ -50,38 +50,25 @@ function dropBox(id) {
 
 function fillDrop(id) {
   const D = dropBox(id), A = addon(id);
-  const what = A.show === "pcapps" || A.show === "pcgames" ? "pcapps" : "terminal";
+  const what = A.show === "pcapps" || A.show === "pcgames" ? "pcapps" : A.show === "settings" ? "settings" : "terminal";
   if (D.built === what) return;
   D.body.textContent = "";
   D.built = what;
+  D.el.dataset.shows = what;
+  if (what === "settings") {
+    const page = html("div", "page drop-settings");
+    D.body.append(page);
+    return void openSettings(page);
+  }
   // A stand-in for a window, for the apps' builders
   const fake = { app: anyApp(what) || { id: what }, el: D.el, body: D.body, kind: "drop" };
   if (what === "terminal") buildTerminal(D.body, fake);
   else buildPcAppsWindow(D.body, fake);
 }
 
-const settingsWin = () => wins.find(w => w.app.id === "settings" && w.kind === "native");
-function dropSettingsWin(open, A) {
-  const w = settingsWin();
-  open ??= !(w?.dropped && !w.state.startsWith("min"));
-  if (!open) { if (w?.dropped) closeWin(w); return; }
-  if (!w) openSystem("settings"); else restore(w);
-  const s = settingsWin();
-  if (!s) return;
-  const dk = deskRect(), wd = Math.min(1000, dk.width - 24);
-  s.dropped = true;
-  s.floating = true;
-  s.rect = { x: Math.round((dk.width - wd) / 2), y: 0, w: wd, h: Math.round(dk.height * A.height / 100) };
-  if (s.state === "max") maximise(s, false);
-  place(s);
-  s.el.classList.add("as-drop-win");
-  focusWin(s);
-}
 function showDrop(id, open) {
   const A = addon(id);
   if (!A.on) return;
-  // Settings is the real Settings window, dropping from the top middle
-  if (A.show === "settings") return dropSettingsWin(open, A);
   open ??= !dropBox(id).open;
   const D = dropBox(id);
   for (const other of Object.keys(drops)) if (other !== id && drops[other].open) showDrop(other, false);
@@ -107,14 +94,12 @@ addEventListener("keydown", e => {
   }
   if (e.key === "Escape") {
     for (const id of Object.keys(drops)) if (drops[id].open) showDrop(id, false);
-    if (settingsWin()?.dropped) closeWin(settingsWin());
   }
 }, true);
 // Clicking somewhere else hides it (unless you turned that off)
 addEventListener("pointerdown", e => {
-  for (const id of Object.keys(drops)) if (drops[id].open && addon(id).hideOnClick && !drops[id].el.contains(e.target)) showDrop(id, false);
-  const sw = settingsWin();
-  if (sw?.dropped && addon("dropterm").hideOnClick && !sw.el.contains(e.target) && !e.target.closest?.("#menu, .menu")) closeWin(sw);
+  // (menus, the colour picker and the eyedropper Settings opens don't count as somewhere else)
+  for (const id of Object.keys(drops)) if (drops[id].open && addon(id).hideOnClick && !drops[id].el.contains(e.target) && !e.target.closest?.("#menu, .menu, .cp, .cp-sheet")) showDrop(id, false);
 }, true);
 
 const dropSettings = (id, redraw) => {
@@ -122,7 +107,6 @@ const dropSettings = (id, redraw) => {
   box.append(row("Key", seg(DROP_KEYS, A.key, v => setAddon(id, { key: v }).then(redraw))));
   box.append(row("Shows", seg(DROP_SHOWS, A.show || "terminal", v => {
     if (drops[id]) { showDrop(id, false); drops[id].built = ""; }
-    if (settingsWin()?.dropped) closeWin(settingsWin());
     setAddon(id, { show: v }).then(redraw);
   })));
   box.append(slider("Height", 20, 90, A.height, "% of the screen", v => setAddon(id, { height: v })));

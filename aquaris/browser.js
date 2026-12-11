@@ -202,7 +202,7 @@ function meridianDockItem() {
   b.addEventListener("contextmenu", e => {
     e.preventDefault();
     const real = inChrome ? [null, ["Open the real Meridian app", () => launchMeridian().catch(err => toast({ title: "Meridian", body: err.message }))]] : [];
-    showMenu(e, win ? [["New tab", () => { restore(win); newTab(win); }], ...real, null, ["Close Meridian", () => closeWin(win)]] : [["Open Meridian", () => openApp(MERIDIAN_APP)], ...real]);
+    showMenu(e, [...(win ? [["New tab", () => { restore(win); newTab(win); }], ...real, null, ["Close Meridian", () => closeWin(win)]] : [["Open Meridian", () => openApp(MERIDIAN_APP)], ...real]), null, browserPinItem("meridian")]);
   });
   return b;
 }
