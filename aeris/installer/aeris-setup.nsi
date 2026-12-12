@@ -5,15 +5,27 @@
 ; Built in the cloud by .github/workflows/aeris.yml:
 ;   makensis -DVERSION=1.0.0 -DNUMVER=1.0.0 -DAPPDIR=<unpacked Aeris folder> -DUBLOCK=<uBlock xpi>
 ;            -DICON=aeris.ico -DOUT=Aeris-Setup-1.0.0.exe aeris-setup.nsi
+;   Add -DAQUARIS (with -DICON=aquaris.ico -DOUT=Aquaris-Setup-1.0.0.exe) for the Aquaris setup: the
+;   same Aeris goes in, but it's called Aquaris, puts Aquaris on the desktop and opens Aquaris after.
+;   It remembers that (Software\Aeris "Flavour"), so later Aeris updates keep it that way.
+;   -DAQUARIS_ICON=aquaris.ico gives the Aquaris shortcuts their own icon (both setups).
 ; Options:  /S        quietly (used by updates)
 ;           /RELAUNCH start Aeris afterwards (also "--force-run", which Aero's updater sends)
+;           /AQUARIS  with /RELAUNCH: start Aquaris instead, with the profile folder written in
+;                     %TEMP%\aeris-relaunch-profile.txt (Aquaris's "Restart to update")
 
 Unicode true
 !include LogicLib.nsh
 !include FileFunc.nsh
 
-Name "Aeris"
-Caption "Installing Aeris ${VERSION}"
+!ifdef AQUARIS
+  !define PRODUCT "Aquaris"
+!else
+  !define PRODUCT "Aeris"
+!endif
+
+Name "${PRODUCT}"
+Caption "Installing ${PRODUCT} ${VERSION}"
 OutFile "${OUT}"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
@@ -21,10 +33,10 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ShowInstDetails show
 AutoCloseWindow true
-BrandingText "Aeris ${VERSION}"
+BrandingText "${PRODUCT} ${VERSION}"
 VIProductVersion "${NUMVER}.0"
-VIAddVersionKey "ProductName" "Aeris"
-VIAddVersionKey "FileDescription" "Aeris setup"
+VIAddVersionKey "ProductName" "${PRODUCT}"
+VIAddVersionKey "FileDescription" "${PRODUCT} setup"
 VIAddVersionKey "FileVersion" "${NUMVER}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Aeris is built on Firefox by Mozilla (MPL 2.0)"
@@ -57,6 +69,12 @@ UninstPage instfiles
 Section
   ${GetParameters} $R0
 
+  ; Aquaris or plain Aeris: the Aquaris setup says so, and an update keeps what was there before.
+  ReadRegStr $9 HKCU "Software\Aeris" "Flavour"
+!ifdef AQUARIS
+  StrCpy $9 "aquaris"
+!endif
+
   ; Install where Aeris already is, or in a folder just for you.
   ReadRegStr $0 HKCU "Software\Aeris" "InstallDir"
   ${If} $0 == ""
@@ -71,13 +89,17 @@ Section
     RMDir /r "$0"
   ${EndIf}
 
-  DetailPrint "Installing Aeris ${VERSION}..."
+  DetailPrint "Installing ${PRODUCT} ${VERSION}..."
   SetOutPath "$0"
   File /r "${APPDIR}\*.*"
 !ifdef UBLOCK
   ; uBlock Origin comes with Aeris (Firefox adds it to each new profile from here).
   SetOutPath "$0\distribution\extensions"
   File "/oname=uBlock0@raymondhill.net.xpi" "${UBLOCK}"
+!endif
+!ifdef AQUARIS_ICON
+  SetOutPath "$0"
+  File "/oname=aquaris.ico" "${AQUARIS_ICON}"
 !endif
   SetOutPath "$0"
   ${IfNot} ${FileExists} "$0\aeris.exe"
@@ -87,14 +109,37 @@ Section
 
   ; Shortcuts, and an entry in Windows' "Installed apps" to uninstall it
   CreateShortCut "$SMPROGRAMS\Aeris.lnk" "$0\aeris.exe"
-  CreateShortCut "$DESKTOP\Aeris.lnk" "$0\aeris.exe"
   ; Aquaris: Aeris started with its own profile called Aquaris, which opens the Aquaris desktop
   CreateDirectory "$APPDATA\Aeris\Aquaris"
-  CreateShortCut "$SMPROGRAMS\Aquaris.lnk" "$0\aeris.exe" '-profile "$APPDATA\Aeris\Aquaris"'
+  StrCpy $R1 "$0\aeris.exe"
+  ${If} ${FileExists} "$0\aquaris.ico"
+    StrCpy $R1 "$0\aquaris.ico"
+  ${EndIf}
+  CreateShortCut "$SMPROGRAMS\Aquaris.lnk" "$0\aeris.exe" '-profile "$APPDATA\Aeris\Aquaris"' "$R1"
+  ${If} $9 == "aquaris"
+    ; Aquaris on the desktop (an update only refreshes it, so one you deleted stays deleted)
+    ${If} ${FileExists} "$DESKTOP\Aquaris.lnk"
+    ${OrIfNot} ${Silent}
+      CreateShortCut "$DESKTOP\Aquaris.lnk" "$0\aeris.exe" '-profile "$APPDATA\Aeris\Aquaris"' "$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$DESKTOP\Aeris.lnk"
+      CreateShortCut "$DESKTOP\Aeris.lnk" "$0\aeris.exe"
+    ${EndIf}
+    WriteRegStr HKCU "Software\Aeris" "Flavour" "aquaris"
+  ${Else}
+    CreateShortCut "$DESKTOP\Aeris.lnk" "$0\aeris.exe"
+    ${If} ${FileExists} "$DESKTOP\Aquaris.lnk"
+      CreateShortCut "$DESKTOP\Aquaris.lnk" "$0\aeris.exe" '-profile "$APPDATA\Aeris\Aquaris"' "$R1"
+    ${EndIf}
+  ${EndIf}
   WriteUninstaller "$0\Uninstall Aeris.exe"
   WriteRegStr HKCU "Software\Aeris" "InstallDir" "$0"
   WriteRegStr HKCU "Software\Aeris" "Version" "${VERSION}"
-  WriteRegStr HKCU "${AERIS_UNINSTALL}" "DisplayName" "Aeris"
+  ${If} $9 == "aquaris"
+    WriteRegStr HKCU "${AERIS_UNINSTALL}" "DisplayName" "Aquaris"
+  ${Else}
+    WriteRegStr HKCU "${AERIS_UNINSTALL}" "DisplayName" "Aeris"
+  ${EndIf}
   WriteRegStr HKCU "${AERIS_UNINSTALL}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${AERIS_UNINSTALL}" "Publisher" "Aeris Project"
   WriteRegStr HKCU "${AERIS_UNINSTALL}" "DisplayIcon" "$0\aeris.exe"
@@ -130,7 +175,28 @@ Section
     StrCpy $5 "yes"
   ${EndIf}
   ${If} $5 == "yes"
-    Exec '"$0\aeris.exe"'
+    ; An update started from Aquaris goes back to Aquaris (its profile folder is in a small file)
+    StrCpy $7 ""
+    ClearErrors
+    ${GetOptions} $R0 "/AQUARIS" $6
+    ${IfNot} ${Errors}
+    ${AndIf} ${FileExists} "$TEMP\aeris-relaunch-profile.txt"
+      FileOpen $8 "$TEMP\aeris-relaunch-profile.txt" r
+      FileRead $8 $7
+      FileClose $8
+      Delete "$TEMP\aeris-relaunch-profile.txt"
+    ${EndIf}
+    ; The Aquaris setup opens Aquaris when it's done
+    ${If} $7 == ""
+    ${AndIf} $9 == "aquaris"
+    ${AndIfNot} ${Silent}
+      StrCpy $7 "$APPDATA\Aeris\Aquaris"
+    ${EndIf}
+    ${If} $7 != ""
+      Exec '"$0\aeris.exe" -profile "$7"'
+    ${Else}
+      Exec '"$0\aeris.exe"'
+    ${EndIf}
   ${EndIf}
 SectionEnd
 
@@ -144,6 +210,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Aeris.lnk"
   Delete "$DESKTOP\Aeris.lnk"
   Delete "$SMPROGRAMS\Aquaris.lnk"
+  Delete "$DESKTOP\Aquaris.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${AERIS_UNINSTALL}"
   DeleteRegKey HKCU "Software\Aeris"
