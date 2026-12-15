@@ -122,7 +122,7 @@ const DEFAULTS = {
   aquarisApps: [],            // apps you added yourself
   aquarisPinned: AQUARIS_PINNED,
   aquarisLayout: [],          // the app windows that were open, to bring back next time
-  aquarisTheme: "gel",        // "gel" (Aquaris, default: glossy like the icons; it grew out of Frutiger Aqua) or "minimal" (flat)
+  aquarisTheme: "gel",        // "gel" (Aquaris Sea, default: glossy like the icons), "aq1" (Aquaris 1: the first look, flat icons) or "minimal" (flat)
   aquarisGelMoved: false,     // once: people on the old default (Minimal) move to the new one
   aquarisMode: "auto",        // light / dark / auto (follows the computer)
   aquarisGlass: 55,           // 0 = clear glass, 100 = frosted
@@ -150,6 +150,7 @@ const DEFAULTS = {
   aquarisRecent: [],          // apps you opened lately, newest first
   aquarisQuickAccess: null,
   aquarisFilesView: "details",   // Files: icons, details (list), columns or gallery
+  aquarisFilesSort: "when:down",  // Files: how to sort (name, when, type or size : up or down); newest first to start
   aquarisFileTags: {},           // Files' colour tags: { path: ["red", …] }   // folders pinned in Files' Quick access (null = the usual ones)
   aquarisWeather: null,       // { name, lat, lon } for the Weather app
   aquarisAwake: [],           // apps that should never nap
@@ -312,14 +313,27 @@ const webIcons = url => {
   } catch { return []; }
 };
 // Aquaris's own apps have designed icons (icons/apps/<id>.svg), each its own object, not a template
-const APP_ART = new Set(["files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "addons", "terminal", "pcapps", "prompter", "aquaapps", "settings", "about", "add"]);
+const APP_ART = new Set(["trash", "files", "notepad", "calculator", "clock", "paint", "weather", "arcade", "capture", "aquadrop", "studio", "addons", "terminal", "pcapps", "prompter", "aquaapps", "settings", "about", "add"]);
+// Each look has its own set: Aquaris Sea the gel objects (icons/apps), Minimal its Liquid Glass
+// tiles (icons/apps-minimal). Aquaris 1 draws flat ones with CSS. A theme from Aeris keeps gel.
+const MINIMAL_ART = new Set([...APP_ART, "trash-full", "pcgames", "player"]);
+const artSrc = id => (settings.aquarisTheme === "minimal" && !document.body.dataset.skin && MINIMAL_ART.has(id) ? "icons/apps-minimal/" : "icons/apps/") + id + ".svg";
+// When the look changes, every app picture already on screen swaps to the new set
+function repaintArt() {
+  for (const img of document.querySelectorAll("img[data-art]")) { const src = artSrc(img.dataset.art); if (img.getAttribute("src") !== src) img.src = src; }
+}
+lookHooks.push(repaintArt);
 function tile(app, size = "") {
   const t = html("span", "tile" + (size ? " " + size : ""));
   if (APP_ART.has(app.id) && !app.image) {
     t.classList.add("art");
+    // Aquaris 1 shows the flat colour tile with a white drawing instead (CSS picks which)
+    t.style.setProperty("--c", app.color || "#2a86e8");
+    if (app.ui) setHTML(t, `<svg class="glyph ui flat"><use href="#i-${app.ui}"/></svg>`);
     const img = html("img");
     img.alt = "";
-    img.src = `icons/apps/${app.id}.svg`;
+    img.dataset.art = app.id;
+    img.src = artSrc(app.id);
     t.append(img);
     return t;
   }
@@ -363,6 +377,7 @@ function tile(app, size = "") {
       if (img.naturalWidth < 40) return next();   // too small to look good: try the next, or keep the drawing
       t.replaceChildren(img);
       t.classList.add("site");
+      shapeSiteTile(t, siteShapes.get(img.src) || siteShape(img, img.src));
     });
     img.addEventListener("error", next);
     img.src = icons[0];
@@ -385,6 +400,60 @@ function wearSiteIcon(t, src) {
   img.src = src;
   t.replaceChildren(img);
   t.classList.add("site");
+  const known = siteShapes.get(src);
+  if (known) return shapeSiteTile(t, known);
+  img.addEventListener("load", () => shapeSiteTile(t, siteShape(img, src)), { once: true });
+}
+// Matching shapes (Minimal): every website icon sits on the same rounded tile as Aquaris's own.
+// A look at the icon's pixels says what it is: a full square (just rounded off), a circle (the tile
+// is filled with the circle's colour, so it becomes the same rounded square) or a loose logo (it
+// sits in the middle of a white tile).
+const siteShapes = new Map();
+function siteShape(img, src) {
+  let out = { kind: "logo", bg: "#fff" };
+  try {
+    // First trim any empty margin around the picture (some sites pad their icon)
+    const W0 = img.naturalWidth, H0 = img.naturalHeight, n = 64;
+    const c = document.createElement("canvas");
+    c.width = c.height = n;
+    let g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, n, n);
+    const a = g.getImageData(0, 0, n, n).data;
+    let x0 = n, y0 = n, x1 = -1, y1 = -1;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    if (x1 < 0) return out;
+    const side = Math.max(x1 - x0, y1 - y0) + 1, cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2;
+    const crop = { x: (cx - side / 2) / n, y: (cy - side / 2) / n, s: side / n };
+    // Then look at the trimmed picture
+    g.clearRect(0, 0, n, n);
+    g.drawImage(img, crop.x * W0, crop.y * H0, crop.s * W0, crop.s * H0, 0, 0, n, n);
+    const px = (x, y) => g.getImageData(Math.round(x * (n - 1)), Math.round(y * (n - 1)), 1, 1).data;
+    const corners = [px(0.03, 0.03), px(0.97, 0.03), px(0.03, 0.97), px(0.97, 0.97)];
+    const edges = [px(0.5, 0.05), px(0.05, 0.5), px(0.95, 0.5), px(0.5, 0.95)];
+    const solid = p => p[3] > 230;
+    const near = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 60;
+    const rgb = p => `rgb(${p[0]},${p[1]},${p[2]})`;
+    if (corners.every(solid)) out = { kind: "full", bg: rgb(corners[0]) };
+    // a circle: solid all round, the same colour or shading from top to bottom (like Zoom's); the tile copies it
+    else if (edges.every(solid) && (edges.every(e => near(e, edges[0])) || Math.abs(edges[1][0] - edges[2][0]) + Math.abs(edges[1][1] - edges[2][1]) + Math.abs(edges[1][2] - edges[2][2]) < 120))
+      out = { kind: "disc", bg: near(edges[0], edges[3]) ? rgb(edges[0]) : `linear-gradient(${rgb(edges[0])}, ${rgb(edges[3])})` };
+    // A full square or a circle uses the trimmed picture, so it fills the tile edge to edge
+    if (out.kind !== "logo" && crop.s < 0.97) {
+      const big = document.createElement("canvas"), S = Math.max(64, Math.round(crop.s * Math.max(W0, H0)));
+      big.width = big.height = S;
+      big.getContext("2d").drawImage(img, crop.x * W0, crop.y * H0, crop.s * W0, crop.s * H0, 0, 0, S, S);
+      out.src = big.toDataURL("image/png");
+    }
+  } catch {}
+  siteShapes.set(src, out);
+  return out;
+}
+function shapeSiteTile(t, shape) {
+  const img = t.querySelector("img");
+  if (shape.src && img && img.src !== shape.src) img.src = shape.src;
+  t.classList.remove("sq-full", "sq-disc", "sq-logo");
+  t.classList.add("sq-" + shape.kind);
+  t.style.setProperty("--site-bg", shape.bg);
 }
 // Replaced by tools.js (which loads last); until then, remember who asked
 const siteIconAsked = new Map();
@@ -408,6 +477,14 @@ function nextWindowRect(id) {
   r.x += 30; r.y += 30;
   if (r.x + r.w > d.width - 8 || r.y + r.h > d.height - dockSpace() - 8) { r.x = 24; r.y = 16; }
   return r;
+}
+
+// Keep a window inside the free space (never under the dock or off the screen): move it first,
+// and only make it smaller when it's bigger than the space itself
+function fitRect(r) {
+  const d = deskRect(), room = d.height - dockSpace();
+  const w = Math.min(r.w, d.width - 12), h = Math.min(r.h, room - 14);
+  return { ...r, w, h, x: Math.min(Math.max(6, r.x), d.width - w - 6), y: Math.min(Math.max(6, r.y), room - h - 8) };
 }
 
 function makeWindow({ app, title, kind, rect, state = "normal" }) {
@@ -442,16 +519,21 @@ function makeWindow({ app, title, kind, rect, state = "normal" }) {
   const [w0, h0] = app.size || (kind === "native" ? [560, 520] : [1040, 700]);
   const w = Math.min(w0, d.width - 40), h = Math.min(h0, room - 24);
   if (!rect) {
-    const step = (cascade++ % 6) * 26;
+    let step = (cascade++ % 6) * 26;
+    // a tall window has no room to step down: start the steps again instead of going under the dock
+    if (Math.max(10, (room - h) / 2 - 20 + step) + h > room - 8) { step = 0; cascade = 1; }
     rect = { x: Math.max(12, (d.width - w) / 2 - 60 + step), y: Math.max(10, (room - h) / 2 - 20 + step), w, h };
   }
+  rect = fitRect(rect);
   const win = { id: crypto.randomUUID(), app, kind, el, bar, body, name, view: null, state: "normal", rect, napped: false, minimisedAt: 0 };
   wins.push(win);
   $("#windows").append(el);
   place(win);
   wireWindow(win, bar, caption, tools);
   if (state === "max") maximise(win, true);
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("opening")));
+  // Calm motion: a window grows out of its dock icon (when it has one)
+  if ($(`#dockApps [data-app="${app.id}"]`) && state !== "max") { el.style.transformOrigin = dockSpot(win); el.classList.add("from-dock"); }
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("opening", "from-dock")));
   for (const hook of windowHooks) hook(win);
   focusWin(win);
   return win;
@@ -1418,15 +1500,29 @@ if (inChrome) {
 
 const clipboard = text => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
 // The picture's bytes, fetched with the page's cookies (so pictures behind a sign-in still work)
-async function pictureBytes(url, view) {
-  let referrer; try { const u = view && viewUrl(view); if (/^https?:/.test(u)) referrer = u; } catch {}
-  const r = await fetch(url, { credentials: "include", ...(referrer ? { referrer } : {}) });
-  if (!r.ok) throw new Error(`the site said ${r.status}`);
-  return { buf: await r.arrayBuffer(), type: (r.headers.get("content-type") || "").split(";")[0] };
+// The picture's bytes, fetched the way the page itself would: as that page (its account's cookies,
+// its referrer), so pictures behind a sign-in and blob: pictures made by the page work too.
+// data: the right-click info from the page (it has the page's principal); without it (checks),
+// it's fetched as Aquaris.
+async function pictureBytes(url, data) {
+  const { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
+  const principal = data?.principal || Services.scriptSecurityManager.getSystemPrincipal();
+  const ch = NetUtil.newChannel({ uri: url, loadingPrincipal: principal, securityFlags: Ci.nsILoadInfo.SEC_ALLOW_CROSS_ORIGIN_SEC_CONTEXT_IS_NULL, contentPolicyType: Ci.nsIContentPolicy.TYPE_IMAGE });
+  try { if (data?.referrerInfo && ch instanceof Ci.nsIHttpChannel) ch.referrerInfo = data.referrerInfo; } catch {}
+  try { if (data?.cookieJarSettings) ch.loadInfo.cookieJarSettings = data.cookieJarSettings; } catch {}
+  const buf = await new Promise((resolve, reject) => NetUtil.asyncFetch(ch, (stream, status) => {
+    try {
+      if (!Components.isSuccessCode(status)) throw new Error("the picture couldn't be loaded");
+      if (ch instanceof Ci.nsIHttpChannel && !ch.requestSucceeded) throw new Error(`the site said ${ch.responseStatus}`);
+      resolve(NetUtil.readInputStream(stream, stream.available()));
+    } catch (e) { reject(e); }
+  }));
+  if (!buf.byteLength) throw new Error("the picture is empty");
+  return { buf, type: (ch.contentType || data?.contentType || "").split(";")[0] };
 }
-async function copyPicture(url, view) {
+async function copyPicture(url, data) {
   try {
-    const { buf, type } = await pictureBytes(url, view);
+    const { buf, type } = await pictureBytes(url, data);
     const img = Cc["@mozilla.org/image/tools;1"].getService(Ci.imgITools).decodeImageFromArrayBuffer(buf, type || "image/png");
     const t = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
     t.init(null);
@@ -1437,10 +1533,10 @@ async function copyPicture(url, view) {
   } catch (e) { toast({ title: "Couldn't copy the picture", body: e.message || String(e) }); }
 }
 const PIC_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/avif": "avif", "image/svg+xml": "svg", "image/bmp": "bmp", "image/x-icon": "ico" };
-async function savePicture(url, view) {
+async function savePicture(url, data) {
   try {
     const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
-    const { buf, type } = await pictureBytes(url, view);
+    const { buf, type } = await pictureBytes(url, data);
     // a tidy file name: the last part of the address, with the right ending
     let name = "picture";
     try { name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "") || name; } catch {}
@@ -1475,9 +1571,11 @@ function webMenu() {
     items.push(["Open link here", () => loadView(view, u)]);
     items.push(["Copy link", () => clipboard(u)], null);
   }
-  if (c.onImage && c.mediaURL) {
-    items.push(["Save picture to Downloads", () => savePicture(c.mediaURL, view)], ["Copy picture", () => copyPicture(c.mediaURL, view)],
-      [`Open picture in ${browserName()}`, () => openInAeris([c.mediaURL])], ["Copy picture link", () => clipboard(c.mediaURL)], null);
+  // A picture, or (on sites that paint pictures as backgrounds) the background picture
+  const picUrl = c.onImage && c.mediaURL ? c.mediaURL : c.hasBGImage && c.bgImageURL ? c.bgImageURL : "";
+  if (picUrl) {
+    items.push(["Save picture to Downloads", () => savePicture(picUrl, data)], ["Copy picture", () => copyPicture(picUrl, data)],
+      [`Open picture in ${browserName()}`, () => openInAeris([picUrl])], ["Copy picture link", () => clipboard(picUrl)], null);
   }
   if (c.onEditable) {
     items.push(["Cut", () => windowUtils.sendContentCommandEvent("cut")], ["Copy", () => windowUtils.sendContentCommandEvent("copy")],
@@ -1699,12 +1797,22 @@ function appMenu(e, app, win) {
   showMenu(e, items);
 }
 
+// A symbol for a menu row, picked from its words (Aquaris Sea shows them; the other looks hide them)
+const MENU_ICONS = [[/wallpaper/i, "image"], [/personalise|colour/i, "brush"], [/settings/i, "gear"], [/about/i, "info"], [/aqua store/i, "store"],
+  [/shut down/i, "power"], [/restart|reload|refresh/i, "reload"], [/sleep|nap/i, "moon"], [/lock/i, "lock"], [/switch account/i, "home"], [/force quit/i, "close"],
+  [/what's new/i, "star"], [/tour/i, "play"], [/keyboard/i, "keyboard"], [/recent/i, "clock"], [/task manager/i, "chip"],
+  [/hide|show desktop|show the desktop|show all|bring windows/i, "view"], [/line up|sort/i, "grid"], [/delete|remove|close aeris|trash/i, "trash"], [/^close/i, "close"],
+  [/rename|change name/i, "rename"], [/copy/i, "copy"], [/paste/i, "paste"], [/cut\b/i, "cut"], [/folder/i, "folder"], [/add an app|new window|new tab|add/i, "plus"],
+  [/open/i, "out"], [/dock/i, "columns"], [/pin/i, "star"], [/download|save/i, "down"]];
+const menuIcon = label => (MENU_ICONS.find(([re]) => re.test(label)) || [])[1];
 function showMenu(e, items) {
   const m = $("#menu");
   m.textContent = "";
   for (const it of items) {
     if (!it) { m.append(html("hr")); continue; }
     const b = html("button", "", it[0]);
+    const ic = menuIcon(it[0]);
+    if (ic) b.insertAdjacentHTML("afterbegin", icon(ic, "i mi-ic"));
     b.addEventListener("click", () => { m.hidden = true; it[1](); });
     m.append(b);
   }
@@ -1874,6 +1982,8 @@ function openMenuBar(button) {
     if (!it) { m.append(html("hr")); continue; }
     const [label, fn, keys] = it;
     const b = html("button", fn ? "" : "mb-head");
+    const ic = fn && menuIcon(label);
+    if (ic) b.insertAdjacentHTML("afterbegin", icon(ic, "i mi-ic"));
     b.append(html("span", "", label.trim()));
     if (label.startsWith("   ")) b.classList.add("mb-sub");
     if (keys) b.append(html("kbd", "", keys));
@@ -2900,7 +3010,11 @@ function drawIcons() {
   box.hidden = !settings.aquarisDesktopIcons;
   const { cols, rows } = gridSize();
   const spots = { ...settings.aquarisSpots };
-  const taken = new Set(Object.values(spots).map(s => s.join()));
+  // Widgets cover some spots: icons never sit under them (an icon that was there moves on)
+  const blocked = typeof widgetCells === "function" ? widgetCells() : new Set();
+  const bumped = {};
+  for (const id in spots) if (blocked.has(spots[id].join())) { bumped[id] = spots[id]; delete spots[id]; }
+  const taken = new Set([...Object.values(spots).map(s => s.join()), ...blocked]);
   // Apps in a folder live inside the folder, so the folder gets the spot instead
   const items = [
     ...everyApp().filter(a => !settings.aquarisHidden.includes(a.id) && !folderOf(a.id)).map(app => ({ id: app.id, app })),
@@ -2910,6 +3024,17 @@ function drawIcons() {
   let next = 0;
   for (const it of items) {
     if (spots[it.id] && spots[it.id][0] < cols && spots[it.id][1] < rows) continue;
+    // one a widget landed on goes to the nearest free spot
+    if (bumped[it.id]) {
+      const [c0, r0] = bumped[it.id];
+      let best = null;
+      for (let cc = 0; cc < cols; cc++) for (let rr = 0; rr < rows; rr++) {
+        if (taken.has(cc + "," + rr)) continue;
+        const d = Math.hypot(cc - c0, rr - r0);
+        if (!best || d < best[2]) best = [cc, rr, d];
+      }
+      if (best) { spots[it.id] = [best[0], best[1]]; taken.add(best[0] + "," + best[1]); continue; }
+    }
     while (taken.has([Math.floor(next / rows), next % rows].join())) next++;
     spots[it.id] = [Math.floor(next / rows), next % rows];
     taken.add(spots[it.id].join());
@@ -2984,6 +3109,20 @@ function dragIcon(e, b, it, spots) {
     if (into && other) {
       const f = appFolders().find(f => f.id === other);
       return f ? addToFolder(it.id, f) : makeFolder(it.id, other);
+    }
+    // Dropped on a widget? It goes to the nearest free spot instead
+    const blocked = typeof widgetCells === "function" ? widgetCells() : new Set();
+    if (blocked.has(c + "," + r)) {
+      const { cols, rows } = gridSize(), used = new Set(Object.entries(spots).filter(([id]) => id !== it.id).map(([, s]) => s.join()));
+      let best = null;
+      for (let cc = 0; cc < cols; cc++) for (let rr = 0; rr < rows; rr++) {
+        const k = cc + "," + rr;
+        if (blocked.has(k) || used.has(k)) continue;
+        const d = Math.hypot(cc - c, rr - r);
+        if (!best || d < best[2]) best = [cc, rr, d];
+      }
+      spots[it.id] = best ? [best[0], best[1]] : spots[it.id];
+      return save({ aquarisSpots: spots });
     }
     // Someone already there? Swap places.
     if (other) spots[other] = spots[it.id];
@@ -3414,11 +3553,15 @@ function buildFiles(page, win, pick) {
   };
   const places = [["Home", home, "home"], ["Desktop", known("Desk", "Desktop"), "grid"], ["Downloads", known("DfltDwnld", "Downloads"), "down"], ["Documents", known("Pers", "Documents"), "book"],
     ["Pictures", known("Pict", "Pictures"), "camera"], ["Music", known("Music", "Music"), "music"], ["Videos", known("Vids", "Videos"), "film"]];
-  let here = home, back = [], fwd = [], items = [], sel = new Set(), anchor = null, sortBy = "name", sortUp = true, view = ["icons", "details", "columns", "gallery"].includes(settings.aquarisFilesView) ? settings.aquarisFilesView : "details";
+  let here = home, back = [], fwd = [], items = [], sel = new Set(), anchor = null, sortBy = "when", sortUp = false, view = ["icons", "details", "columns", "gallery"].includes(settings.aquarisFilesView) ? settings.aquarisFilesView : "details";
   // Mac Finder ideas: folders that fold open in the list, columns, a gallery, Recents and colour tags
   const RECENT = "::recent", open = new Set(), kids = new Map(), byPath = new Map();
   let colChain = [];
   const virt = () => here === PC || here.startsWith("::");
+  // the sort you picked last, remembered for next time
+  const loadSort = () => { const [b, d] = String(settings.aquarisFilesSort || "when:down").split(":"); sortBy = ["name", "when", "type", "size"].includes(b) ? b : "when"; sortUp = d === "up"; };
+  const saveSort = () => { settings.aquarisFilesSort = `${sortBy}:${sortUp ? "up" : "down"}`; store.set({ aquarisFilesSort: settings.aquarisFilesSort }); };
+  loadSort();
   const setView = v => { view = v; settings.aquarisFilesView = v; store.set({ aquarisFilesView: v }); draw(); };
   const TAGS = [["red", "Red"], ["orange", "Orange"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["purple", "Purple"], ["grey", "Grey"]];
   const tagsOf = path => settings.aquarisFileTags?.[path] || [];
@@ -3528,6 +3671,7 @@ function buildFiles(page, win, pick) {
     setHTML(list, `<p class="hint qs-wait"><span class="spinner"></span> Opening…</p>`);
     kids.clear();
     if (how === "new") { open.clear(); colChain = []; }
+    if (path !== RECENT) loadSort();   // Recents sorts newest first just for itself
     try {
       if (path === PC) {
         items = (await drives()).map(d => ({ ...d, drive: true, dir: true, size: 0, when: 0 }));
@@ -3875,9 +4019,9 @@ function buildFiles(page, win, pick) {
       go(here, "hist");
     }
     if (a === "sort") {
-      const opt = (key, label) => [(sortBy === key ? "✓ " : "   ") + label, () => { sortBy = key; draw(); }];
+      const opt = (key, label) => [(sortBy === key ? "✓ " : "   ") + label, () => { sortBy = key; saveSort(); draw(); }];
       showMenu(e, [opt("name", "Name"), opt("when", "Date modified"), opt("type", "Type"), opt("size", "Size"), null,
-        [(sortUp ? "✓ " : "   ") + "Ascending", () => { sortUp = true; draw(); }], [(!sortUp ? "✓ " : "   ") + "Descending", () => { sortUp = false; draw(); }]]);
+        [(sortUp ? "✓ " : "   ") + "Ascending", () => { sortUp = true; saveSort(); draw(); }], [(!sortUp ? "✓ " : "   ") + "Descending", () => { sortUp = false; saveSort(); draw(); }]]);
     }
     if (a === "view") showMenu(e, VIEWS.map(([v, label]) => [(view === v ? "✓ " : "   ") + label, () => setView(v)]));
     if (a === "tags") tagMenu(e);
@@ -3930,7 +4074,7 @@ function buildFiles(page, win, pick) {
     const v = e.target.closest(".fx-views [data-v]")?.dataset.v;
     if (v) setView(v);
     const s = e.target.closest("[data-sort]")?.dataset.sort;
-    if (s) { sortUp = s === sortBy ? !sortUp : true; sortBy = s; draw(); }
+    if (s) { sortUp = s === sortBy ? !sortUp : true; sortBy = s; saveSort(); draw(); }
   });
   list.addEventListener("click", e => { if (e.target === list) { sel.clear(); draw(); } });
   list.addEventListener("contextmenu", e => {
@@ -4556,7 +4700,7 @@ function applyIconTint(s) {
   if (on) document.body.style.setProperty("--icon-tint", iconTintFilter(s.aquarisIconTint));
 }
 
-const WALLS = [["auto", "Matches the style"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"]];
+const WALLS = [["auto", "Matches the style"], ["m-silk", "Silk"], ["m-bloom", "Bloom"], ["m-hills", "Sunset hills"], ["m-arcs", "Arcs"], ["m-panes", "Panes"], ["s-seaglass", "Sea glass"], ["s-caustics", "Caustics"], ["s-surface", "Surface"], ["s-midnight", "Midnight"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"]];
 
 // (into: a box to build Settings in instead of a window, such as the Drop-down add-on's panel)
 function openSettings(into) {
@@ -4569,7 +4713,8 @@ function openSettings(into) {
     <section data-ic="sun">
       <h3>Appearance</h3>
       <div class="cards" id="setStyle">
-        <button data-v="gel" class="card c-gel"><i></i><b>Aquaris</b><small>Glossy and colourful, like its icons</small></button>
+        <button data-v="gel" class="card c-gel"><i></i><b>Aquaris Sea</b><small>Glossy and colourful, like its icons</small></button>
+        <button data-v="aq1" class="card c-aq1"><i></i><b>Aquaris 1</b><small>The first look: soft glass, flat icons</small></button>
         <button data-v="minimal" class="card c-minimal"><i></i><b>Minimal</b><small>Calm glass, flat and quiet</small></button>
         <button data-v="studio" class="card c-studio"><i></i><b>Your own</b><small>Design a look in Theme Studio</small></button>
       </div>
@@ -4578,6 +4723,8 @@ function openSettings(into) {
       <div class="row between"><span>App icons</span><div class="seg" id="setIconStyle"><button data-v="colour">Colour</button><button data-v="tinted">Tinted</button></div></div>
       <div class="row between" id="tintRow" hidden><span>Tint colour</span><div class="tint-dots" id="setTint">${ICON_TINTS.map(([c, n]) => `<button data-v="${c}" title="${n}" style="--dot:${c}"></button>`).join("")}<label class="tint-own" title="Pick any colour"><input type="color" id="setTintOwn"></label></div></div>
       <label class="row between switch"><span>Less motion</span><input type="checkbox" id="setMotion"></label>
+      <label class="row between switch"><span>Colour boost <small>(richer, punchier colours)</small></span><input type="checkbox" id="setVivid"></label>
+      <div class="row between" id="vividMore" hidden><span>Strength</span><div class="seg" id="vividLevel"><button data-v="gentle">Gentle</button><button data-v="classic">Classic</button><button data-v="punchy">Punchy</button></div></div>
       <label class="row between switch"><span>CRT screen</span><input type="checkbox" id="setCrt"></label>
       <div id="crtMore" hidden>
         <div class="row between"><span>Strength</span><div class="seg" id="crtLevel"><button data-v="subtle">Subtle</button><button data-v="classic">Classic</button><button data-v="strong">Arcade</button></div></div>
@@ -4616,6 +4763,7 @@ function openSettings(into) {
     </section>
     ${accountsSettingsSection()}
     ${typeof keysSettingsSection === "function" ? keysSettingsSection() : ""}
+    ${typeof updatesSettingsSection === "function" ? updatesSettingsSection() : ""}
     ${browserSettingsSection()}
     ${syncSettingsSection()}
     <section class="computer-only" data-ic="pc">
@@ -4743,20 +4891,21 @@ function openSettings(into) {
   wireWallpaperExtras(page, sync);
   wireAccountsSettings(page);
   if (typeof wireKeysSettings === "function") wireKeysSettings(page);
+  if (typeof wireUpdatesSettings === "function") wireUpdatesSettings(page);
   sync();
 }
 
 // Settings shows one section at a time, picked in the sidebar (or found with the search box)
 let settingsShowing = "Appearance";
 // Each section's icon sits on its own little gel tile (the Aquaris look), in a colour that fits it
-const SETTING_TONES = { Accounts: "blue", Appearance: "purple", Wallpaper: "teal", "Lock screen": "gray", Personalise: "orange", Desktop: "blue", "Keyboard shortcuts": "gray", "Web browser": "sky", "Sync with your iPad": "sky", "Aquaris on your computer": "gray", Sound: "pink", Memory: "green", Accessibility: "blue", "Add-ons": "orange", Extras: "pink" };
+const SETTING_TONES = { Accounts: "blue", Appearance: "purple", Wallpaper: "teal", "Lock screen": "gray", Personalise: "orange", Desktop: "blue", "Keyboard shortcuts": "gray", Updates: "teal", "Web browser": "sky", "Sync with your iPad": "sky", "Aquaris on your computer": "gray", Sound: "pink", Memory: "green", Accessibility: "blue", "Add-ons": "orange", Extras: "pink" };
 const SETTING_ICONS = { Accounts: "home", "Lock screen": "lock", "Web browser": "globe", "Sync with your iPad": "cloud" };
 function drawSettingsSide(page) {
   const pane = page.querySelector(".set-pane"), list = page.querySelector(".set-list"), find = page.querySelector(".set-find input");
   const sections = [...pane.querySelectorAll(":scope > section")].filter(s => getComputedStyle(s).display !== "none" && s.querySelector("h3"));
   const nameOf = s => s.querySelector("h3").textContent.trim();
   // Accounts first, then the look, then the rest
-  const order = ["Accounts", "Appearance", "Wallpaper", "Lock screen", "Personalise", "Desktop", "Keyboard shortcuts", "Web browser", "Sync with your iPad", "Aquaris on your computer"];
+  const order = ["Accounts", "Appearance", "Wallpaper", "Lock screen", "Personalise", "Desktop", "Keyboard shortcuts", "Web browser", "Updates", "Sync with your iPad", "Aquaris on your computer"];
   const rank = s => { const i = order.indexOf(nameOf(s)); return i < 0 ? 99 : i; };
   sections.sort((a, b) => rank(a) - rank(b));
   const show = name => {
@@ -5155,6 +5304,8 @@ function applyLook() {
   const b = document.body;
   b.dataset.theme = theme;
   b.classList.toggle("gel", s.aquarisTheme === "gel");
+  // Aquaris 1: the first look (1 December 2026): Minimal's glass with flat colour icons and Tide
+  b.classList.toggle("aq1", s.aquarisTheme === "aq1");
   b.dataset.mode = mode;
   // An Aeris theme dresses all of Aquaris (skins.css): Woodland Hut in wood, Frutiger Metro in
   // Metro, every other one in Frutiger Aero
@@ -5166,12 +5317,18 @@ function applyLook() {
   b.style.setProperty("--theme-a", aerisTheme?.a || "#36597e");
   b.style.setProperty("--theme-b", aerisTheme?.b || "#a9c3d9");
   let wall = s.aquarisWall;
-  // The Aquaris style's own wallpaper is the Aqua one (from the old Frutiger Aqua style)
-  if (wall === "auto" || (wall === "own" && !s.aquarisOwnWall)) wall = s.aquarisTheme === "gel" ? "aqua" : skin || "tide";
+  // Each style's own wallpaper: Aquaris Sea's sea glass (Midnight when dark), Minimal's silk (glass
+  // panes when dark), Aquaris 1's Tide
+  const styleWall = () => skin || (s.aquarisTheme === "gel" ? (mode === "dark" ? "s-midnight" : "s-seaglass")
+    : s.aquarisTheme === "aq1" ? "tide" : mode === "dark" ? "m-panes" : "m-silk");
+  if (wall === "auto" || (wall === "own" && !s.aquarisOwnWall)) wall = styleWall();
   // A video wallpaper plays over the style's own picture (which shows while the video loads)
   b.classList.toggle("video-wall", wall === "video");
-  if (wall === "video") wall = s.aquarisTheme === "gel" ? "aqua" : skin || "tide";
+  if (wall === "video") wall = styleWall();
   b.dataset.wall = wall;
+  // Pale wallpapers get dark desktop labels (white ones vanish on them)
+  const PALE = ["m-silk", "m-bloom", "m-hills", "m-arcs", "s-surface"];
+  if (PALE.includes(wall) || (wall === "tide" && mode !== "dark")) b.dataset.wallTone = "light"; else delete b.dataset.wallTone;
   b.style.setProperty("--own-wall", s.aquarisOwnWall ? `url("${s.aquarisOwnWall}")` : "none");
   b.style.setProperty("--frost", (s.aquarisGlass / 100).toFixed(2));
   applyIconTint(s);

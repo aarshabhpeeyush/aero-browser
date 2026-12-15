@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aquaris updates — mockup</title>
+<link rel="stylesheet" href="mockups.css">
+<link rel="stylesheet" href="welcome.css">
+<link rel="stylesheet" href="updates.css">
+</head>
+<body>
+<header class="ctl">
+  <b>Updates</b>
+  <nav id="steps">
+    <button data-s="latest" class="on">Up to date</button>
+    <button data-s="getting">Getting it</button>
+    <button data-s="small">Ready: small</button>
+    <button data-s="big">Ready: engine</button>
+    <button data-s="off">Turned off</button>
+    <button data-s="toast">The note</button>
+    <button data-s="restart">Restarting</button>
+  </nav>
+  <nav id="styles"><button data-k="gel" class="on">Aquaris</button><button data-k="min">Minimal</button></nav>
+  <nav id="modes"><button data-m="light" class="on">Light</button><button data-m="dark">Dark</button></nav>
+</header>
+
+<main class="fit"><div id="stage" class="stage gel light">
+  <div class="wall"><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+  <div class="wl-desk">
+    <div class="wl-bar"><span class="wl-drop"></span><b>Aquaris</b><span class="grow"></span><span class="up-dot" title="An update is ready"></span><span>Fri 11 Dec&nbsp;&nbsp;7:02 pm</span></div>
+    <div class="wl-dock"><i style="--c:#e9eef5"></i><i style="--c:#2bb3f0"></i><i style="--c:#2a86e8"></i><i style="--c:#5865f2"></i><i style="--c:#ff0033"></i><i style="--c:#25d366"></i><i style="--c:#0f9d58"></i><i style="--c:#3a4250"></i></div>
+  </div>
+
+  <!-- ============ Settings → Updates ============ -->
+  <div class="wl-set" id="set">
+    <div class="wl-set-bar"><span class="wl-set-ic"></span><b>Settings</b><span class="grow"></span><i></i><i></i><i class="x"></i></div>
+    <div class="wl-set-body">
+      <aside class="wl-set-side">
+        <label class="wl-set-find">⌕ <input placeholder="Search"></label>
+        <div><span style="--t:#3d8bfd"></span>Accounts</div>
+        <div><span style="--t:#8e5cf7"></span>Appearance</div>
+        <div><span style="--t:#1fb5a8"></span>Wallpaper</div>
+        <div><span style="--t:#f7913d"></span>Personalise</div>
+        <div><span style="--t:#3d8bfd"></span>Desktop</div>
+        <div><span style="--t:#3a4250"></span>Keyboard shortcuts</div>
+        <div><span style="--t:#3cc46b"></span>Web browser</div>
+        <div class="on"><span style="--t:#14a0c8"></span>Updates<em class="up-badge">1</em></div>
+        <small>Add-ons</small>
+        <div><span style="--t:#f7913d"></span>Drop-down</div>
+      </aside>
+      <main class="wl-set-main">
+        <header><b>Updates</b></header>
+        <div class="up-pane">
+          <!-- the big card changes with the state -->
+          <section class="up-hero" data-st="latest">
+            <span class="up-ic"><i class="spin-no"></i></span>
+            <div><b>Aquaris is up to date</b><small>Aquaris 1.4.2 · Aeris engine 1.4.2 · Checked 10 minutes ago</small></div>
+            <button class="btn">Check now</button>
+          </section>
+          <section class="up-hero" data-st="getting">
+            <span class="up-ic busy"><i></i></span>
+            <div><b>Getting Aquaris 1.4.3…</b><small>Keep going: it downloads in the background.</small>
+              <span class="up-bar"><i style="width:43%"></i></span><small class="up-num">1.2 MB of 2.8 MB</small></div>
+          </section>
+          <section class="up-hero ready" data-st="small">
+            <span class="up-ic ok"><i></i></span>
+            <div><b>Aquaris 1.4.3 is ready</b><small>A small update (2.8 MB). It goes in next time Aquaris starts, or now: Aquaris restarts in a few seconds and your windows come back where they were.</small></div>
+            <button class="btn">Later</button><button class="btn primary">Restart Aquaris now</button>
+          </section>
+          <section class="up-hero ready" data-st="big">
+            <span class="up-ic ok engine"><i></i></span>
+            <div><b>A new engine is ready: Aeris 1.5.0</b><small>The engine is the part that shows websites. This one is bigger (106 MB). It installs when you restart or shut down, and takes about a minute.</small></div>
+            <button class="btn">Later</button><button class="btn primary">Restart to update</button>
+          </section>
+          <section class="up-hero off" data-st="off">
+            <span class="up-ic paused"><i></i></span>
+            <div><b>Automatic updates are off</b><small>Aquaris only looks for updates when you press Check now. Aquaris 1.4.2 · Aeris engine 1.4.2</small></div>
+            <button class="btn">Check now</button>
+          </section>
+
+          <section class="up-new" data-st="small big">
+            <h4><span data-st="small">What's new in Aquaris 1.4.3</span><span data-st="big">What's new in Aeris 1.5.0</span></h4>
+            <div><span class="up-pill">Fix</span>Spotify's mini player keeps its place after Sleep</div>
+            <div><span class="up-pill">Fix</span>The Drop-down no longer flickers on a second screen</div>
+            <div><span class="up-pill new">New</span>Wallpapers can change with the time of day</div>
+          </section>
+
+          <section class="up-rows">
+            <label><span><b>Get updates automatically</b><small>Small Aquaris updates and new engines download by themselves.</small></span><i class="sw on" id="autoSw"></i></label>
+            <label><span><b>Tell me when one is ready</b><small>A note in the corner. Aquaris never restarts by itself.</small></span><i class="sw on"></i></label>
+          </section>
+
+          <section class="up-safe">
+            <span class="up-lock"></span>
+            <p><b>Every update is checked.</b> Updates come only from Aquaris's own page on GitHub and are signed when they're built. Aquaris won't put in one it can't check, and if an update ever stops Aquaris starting, it goes back to the last one that worked.</p>
+          </section>
+
+          <section class="up-hist">
+            <h4>Past updates</h4>
+            <div><b>1.4.2</b><span>Welcome and tour for new people, every shortcut in Settings</span><em>11 Dec</em></div>
+            <div><b>1.4.1</b><span>Screen-reader labels, text size, High contrast</span><em>5 Dec</em></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ the note in the corner ============ -->
+  <div class="up-toast" id="toast">
+    <span class="up-ic ok sm"><i></i></span>
+    <div><b>Aquaris 1.4.3 is ready</b><small>Fixes and one new thing. It goes in next time Aquaris starts.</small>
+      <span class="up-toast-btns"><button class="btn">What's new</button><button class="btn primary">Restart now</button></span></div>
+    <button class="up-x">×</button>
+  </div>
+
+  <!-- ============ the restart screen (a few seconds) ============ -->
+  <div class="up-restart" id="restart">
+    <span class="up-logo"></span>
+    <b>Updating Aquaris to 1.4.3</b>
+    <span class="up-bar"><i style="width:70%"></i></span>
+    <small>Your windows come back in a moment.</small>
+  </div>
+</div></main>
+<script src="updates.js"></script>
+</body>
+</html>

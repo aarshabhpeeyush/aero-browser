@@ -154,3 +154,18 @@ async function showPeek(btn) {
     addEventListener("pointerup", up);
   });
 }
+
+// Calm motion: on the bottom dock, icons swell gently as the pointer passes (like macOS magnification)
+(() => {
+  const apps = $("#dockApps");
+  if (!apps) return;
+  apps.addEventListener("pointermove", e => {
+    if (document.body.classList.contains("dock-side") || document.body.classList.contains("less-motion") || e.pointerType === "touch") return;
+    apps.classList.add("magnify");
+    for (const it of apps.querySelectorAll(".dock-item")) {
+      const r = it.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+      it.style.setProperty("--mag", (1 + 0.18 * Math.max(0, Math.cos(Math.min(1, d / (r.width * 2.4)) * Math.PI / 2))).toFixed(3));
+    }
+  });
+  apps.addEventListener("pointerleave", () => { apps.classList.remove("magnify"); for (const it of apps.querySelectorAll(".dock-item")) it.style.removeProperty("--mag"); });
+})();

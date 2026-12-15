@@ -5,55 +5,120 @@
 // ===================================== WIDGETS ========================================
 // ======================================================================================
 // Little panels on the desktop: clock, weather, calendar, a quick note, Now Playing and a to-do list.
-// Add them from the desktop's right-click menu; drag them by their top edge; × takes one away.
+// Add them from the desktop's right-click menu; drag one anywhere and it snaps into the grid; right-click it for Small or Wide.
 
+// Widgets sit on the same grid as the desktop icons: a Small one covers 2×2 icon spots, a Wide one
+// 4×2. Icons never hide under a widget: they move to the nearest free spot. Drop a widget where
+// another is and that one makes room. Each look draws them its own way (gel in Aquaris Sea, Liquid
+// Glass in Minimal); there are no title bars, just a round × on hover.
 const WIDGET_TYPES = {
-  clock: { name: "Clock", w: 220 },
-  weather: { name: "Weather", w: 220 },
-  calendar: { name: "Calendar", w: 240 },
-  note: { name: "Quick note", w: 240 },
-  playing: { name: "Now Playing", w: 260 },
-  todo: { name: "To-do", w: 250 }
+  clock: { name: "Clock", size: "s" },
+  weather: { name: "Weather", size: "s" },
+  calendar: { name: "Calendar", size: "m" },
+  note: { name: "Quick note", size: "s" },
+  playing: { name: "Now Playing", size: "m" },
+  todo: { name: "To-do", size: "s" }
 };
+// The icons' grid (CELL in aquaris.js) starts 16px into the icon area, which is 16px into the desktop
+const WG = { ox: 16 + CELL.x, oy: 16 + CELL.y, inset: 4 };
 const widgetLayer = html("div", "widget-layer");
 widgetLayer.id = "widgets";
 $("#icons").after(widgetLayer);
 const widgetTimers = new Map();
 const saveWidgets = list => save({ aquarisWidgets: list });
+const wgSpan = w => ((w.size || WIDGET_TYPES[w.type]?.size) === "m" ? 4 : 2);   // columns it covers
+const WG_ROWS = 2;
+// Older widgets were saved by pixels, or on the first (bigger) squares: put them on the icon grid
+function wgCell(w) {
+  if (w.g === 2) return w;
+  const px = Number.isFinite(w.c) ? 22 + w.c * 178 : w.x || 0, py = Number.isFinite(w.r) ? 22 + w.r * 178 : w.y || 0;
+  return { ...w, g: 2, c: Math.max(0, Math.round((px - WG.ox) / CELL.w)), r: Math.max(0, Math.round((py - WG.oy) / CELL.h)) };
+}
+// Every icon spot a widget covers, as "column,row" (the icons stay off these)
+function widgetCells(list = settings.aquarisWidgets || []) {
+  const out = new Set();
+  for (const w of list.map(wgCell)) for (let a = 0; a < wgSpan(w); a++) for (let b = 0; b < WG_ROWS; b++) out.add(w.c + a + "," + (w.r + b));
+  return out;
+}
+// Puts every widget where it fits: `first` gets its spot, the others keep theirs or move to the nearest free one
+function packWidgets(list, firstId) {
+  const { cols, rows } = gridSize(), used = new Set(), out = [];
+  const free = (c, r, n) => { if (c < 0 || c + n > cols) return false; for (let a = 0; a < n; a++) for (let b = 0; b < WG_ROWS; b++) if (used.has(c + a + "," + (r + b))) return false; return true; };
+  const order = list.map(wgCell).sort((a, b) => (a.id === firstId ? -1 : b.id === firstId ? 1 : a.r - b.r || a.c - b.c));
+  for (const w of order) {
+    const n = wgSpan(w), c0 = Math.max(0, Math.min(w.c, cols - n)), r0 = Math.max(0, Math.min(w.r, Math.max(0, rows - WG_ROWS)));
+    let best = free(c0, r0, n) ? [c0, r0, 0] : null;
+    for (let rr = 0; !best && rr < rows + list.length * 2; rr++) for (let cc = 0; cc <= cols - n; cc++) {
+      if (!free(cc, rr, n)) continue;
+      const d = Math.abs(cc - c0) + Math.abs(rr - r0) * 1.2;
+      if (!best || d < best[2]) best = [cc, rr, d];
+    }
+    const [c, r] = best || [0, rows];
+    for (let a = 0; a < n; a++) for (let b = 0; b < WG_ROWS; b++) used.add(c + a + "," + (r + b));
+    out.push({ ...w, c, r });
+  }
+  return list.map(w => out.find(o => o.id === w.id));
+}
 
 function drawWidgets() {
   for (const t of widgetTimers.values()) clearInterval(t);
   widgetTimers.clear();
   widgetLayer.textContent = "";
-  for (const w of settings.aquarisWidgets || []) widgetLayer.append(makeWidget(w));
+  const list = settings.aquarisWidgets || [];
+  if (!list.length) return;
+  const packed = packWidgets(list);
+  // Settled somewhere new (or moved onto the icon grid): remember it, and let the icons step aside
+  if (JSON.stringify(packed) !== JSON.stringify(list)) { settings.aquarisWidgets = packed; store.set({ aquarisWidgets: packed }); drawIcons(); }
+  for (const w of packed) if (WIDGET_TYPES[w.type]) widgetLayer.append(makeWidget(w));
 }
+const wgPlace = (el, w) => { el.style.left = WG.ox + w.c * CELL.w + WG.inset + "px"; el.style.top = WG.oy + w.r * CELL.h + WG.inset + "px"; };
 function makeWidget(w) {
-  const type = WIDGET_TYPES[w.type];
-  const el = html("section", "widget-card w-" + w.type);
-  el.style.left = w.x + "px";
-  el.style.top = w.y + "px";
-  el.style.width = type.w + "px";
-  const head = html("header", "wg-head");
+  const span = wgSpan(w);
+  const el = html("section", "widget-card w-" + w.type + (span === 4 ? " wide" : " small"));
+  el.dataset.id = w.id;
+  el.setAttribute("aria-label", WIDGET_TYPES[w.type].name + " widget");
+  el.style.width = span * CELL.w - 2 * WG.inset + "px";
+  el.style.height = WG_ROWS * CELL.h - 2 * WG.inset + "px";
+  wgPlace(el, w);
   const x = html("button", "wg-x");
   setHTML(x, icon("close"));
   x.title = "Remove widget";
   x.addEventListener("click", () => saveWidgets((settings.aquarisWidgets || []).filter(o => o.id !== w.id)).then(drawWidgets));
-  head.append(html("span", "", type.name), x);
   const body = html("div", "wg-body");
-  el.append(head, body);
-  // Drag by the top edge
-  head.addEventListener("pointerdown", e => {
-    if (e.target.closest(".wg-x")) return;
-    const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop;
-    try { head.setPointerCapture(e.pointerId); } catch {}
-    const move = ev => { el.style.left = Math.max(0, ev.clientX - sx) + "px"; el.style.top = Math.max(0, ev.clientY - sy) + "px"; };
-    const up = () => {
-      head.removeEventListener("pointermove", move);
-      saveWidgets((settings.aquarisWidgets || []).map(o => (o.id === w.id ? { ...o, x: el.offsetLeft, y: el.offsetTop } : o)));
+  el.append(body, x);
+  // Drag it anywhere (not from a box you type in or a button); it snaps to the nearest square
+  el.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("input, textarea, button, label, a, select")) return;
+    const sx = e.clientX, sy = e.clientY, ox = el.offsetLeft, oy = el.offsetTop;
+    let moved = false;
+    const move = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      if (!moved) { moved = true; el.classList.add("dragging"); try { el.setPointerCapture(e.pointerId); } catch {} }
+      el.style.left = ox + ev.clientX - sx + "px";
+      el.style.top = Math.max(0, oy + ev.clientY - sy) + "px";
     };
-    head.addEventListener("pointermove", move);
-    head.addEventListener("pointerup", up, { once: true });
-    head.addEventListener("pointercancel", up, { once: true });
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      if (!moved) return;
+      el.classList.remove("dragging");
+      const c = Math.max(0, Math.round((el.offsetLeft - WG.ox - WG.inset) / CELL.w)), r = Math.max(0, Math.round((el.offsetTop - WG.oy - WG.inset) / CELL.h));
+      const list = (settings.aquarisWidgets || []).map(o => (o.id === w.id ? { ...wgCell(o), c, r } : o));
+      const packed = packWidgets(list, w.id);
+      // slide everything to its square (the others glide out of the way)
+      for (const o of packed) { const card = widgetLayer.querySelector(`[data-id="${o.id}"]`); if (card) wgPlace(card, o); }
+      saveWidgets(packed);      // saving redraws the icons, so any under the widget move out of the way
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up, { once: true });
+    el.addEventListener("pointercancel", up, { once: true });
+  });
+  // Right-click: Small or Wide, or take it away
+  el.addEventListener("contextmenu", e => {
+    if (e.target.closest("input, textarea")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const setSize = size => { const list = (settings.aquarisWidgets || []).map(o => (o.id === w.id ? { ...wgCell(o), size } : o)); saveWidgets(packWidgets(list, w.id)).then(drawWidgets); };
+    showMenu(e, [[(span === 2 ? "✓ " : "") + "Small", () => setSize("s")], [(span === 4 ? "✓ " : "") + "Wide", () => setSize("m")], null, ["Remove widget", () => x.click()]]);
   });
   WIDGET_DRAW[w.type](body, w);
   return el;
@@ -61,28 +126,35 @@ function makeWidget(w) {
 const every = (w, ms, fn) => { fn(); widgetTimers.set(w.id, setInterval(fn, ms)); };
 const WIDGET_DRAW = {
   clock(body, w) {
-    setHTML(body, `<b class="wg-time"></b><span class="wg-date"></span>`);
-    every(w, 5000, () => {
-      const now = new Date();
-      body.querySelector(".wg-time").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    setHTML(body, `<div class="wg-face"><i class="wg-h"></i><i class="wg-m"></i><i class="wg-s"></i><span class="wg-ap"></span><b></b></div><div class="wg-clock-words"><b class="wg-time"></b><span class="wg-date"></span></div>`);
+    const [h, m, sec] = ["h", "m", "s"].map(k => body.querySelector(".wg-" + k));
+    every(w, 1000, () => {
+      const now = new Date(), s = now.getSeconds(), mi = now.getMinutes() + s / 60, hr = (now.getHours() % 12) + mi / 60;
+      h.style.transform = `rotate(${hr * 30}deg)`;
+      m.style.transform = `rotate(${mi * 6}deg)`;
+      sec.style.transform = `rotate(${s * 6}deg)`;
+      body.querySelector(".wg-ap").textContent = now.getHours() < 12 ? "AM" : "PM";
+      body.querySelector(".wg-time").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       body.querySelector(".wg-date").textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
     });
   },
   weather(body, w) {
     const place = settings.aquarisWeather;
     if (!place) {
-      setHTML(body, `<p class="hint">Pick your town in the Weather app first.</p><button class="btn">Open Weather</button>`);
+      setHTML(body, `<p class="wg-hint">Pick your town in the Weather app first.</p><button class="btn">Open Weather</button>`);
       body.querySelector("button").addEventListener("click", () => openApp(appById("weather") || anyApp("weather")));
       return;
     }
-    setHTML(body, `<b class="wg-temp">…</b><span class="wg-place"></span><span class="wg-sky"></span>`);
+    setHTML(body, `<div class="wg-wx-top"><span class="wg-place"></span><img class="wg-wx-ic" data-art="weather" alt=""></div><b class="wg-temp">…</b><span class="wg-sky"></span><span class="wg-hl"></span>`);
+    body.querySelector(".wg-wx-ic").src = artSrc("weather");
     body.querySelector(".wg-place").textContent = place.name;
     const SKY = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog", 51: "Drizzle", 61: "Rain", 63: "Rain", 65: "Heavy rain", 71: "Snow", 80: "Showers", 95: "Thunderstorm" };
     every(w, 30 * 60000, async () => {
       try {
-        const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code&timezone=auto`)).json();
+        const d = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`)).json();
         body.querySelector(".wg-temp").textContent = Math.round(d.current.temperature_2m) + "°";
         body.querySelector(".wg-sky").textContent = SKY[d.current.weather_code] || "";
+        if (d.daily) body.querySelector(".wg-hl").textContent = `H ${Math.round(d.daily.temperature_2m_max[0])}° · L ${Math.round(d.daily.temperature_2m_min[0])}°`;
       } catch { body.querySelector(".wg-sky").textContent = "Offline"; }
     });
   },
@@ -92,20 +164,22 @@ const WIDGET_DRAW = {
       const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
       let cells = ["M", "T", "W", "T", "F", "S", "S"].map(d => `<i class="wg-dow">${d}</i>`).join("");
       for (let i = 0; i < first; i++) cells += "<i></i>";
-      for (let d = 1; d <= days; d++) cells += `<i class="${d === now.getDate() ? "today" : ""}">${d}</i>`;
-      setHTML(body, `<b class="wg-month">${now.toLocaleDateString([], { month: "long", year: "numeric" })}</b><div class="wg-cal">${cells}</div>`);
+      for (let d = 1; d <= days; d++) { const wd = (first + d - 1) % 7; cells += `<i class="${d === now.getDate() ? "today" : wd > 4 ? "we" : ""}">${d}</i>`; }
+      setHTML(body, `<div class="wg-day"><span class="wg-wd">${now.toLocaleDateString([], { weekday: "long" })}</span><b>${now.getDate()}</b><span class="wg-mo-s">${now.toLocaleDateString([], { month: "long" })}</span></div>
+        <div class="wg-grid"><span class="wg-month">${now.toLocaleDateString([], { month: "long", year: "numeric" })}</span><div class="wg-cal">${cells}</div></div>`);
     });
   },
   note(body) {
     const ta = html("textarea", "wg-note");
     ta.placeholder = "Write something…";
+    ta.setAttribute("aria-label", "Quick note");
     ta.value = settings.aquarisWidgetNote || "";
     let t = 0;
     ta.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => save({ aquarisWidgetNote: ta.value }), 400); });
-    body.append(ta);
+    body.append(html("span", "wg-title", "Note"), ta);
   },
   playing(body, w) {
-    setHTML(body, `<div class="wg-np"><span class="wg-art"></span><div class="wg-np-text"><b></b><span></span></div></div><div class="wg-np-btns"><button data-a="prev">${icon("prev")}</button><button data-a="play">${icon("play")}</button><button data-a="next">${icon("next")}</button></div>`);
+    setHTML(body, `<span class="wg-art"></span><div class="wg-np-r"><div class="wg-np-text"><b></b><span></span></div><div class="wg-np-btns"><button data-a="prev" title="Previous">${icon("prev")}</button><button data-a="play" class="wg-play" title="Play or pause">${icon("play")}</button><button data-a="next" title="Next">${icon("next")}</button></div></div>`);
     body.addEventListener("click", e => { const a = e.target.closest("[data-a]")?.dataset.a; if (a) mediaAction(a); });
     every(w, 1000, () => {
       const m = media.get(mediaFront);
@@ -113,18 +187,19 @@ const WIDGET_DRAW = {
       body.querySelector(".wg-np-text span").textContent = m ? m.artist || m.app.name : "Play music in YouTube Music or YouTube";
       const art = body.querySelector(".wg-art");
       const key = m ? m.art || m.app.id : "";
-      if (art.dataset.key !== key) { art.dataset.key = key; art.replaceChildren(m?.art ? Object.assign(html("img"), { src: m.art, alt: "" }) : m ? tile(m.app, "small") : ""); }
+      if (art.dataset.key !== key) { art.dataset.key = key; art.replaceChildren(m?.art ? Object.assign(html("img"), { src: m.art, alt: "" }) : m ? tile(m.app, "big") : ""); }
       setHTML(body.querySelector('[data-a="play"]'), icon(m?.playing ? "pause" : "play"));
     });
   },
   todo(body) {
     const draw = () => {
       const list = settings.aquarisTodos || [];
-      setHTML(body, `<ul class="wg-todo"></ul><form class="wg-add"><input placeholder="Add a to-do" maxlength="120"></form>`);
+      setHTML(body, `<span class="wg-title">To-do</span><ul class="wg-todo"></ul><form class="wg-add"><input placeholder="+ Add" maxlength="120" aria-label="Add a to-do"></form>`);
       const ul = body.querySelector("ul");
       for (const it of list) {
         const li = html("li", it.done ? "done" : "");
-        const box = Object.assign(html("input"), { type: "checkbox", checked: it.done });
+        const box = Object.assign(html("input"), { type: "checkbox", checked: it.done, className: "wg-tick" });
+        box.setAttribute("aria-label", it.text);
         box.addEventListener("change", () => save({ aquarisTodos: list.map(o => (o.id === it.id ? { ...o, done: box.checked } : o)) }).then(draw));
         const del = html("button", "wg-del", "×");
         del.title = "Remove";
@@ -141,12 +216,13 @@ const WIDGET_DRAW = {
     draw();
   }
 };
-// Pick a widget to add (from the desktop's right-click menu)
+// Pick a widget to add (from the desktop's right-click menu): it lands on the nearest free square
 function pickWidget(x, y) {
   showMenu({ clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} }, Object.entries(WIDGET_TYPES).map(([type, t]) => [t.name, () => {
-    const d = deskRect();
+    const d = widgetLayer.getBoundingClientRect();
     const list = settings.aquarisWidgets || [];
-    saveWidgets([...list, { id: Date.now().toString(36), type, x: Math.min(d.width - t.w - 20, Math.max(20, x - d.left - 40)), y: Math.max(10, y - d.top - 10) }]).then(drawWidgets);
+    const w = { id: Date.now().toString(36), type, size: t.size, g: 2, c: Math.max(0, Math.floor((x - d.left - WG.ox) / CELL.w)), r: Math.max(0, Math.floor((y - d.top - WG.oy) / CELL.h)) };
+    saveWidgets(packWidgets([...list, w], w.id)).then(drawWidgets);
   }]));
 }
 $("#desktop").addEventListener("contextmenu", e => {
@@ -453,3 +529,6 @@ windowHooks.push(win => {
 
 // ----- Start -----
 deskReady = () => { drawWidgets(); applySpace(false); };
+// When the desktop changes size the grid can hold more or fewer squares: settle the widgets again
+let wgResize = 0;
+addEventListener("resize", () => { clearTimeout(wgResize); wgResize = setTimeout(() => { if ((settings.aquarisWidgets || []).length) drawWidgets(); }, 300); });

@@ -46,6 +46,7 @@
     <button id="tbVol" class="tb-btn tb-status" title="Sound"><svg class="i"><use href="#i-speaker"/></svg></button>
     <button id="tbRam" class="tb-btn" title="Memory: open the task manager"><svg class="i"><use href="#i-chip"/></svg><span id="ramText">…</span></button>
     <button id="tbSearch" class="tb-btn" title="Spotlight (Ctrl+Space)"><svg class="i"><use href="#i-search"/></svg></button>
+    <button id="tbExt" class="tb-btn" title="Extensions" hidden><svg class="i"><use href="#i-puzzle"/></svg></button>
     <button id="tbQuick" class="tb-btn" title="Control Centre"><svg class="i"><use href="#i-sliders"/></svg></button>
     <button id="tbBell" class="tb-btn tb-bell" title="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
     <button id="tbClock" class="tb-btn tb-clock" title="Calendar"><span id="clockDate"></span><b id="clockTime"></b></button>
@@ -133,7 +134,7 @@
       </div>
       <div class="qs-row">
         <span class="qs-label">Style</span>
-        <div class="seg" id="qsStyle"><button data-v="gel">Aquaris</button><button data-v="minimal">Minimal</button><button data-v="more">More…</button></div>
+        <div class="seg" id="qsStyle"><button data-v="gel">Sea</button><button data-v="aq1">Aquaris 1</button><button data-v="minimal">Minimal</button><button data-v="more">More…</button></div>
       </div>
       <div class="qs-row">
         <span class="qs-label">Glass</span>
@@ -214,6 +215,7 @@
       <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.3 3.5h3.4l.5 2.4 1.7 1 2.3-.8 1.7 3-1.8 1.6v1.9l1.8 1.6-1.7 3-2.3-.8-1.7 1-.5 2.4h-3.4l-.5-2.4-1.7-1-2.3.8-1.7-3 1.8-1.6v-1.9L4.1 9.1l1.7-3 2.3.8 1.7-1z"/><circle cx="12" cy="12" r="2.8"/></g></symbol>
       <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/></g><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></symbol>
       <symbol id="i-power" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3.5v8"/><path d="M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></g></symbol>
+      <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6H17a1 1 0 0 1 1 1v3.6h1.3a2.2 2.2 0 0 1 0 4.4H18V19a1 1 0 0 1-1 1h-3.6v-1.3a2.2 2.2 0 0 0-4.4 0V20H5a1 1 0 0 1-1-1v-4h1.3a2.2 2.2 0 0 0 0-4.4H4V7a1 1 0 0 1 1-1h4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
       <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
       <symbol id="i-chip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></g></symbol>
       <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -313,6 +315,7 @@
   <script src="tools.js"></script>
   <script src="sound.js"></script>
   <script src="tidy.js"></script>
+  <script src="trash.js"></script>
   <script src="toolbox.js"></script>
   <script src="island.js"></script>
   <script src="capedit.js"></script>
@@ -333,6 +336,7 @@
   <script src="crt.js"></script>
   <script src="colourpicker.js"></script>
   <script src="welcome.js"></script>
+  <script src="updates.js"></script>
   <script src="python.js"></script>
   <script src="pcapps.js"></script>
   <script src="defaultbrowser.js"></script>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aquaris widgets: Aquaris Sea (gel) and Minimal (Liquid Glass)</title>
+<link rel="stylesheet" href="widgets.css">
+</head>
+<body>
+<main class="sheet">
+  <!-- one desktop slice per look; the widgets snap into a tidy column on the left -->
+  <template id="column">
+    <div class="col">
+      <div class="row">
+        <section class="wg s clock">
+          <div class="face"><i class="h"></i><i class="m"></i><i class="sec"></i><span class="ap">PM</span><b></b>
+            <span class="n n12">12</span><span class="n n3">3</span><span class="n n6">6</span><span class="n n9">9</span></div>
+          <div class="digital">7:42 <small>pm</small></div>
+        </section>
+        <section class="wg s weather">
+          <div class="wx-top"><span class="town">Dubai</span><img class="wx-ic" alt=""></div>
+          <b class="temp">24°</b>
+          <span class="sky">Partly cloudy</span>
+          <span class="hl">H 27° · L 19°</span>
+        </section>
+      </div>
+      <section class="wg m cal">
+        <div class="cal-day"><span class="dow">Monday</span><b>14</b><span class="next"><i></i>Maths test · 9:00</span><span class="next"><i class="g"></i>Robotics club</span></div>
+        <div class="cal-grid">
+          <span class="mon">December</span>
+          <div class="g7"><i class="d">M</i><i class="d">T</i><i class="d">W</i><i class="d">T</i><i class="d">F</i><i class="d">S</i><i class="d">S</i>
+            <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i class="we">6</i><i class="we">7</i>
+            <i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i class="we">13</i><i class="we">14x</i>
+            <i>15</i><i>16</i><i>17</i><i>18</i><i>19</i><i class="we">20</i><i class="we">21</i>
+            <i>22</i><i>23</i><i>24</i><i>25</i><i>26</i><i class="we">27</i><i class="we">28</i>
+            <i>29</i><i>30</i><i>31</i></div>
+        </div>
+      </section>
+      <section class="wg m np">
+        <div class="art"><span></span></div>
+        <div class="np-r">
+          <b>Ocean Drive</b><span>Duke Dumont</span>
+          <div class="bar"><i></i></div>
+          <div class="np-b"><button class="prev"></button><button class="play"></button><button class="next"></button></div>
+        </div>
+      </section>
+      <div class="row">
+        <section class="wg s todo">
+          <span class="wg-t">To-do</span>
+          <label class="done"><i></i>Science homework</label>
+          <label><i></i>Practise piano</label>
+          <label><i></i>Charge iPad</label>
+          <span class="add">+ Add</span>
+        </section>
+        <section class="wg s note">
+          <span class="wg-t">Note</span>
+          <p>Ask Mum about the robot arm motors 🤖</p>
+        </section>
+      </div>
+    </div>
+  </template>
+
+  <div class="scene sea light"><h2>Aquaris Sea</h2></div>
+  <div class="scene sea dark"><h2>Aquaris Sea · dark</h2></div>
+  <div class="scene min light"><h2>Minimal</h2></div>
+  <div class="scene min dark"><h2>Minimal · dark</h2></div>
+
+  <aside class="notes">
+    <h3>What changes</h3>
+    <ol>
+      <li><b>A tidy column.</b> Widgets snap to an invisible grid on the left of the desktop, in two sizes: small squares and wide ones. Drag one and the others make room.</li>
+      <li><b>Each widget looks like its app.</b> Weather is sky, Notes is a yellow notepad, the calendar shows today big with what's on.</li>
+      <li><b>No more title bars.</b> The little "CLOCK" label goes; a round × appears in the corner when you hover.</li>
+      <li><b>Sizes.</b> Right-click a widget: Small or Wide.</li>
+      <li><b>Each look draws them its own way:</b> glossy gel in Aquaris Sea, clear Liquid Glass in Minimal.</li>
+    </ol>
+  </aside>
+</main>
+<script>
+  // put the same column into each scene and point the weather icon at that look's icon set
+  const t = document.getElementById("column");
+  for (const s of document.querySelectorAll(".scene")) {
+    s.append(t.content.cloneNode(true));
+    s.querySelector(".wx-ic").src = "../aquaris/icons/" + (s.classList.contains("min") ? "apps-minimal" : "apps") + "/weather.svg";
+  }
+  for (const i of document.querySelectorAll(".g7 i")) if (i.textContent === "14x") { i.textContent = "14"; i.classList.add("today"); }
+</script>
+</body>
+</html>

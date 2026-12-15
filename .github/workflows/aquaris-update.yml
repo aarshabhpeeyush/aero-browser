@@ -1,0 +1,51 @@
+# Publishes a small Aquaris update: just Aquaris's own files, signed, as a GitHub release called
+# "aquaris-<version>" (never marked "Latest", so Aeris's own engine updater isn't confused).
+# Aquaris finds it by itself, checks the signature and puts it in the next time it starts.
+#
+# Before running: bump AQUARIS_RELEASE in aquaris/tour.js (it must be newer than the engine's own
+# version in aeris/version.txt) and put what's new at the top of WHATS_NEW.
+# Only for changes inside aquaris/. A change to Aeris Core or the engine needs a full Aeris build.
+# Start it from the Actions tab, or with: gh workflow run aquaris-update.yml
+# Needs the repository secret AQUARIS_UPDATE_KEY: the private signing key (.pem).
+name: Publish a small Aquaris update
+
+on:
+  workflow_dispatch:
+    inputs:
+      min_engine:
+        description: "Oldest Aeris engine it works on (blank = aeris/version.txt)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and sign the update
+        env:
+          KEY: ${{ secrets.AQUARIS_UPDATE_KEY }}
+          MIN_ENGINE: ${{ inputs.min_engine }}
+        run: |
+          test -n "$KEY" || { echo "::error::The AQUARIS_UPDATE_KEY secret isn't set"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.pem"
+          python3 -I aeris/tools/aquaris_update.py out "$RUNNER_TEMP/key.pem" ${MIN_ENGINE:+--min-engine "$MIN_ENGINE"}
+          rm -f "$RUNNER_TEMP/key.pem"
+          version=$(python3 -c "import json,glob;print(json.load(open(glob.glob('out/*.json')[0]))['aquaris'])")
+          engine=$(cat aeris/version.txt)
+          python3 - "$version" "$engine" <<'PY'
+          import sys
+          p = lambda v: [int(x) for x in v.split(".")]
+          if p(sys.argv[1]) <= p(sys.argv[2]):
+              sys.exit(f"::error::Aquaris {sys.argv[1]} must be newer than the engine's {sys.argv[2]} (bump AQUARIS_RELEASE in tour.js)")
+          PY
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import json;d=json.load(open('out/aquaris-update-$VERSION.json'));print('\n'.join('- **'+n[1]+'**: '+n[2] for n in d['notes']))" > notes.md
+          gh release create "aquaris-$VERSION" out/* --title "Aquaris $VERSION (small update)" --notes-file notes.md --latest=false

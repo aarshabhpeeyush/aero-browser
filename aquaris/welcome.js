@@ -208,7 +208,7 @@ function startWelcome(at = 1) {
     if (step === 3) {
       head("Pick your look", "You'll see it change behind this box as you pick.");
       const looks = html("div", "wl-looks");
-      for (const [v, name, about] of [["gel", "Aquaris", "Glossy and colourful, like its icons"], ["minimal", "Minimal", "Calm glass, flat and quiet"]]) {
+      for (const [v, name, about] of [["gel", "Aquaris Sea", "Glossy and colourful, like its icons"], ["aq1", "Aquaris 1", "The first look: soft glass, flat icons"], ["minimal", "Minimal", "Calm glass, flat and quiet"]]) {
         const b = html("button", "wl-look" + (settings.aquarisTheme === v ? " on" : ""));
         b.dataset.v = v;
         setHTML(b, `<span class="wl-look-pic"><i></i><i></i><i></i></span><b></b><small></small>`);
@@ -232,7 +232,11 @@ function startWelcome(at = 1) {
         r.onload = () => save({ aquarisOwnWall: r.result, aquarisWall: "own" }).then(draw);
         r.readAsDataURL(f);
       });
-      for (const [id, name] of WALLS) {
+      // Only the wallpapers made for the look picked on step 3 (all of them are in Settings)
+      const mine = settings.aquarisTheme === "gel" ? id => id.startsWith("s-") || id === "aqua"
+        : settings.aquarisTheme === "minimal" ? id => id.startsWith("m-")
+        : id => ["tide", "dusk", "hills", "aqua"].includes(id);
+      for (const [id, name] of WALLS.filter(([id]) => id === "auto" || id === "own" || mine(id))) {
         const b = html("button", "wall w-" + id + (settings.aquarisWall === id ? " on" : ""));
         b.append(html("span", "", id === "own" ? "Your picture…" : name));
         if (id === "own" && settings.aquarisOwnWall) b.style.backgroundImage = `url("${settings.aquarisOwnWall}")`;

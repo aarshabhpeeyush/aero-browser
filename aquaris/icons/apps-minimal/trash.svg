@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d99ad"/><stop offset="1" stop-color="#56627a"/></linearGradient>
+<linearGradient id="lift" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".4" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#0b1a2e" flood-opacity=".28"/></filter>
+<linearGradient id="gw" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".74"/></linearGradient>
+<filter id="gs" x="-20%" y="-20%" width="140%" height="150%">
+<feGaussianBlur in="SourceAlpha" stdDeviation=".7" result="a"/>
+<feOffset in="a" dx="1.3" dy="1.5" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="tl"/>
+<feFlood flood-color="#fff" flood-opacity="1"/><feComposite in2="tl" operator="in" result="tlw"/>
+<feOffset in="a" dx="-1.1" dy="-1.3" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="br"/>
+<feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="br" operator="in" result="brw"/>
+<feDropShadow in="SourceGraphic" dx="0" dy="1.4" stdDeviation="1.6" flood-color="#000" flood-opacity=".22" result="g"/>
+<feMerge><feMergeNode in="g"/><feMergeNode in="tlw"/><feMergeNode in="brw"/></feMerge>
+</filter>
+<radialGradient id="sheen" cx=".3" cy=".08" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="sq"><path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z"/></clipPath>
+</defs>
+<g filter="url(#sh)"><path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z" fill="url(#bg)"/></g>
+<path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z" fill="url(#lift)"/>
+<path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z" fill="url(#sheen)"/>
+<g clip-path="url(#sq)" filter="url(#gs)">
+<path d="M31 43h38l-3.4 33a6 6 0 0 1-6 5.4H40.4a6 6 0 0 1-6-5.4Z" fill="url(#gw)"/>
+<path d="M43 51v22M50 51v22M57 51v22" stroke="#7b8ba1" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+
+<g><rect x="26" y="33" width="48" height="8" rx="4" fill="url(#gw)"/>
+<path d="M43 33v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" fill="none" stroke="url(#gw)" stroke-width="3.4"/></g>
+</g>
+<path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z" fill="none" stroke="url(#edge)" stroke-width="1.6" transform="translate(50 50) scale(.985) translate(-50 -50)"/>
+<path d="M28 4H72C88.5 4 96 11.5 96 28V72C96 88.5 88.5 96 72 96H28C11.5 96 4 88.5 4 72V28C4 11.5 11.5 4 28 4Z" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/>
+</svg>

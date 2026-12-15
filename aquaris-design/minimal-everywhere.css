@@ -1,0 +1,153 @@
+/* "Minimal everywhere" mockup: the gel-everywhere ideas in Minimal's own language (minimal.css):
+   flat colour, 0.5px hairlines, opaque Mica surfaces with glass only for floating things,
+   capsule controls, nested corners, no gloss, no glow. */
+:root { --accent: #0f6cbd; --font: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif; --line: rgba(0,0,0,.075); --line-strong: rgba(0,0,0,.13); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.35 var(--font); color: #1b1b1f; background: #e9e4dd url("../aquaris/walls/m-silk.svg") center / cover fixed; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1500px; margin: 0 auto; padding: 28px 28px 60px; }
+.page > h1 { margin: 0 0 4px; font: 650 26px/1.2 var(--font); letter-spacing: -.01em; }
+.page > p.lead { margin: 0 0 22px; color: #3d3f45; max-width: 900px; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 30px; }
+.label { font-weight: 600; font-size: 11.5px; color: #5f6168; letter-spacing: .04em; text-transform: uppercase; margin: 0 0 8px; }
+.note { color: #3d3f45; font-size: 12.5px; max-width: 360px; margin-top: 10px; } .note b { color: #1b1b1f; }
+
+/* Window: opaque Mica surface, hairline rim, soft long shadow */
+.win { width: 690px; border-radius: 14px; overflow: hidden; background: #f3f3f5;
+  box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.18); }
+.tb { height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 10px 0 14px; background: #f3f3f5; box-shadow: inset 0 -.5px 0 var(--line-strong); }
+.tb img { width: 18px; height: 18px; } .tb b { font-weight: 600; flex: 1; }
+/* window buttons: one quiet capsule; only the close button turns red, on hover */
+.beads { display: flex; gap: 2px; padding: 3px 4px; border-radius: 999px; background: rgba(0,0,0,.045); box-shadow: inset 0 0 0 .5px var(--line); }
+.bead { width: 28px; height: 22px; border-radius: 999px; display: grid; place-items: center; }
+.bead svg { width: 11px; height: 11px; stroke: #3d3f45; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.bead.close { background: #e5484d; } .bead.close svg { stroke: #fff; }   /* shown hovered */
+.split { display: grid; grid-template-columns: 210px 1fr; min-height: 470px; }
+/* sidebar: the window's own surface, a whisper darker */
+.side { padding: 10px 8px; background: #ececef; box-shadow: inset -.5px 0 0 var(--line-strong); }
+.find { height: 28px; border-radius: 8px; margin: 2px 4px 10px; display: flex; align-items: center; gap: 7px; padding: 0 10px; color: #6b6d74; background: rgba(0,0,0,.05); }
+.find svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+.item { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border-radius: 9px; color: #1b1b1f; }
+.item + .item { margin-top: 1px; }
+.item.on { background: color-mix(in oklab, var(--accent) 13%, #fff); color: var(--accent); font-weight: 600; }
+.sub { font-size: 11px; font-weight: 600; color: #6b6d74; margin: 12px 10px 5px; }
+/* flat colour tiles, nested-corner radius, a hairline so pale ones don't vanish */
+.t { --c: #1e86e0; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; background: var(--c); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+.t svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* content: grouped lists split by hairlines (no cards in cards, no shine) */
+.main { padding: 18px 22px 22px; background: #f3f3f5; }
+.main h2 { margin: 0 0 14px; font: 650 20px/1.2 var(--font); letter-spacing: -.01em; }
+.plate { border-radius: 12px; margin-bottom: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 .5px var(--line-strong), 0 1px 2px rgba(0,0,0,.04); }
+.r { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 14px; }
+.r + .r { box-shadow: inset 14px .5px 0 #fff, inset 0 .5px 0 var(--line-strong); }
+.r > span { flex: 1; } .r small { display: block; color: #6b6d74; font-size: 12px; }
+.looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; }
+.look { border-radius: 10px; padding: 5px; }
+.look i { display: block; height: 62px; border-radius: 6px; background: center / cover; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15); }
+.look b { display: block; font-size: 12.5px; font-weight: 500; margin: 6px 2px 0; }
+.look.on { box-shadow: inset 0 0 0 2px var(--accent); } .look.on b { color: var(--accent); font-weight: 600; }
+/* capsule controls */
+.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: rgba(0,0,0,.05); box-shadow: inset 0 0 0 .5px var(--line); }
+.seg b { font-weight: 500; padding: 4px 13px; border-radius: 7px; color: #5f6168; }
+.seg b.on { background: #fff; color: #1b1b1f; box-shadow: 0 .5px 2px rgba(0,0,0,.14), inset 0 0 0 .5px var(--line); }
+.sw { width: 38px; height: 22px; border-radius: 999px; position: relative; flex: none; background: rgba(0,0,0,.12); }
+.sw.on { background: var(--accent); }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.sw.on::after { left: 18px; }
+.slider { width: 150px; height: 4px; border-radius: 2px; position: relative; background: rgba(0,0,0,.12); }
+.slider i { position: absolute; inset: 0 40% 0 0; border-radius: 2px; background: var(--accent); }
+.slider b { position: absolute; left: 60%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.25); }
+
+/* ---------- Dark: graphite layers (nearer = lighter), hairlines, no glow ---------- */
+.dark { --accent: #4ea1f3; --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.13); }
+.dark .win { background: #232327; color: #ececee; box-shadow: 0 0 0 .5px rgba(0,0,0,.7), inset 0 .5px 0 rgba(255,255,255,.12), 0 4px 12px rgba(0,0,0,.35), 0 24px 60px rgba(0,0,0,.55); }
+.dark .tb { background: #232327; }
+.dark .beads { background: rgba(255,255,255,.07); } .dark .bead svg { stroke: #d8d8dc; } .dark .bead.close svg { stroke: #fff; }
+.dark .side { background: #1c1c1f; }
+.dark .find { background: rgba(255,255,255,.07); color: #9a9ca3; }
+.dark .item { color: #ececee; }
+.dark .item.on { background: color-mix(in oklab, var(--accent) 22%, #232327); color: #8cc8ff; }
+.dark .sub, .dark .r small { color: #9a9ca3; }
+.dark .main { background: #232327; }
+.dark .plate { background: #2c2c31; box-shadow: 0 0 0 .5px rgba(0,0,0,.6), inset 0 .5px 0 rgba(255,255,255,.07); }
+.dark .r + .r { box-shadow: inset 14px .5px 0 #2c2c31, inset 0 .5px 0 var(--line-strong); }
+.dark .look b { color: #ececee; } .dark .look.on b { color: #8cc8ff; }
+.dark .seg { background: rgba(255,255,255,.07); } .dark .seg b { color: #9a9ca3; }
+.dark .seg b.on { background: #48484f; color: #fff; box-shadow: 0 .5px 2px rgba(0,0,0,.4); }
+.dark .sw, .dark .slider { background: rgba(255,255,255,.16); } .dark .sw.on { background: var(--accent); }
+.dark .slider i { background: var(--accent); }
+
+/* ---------- Menus: Liquid Glass, compact, muted symbols, flat accent hover ---------- */
+.menu { width: 240px; padding: 5px; border-radius: 12px; backdrop-filter: blur(30px) saturate(1.8); background: rgba(248,248,250,.86);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.9), 0 0 0 .5px rgba(0,0,0,.14), 0 4px 12px rgba(0,0,0,.08), 0 24px 60px rgba(0,0,0,.18); }
+.mi { display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 9px; border-radius: 7px; }
+.mi svg { width: 15px; height: 15px; stroke: #6b6d74; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mi kbd { margin-left: auto; font: 12px var(--font); color: #8a8c93; }
+.mi.hot { background: var(--accent); color: #fff; } .mi.hot svg { stroke: #fff; } .mi.hot kbd { color: rgba(255,255,255,.8); }
+.mhr { height: 0; margin: 5px 10px; border-top: .5px solid var(--line-strong); }
+.dark .menu { background: rgba(40,40,44,.88); color: #ececee; box-shadow: inset 0 .5px 0 rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.7), 0 24px 60px rgba(0,0,0,.55); }
+.dark .mi svg { stroke: #a4a6ad; } .dark .mi.hot { color: #06121f; } .dark .mi.hot svg { stroke: #06121f; } .dark .mi.hot kbd { color: rgba(6,18,31,.7); }
+
+/* ---------- Notifications: small, a flat green tick ---------- */
+.notifs { width: 340px; border-radius: 16px; padding: 14px; backdrop-filter: blur(30px) saturate(1.8); background: rgba(248,248,250,.86);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.9), 0 0 0 .5px rgba(0,0,0,.14), 0 24px 60px rgba(0,0,0,.18); }
+.nh { display: flex; align-items: center; gap: 8px; } .nh b { flex: 1; font-size: 14px; font-weight: 650; }
+.empty { display: flex; align-items: center; gap: 12px; padding: 14px 4px 4px; }
+.empty .bubble { width: 36px; height: 36px; border-radius: 50%; flex: none; background: #2fa84f; display: grid; place-items: center; }
+.empty .bubble svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.empty b { display: block; font-size: 13.5px; font-weight: 600; } .empty small { color: #6b6d74; }
+.dark .notifs { background: rgba(40,40,44,.88); color: #ececee; box-shadow: inset 0 .5px 0 rgba(255,255,255,.16), 0 0 0 .5px rgba(0,0,0,.7), 0 24px 60px rgba(0,0,0,.55); }
+.dark .empty small { color: #9a9ca3; }
+.dark .nh .seg b { color: #ececee; }
+
+/* ================= Liquid Glass =================
+   Apple's 2025 glass: clear, strongly blurred and saturated, with a bright "specular" edge that
+   catches light on the top-left and a softer one bottom-right, so each piece looks like a lens.
+   Used only for things that float or that you touch; text areas stay solid. */
+:root {
+  --lg: rgba(255,255,255,.34);
+  --lg-edge: inset 1px 1px 0 rgba(255,255,255,.95), inset -1px -1px 0 rgba(255,255,255,.45), inset 0 0 0 .5px rgba(255,255,255,.6), inset 0 -8px 14px -10px rgba(255,255,255,.55);
+  --lg-drop: 0 0 0 .5px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.10);
+}
+.dark {
+  --lg: rgba(255,255,255,.08);
+  --lg-edge: inset 1px 1px 0 rgba(255,255,255,.38), inset -1px -1px 0 rgba(255,255,255,.12), inset 0 0 0 .5px rgba(255,255,255,.14), inset 0 -8px 14px -10px rgba(255,255,255,.18);
+  --lg-drop: 0 0 0 .5px rgba(0,0,0,.5), 0 4px 14px rgba(0,0,0,.35);
+}
+/* the window lets a little of the wallpaper through, so the glass has something to bend */
+.win { background: rgba(243,243,245,.72); backdrop-filter: blur(40px) saturate(1.6); }
+.tb, .main { background: transparent; }
+.dark .win { background: rgba(28,28,32,.9); } .dark .tb, .dark .main { background: transparent; }
+/* the sidebar floats as its own glass panel, inset from the window's edges (nested corners: 14 - 8 = 6... rounded up for the eye) */
+.split { grid-template-columns: 218px 1fr; }
+.side { margin: 0 0 8px 8px; border-radius: 12px; background: var(--lg); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--lg-edge), var(--lg-drop); }
+.dark .side { background: var(--lg); box-shadow: var(--lg-edge), var(--lg-drop); }
+.find { background: rgba(255,255,255,.5); box-shadow: inset 0 .5px 1px rgba(0,0,0,.08); }
+.dark .find { background: rgba(0,0,0,.2); }
+.item.on { background: rgba(255,255,255,.72); box-shadow: var(--lg-edge), 0 1px 3px rgba(0,0,0,.08); }
+.dark .item.on { background: rgba(255,255,255,.14); box-shadow: var(--lg-edge); }
+/* window buttons: a glass capsule */
+.beads { background: var(--lg); backdrop-filter: blur(20px) saturate(1.8); box-shadow: var(--lg-edge), var(--lg-drop); }
+.dark .beads { background: var(--lg); }
+/* the plates stay solid, but get the soft glass edge */
+.plate { background: rgba(255,255,255,.82); box-shadow: inset 0 .5px 0 #fff, 0 0 0 .5px var(--line-strong), 0 1px 2px rgba(0,0,0,.04); }
+.dark .plate { background: rgba(255,255,255,.055); }
+.dark .r + .r { box-shadow: inset 0 .5px 0 var(--line-strong); }
+.r + .r { box-shadow: inset 0 .5px 0 var(--line-strong); }
+/* the picked option slides as a glass lozenge */
+.seg { background: rgba(0,0,0,.06); }
+.seg b.on { background: rgba(255,255,255,.75); box-shadow: var(--lg-edge), 0 1px 4px rgba(0,0,0,.14); }
+.dark .seg b.on { background: rgba(255,255,255,.2); box-shadow: var(--lg-edge), 0 1px 4px rgba(0,0,0,.4); }
+/* switches: the knob is a wide glass lozenge, like iOS 26 */
+.sw { width: 44px; height: 24px; }
+.sw::after { top: 2px; left: 2px; width: 26px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.9); box-shadow: var(--lg-edge), 0 1px 3px rgba(0,0,0,.25); }
+.sw.on::after { left: 16px; }
+.slider b { width: 26px; height: 18px; margin: -9px 0 0 -13px; border-radius: 999px; background: rgba(255,255,255,.9); box-shadow: var(--lg-edge), 0 1px 3px rgba(0,0,0,.25); }
+/* look cards: the picked one wears a glass frame */
+.look.on { background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 2px var(--accent), var(--lg-edge); }
+.dark .look.on { background: rgba(255,255,255,.08); }
+/* menus and notifications: clearer glass, lit edge, the hovered row a tinted glass pill */
+.menu, .notifs { background: rgba(250,250,252,.55); backdrop-filter: blur(30px) saturate(2); box-shadow: var(--lg-edge), 0 0 0 .5px rgba(0,0,0,.1), 0 12px 40px rgba(0,0,0,.18); }
+.dark .menu, .dark .notifs { background: rgba(34,34,40,.72); box-shadow: var(--lg-edge), 0 0 0 .5px rgba(0,0,0,.6), 0 12px 40px rgba(0,0,0,.5); }
+.mi.hot { background: color-mix(in oklab, var(--accent) 82%, transparent); box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(255,255,255,.15); }
+.nh .seg { background: rgba(255,255,255,.4); box-shadow: var(--lg-edge); }
+.dark .nh .seg { background: rgba(255,255,255,.1); }

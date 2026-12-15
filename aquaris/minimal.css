@@ -338,3 +338,158 @@ body[data-theme="minimal"]:not(.gel):not([data-skin]) .wl-look.on { box-shadow: 
 body[data-theme="minimal"]:not(.gel):not([data-skin]) .wl-key.done { box-shadow: inset 0 0 0 2px #2fb35b; }
 body[data-theme="minimal"]:not(.gel):not([data-skin]) .tour-card { border-radius: 24px; background: rgba(250, 252, 255, 0.72); backdrop-filter: blur(40px) saturate(1.9); box-shadow: inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.85), 0 20px 50px rgba(10, 30, 60, 0.3); }
 body[data-theme="minimal"][data-mode="dark"]:not(.gel):not([data-skin]) .tour-card { background: rgba(28, 33, 42, 0.8); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.12), 0 20px 50px rgba(0, 0, 0, 0.5); }
+
+/* ======================================================================================
+   Minimal everywhere (1.4.2): the gel-everywhere ideas in Minimal's own language
+   (aquaris-design/minimal-everywhere.html): flat colour, hairlines, and Liquid Glass for the
+   things that float or that you touch. The window's own glass, sidebar and outline stay as they
+   were. Minimal only: Aquaris 1 keeps its first look.
+   ====================================================================================== */
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) {
+  --lg-edge: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6), inset 0 -8px 14px -10px rgba(255, 255, 255, 0.55);
+  --lg-drop: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.1);
+  --lg-clear: rgba(255, 255, 255, 0.34);
+
+  /* Settings' sections each get a flat colour tile (the sidebar itself keeps floating on the window's glass) */
+  & .set-list .mx-item { gap: 9px; }
+  & .set-list .mx-item .set-ic {
+    display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px;
+    background: var(--t2, #6e737d); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  }
+  & .set-list .mx-item .set-ic .i, & .set-list .mx-item.on .set-ic .i { color: #fff; opacity: 1; width: 13px; height: 13px; }
+  & .mx-side .mx-item.on { box-shadow: var(--lg-edge), 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+  /* grouped lists: solid, with a soft glass edge on top */
+  & .mx-group { border-radius: 12px; box-shadow: inset 0 0.5px 0 #fff, 0 0 0 0.5px var(--line-strong), 0 1px 2px rgba(0, 0, 0, 0.04); }
+
+  /* the picked option slides as a glass lozenge */
+  & .seg button.on { background: rgba(255, 255, 255, 0.78); box-shadow: var(--lg-edge), 0 1px 4px rgba(0, 0, 0, 0.14); }
+  /* switches: the knob is a wide glass lozenge, like iOS 26 */
+  & .switch input { width: 44px; height: 24px; }
+  & .switch input::after { top: 2px; left: 2px; width: 26px; height: 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--lg-edge), 0 1px 3px rgba(0, 0, 0, 0.25); }
+  & .switch input:checked::after { transform: translateX(14px); }
+  & .mx-switch { width: 38px; height: 21px; border-radius: 999px; }
+  & .mx-switch::after { top: 2px; left: 2px; width: 22px; height: 17px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--lg-edge), 0 1px 3px rgba(0, 0, 0, 0.25); }
+  & .mx-switch:checked::after { transform: translateX(12px); }
+
+  /* menus and pop-ups: clearer glass with the lit edge; symbols on menu rows, muted */
+  & :is(.menu, .mb-menu, .flyout, .wall-menu, .snap-pop) { background: rgba(250, 250, 252, calc(0.5 + 0.3 * var(--frost))); backdrop-filter: blur(30px) saturate(2); box-shadow: var(--lg-edge), 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 12px 40px rgba(0, 0, 0, 0.18); }
+  & :is(.menu, .mb-menu) button .mi-ic { display: inline-block; flex: none; width: 15px; height: 15px; margin-right: 9px; opacity: 0.6; }
+  & .mb-menu button .mi-ic { margin-right: -9px; }
+  & :is(.menu, .mb-menu) button:hover .mi-ic { opacity: 1; }
+  & :is(.menu, .mb-menu) button:hover { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.45), inset -1px -1px 0 rgba(255, 255, 255, 0.15); }
+
+  /* notifications with nothing new: small, with a flat green tick */
+  & #notifs .nf-empty { display: flex; align-items: center; gap: 12px; margin: 8px 4px 2px; padding: 0; text-align: left; color: var(--text); font-weight: 600; }
+  & #notifs .nf-empty::before {
+    content: ""; flex: none; width: 34px; height: 34px; border-radius: 50%;
+    background: #2fa84f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat;
+  }
+  & #notifs:has(.nf-empty) .nf-foot { display: none; }
+}
+/* Dark: the glass stays clear (its colour is your wallpaper, blurred); only the edges change */
+body[data-theme="minimal"][data-mode="dark"]:not(.gel):not(.aq1):not([data-skin]) {
+  --lg-edge: inset 1px 1px 0 rgba(255, 255, 255, 0.38), inset -1px -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), inset 0 -8px 14px -10px rgba(255, 255, 255, 0.18);
+  --lg-drop: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --lg-clear: rgba(255, 255, 255, 0.08);
+  & .mx-group { background: rgba(255, 255, 255, 0.055); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.07), 0 0 0 0.5px rgba(0, 0, 0, 0.6); }
+  & .seg button.on { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: var(--lg-edge), 0 1px 4px rgba(0, 0, 0, 0.4); }
+  & :is(.menu, .mb-menu, .flyout, .wall-menu, .snap-pop) { background: rgba(34, 34, 40, calc(0.62 + 0.25 * var(--frost))); box-shadow: var(--lg-edge), 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 40px rgba(0, 0, 0, 0.5); }
+}
+
+/* ---------- Glass inside the apps (1.4.2): Files, Capture, Aqua Store, Theme Studio ----------
+   Minimal's way: the work sits on clean floating panels, and the things you touch are clear
+   Liquid Glass lozenges with a lit edge. No gel, no colour washes. */
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]):not([data-contrast="high"]) {
+  /* Files: the toolbar buttons gather into glass lozenges */
+  & .fx-top { border-bottom: 0; }
+  & .fx-top :is(.fx-hist, .fx-views) { gap: 0; padding: 2px; border-radius: 999px; background: var(--lg-clear); box-shadow: var(--lg-edge), var(--lg-drop); }
+  & .fx-top :is(.fx-hist .mx-icon-btn, .fx-views button) { width: 30px; height: 24px; border-radius: 999px; color: var(--text); }
+  & .fx-top .fx-views button.on { background: var(--lg-panel); color: var(--accent); box-shadow: 0 1px 3px rgba(11, 36, 64, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.06); }
+  & .fx-top > .mx-icon-btn { width: 30px; height: 28px; border-radius: 999px; color: var(--text); background: var(--lg-clear); box-shadow: var(--lg-edge), var(--lg-drop); }
+  & .fx-top > .mx-icon-btn:hover, & .fx-top .fx-hist .mx-icon-btn:hover:not(:disabled), & .fx-top .fx-views button:hover:not(.on) { color: var(--accent); }
+  & .fx-top .fx-search { height: 28px; border-radius: 999px; background: var(--lg-clear); box-shadow: var(--lg-edge), var(--lg-drop); }
+  & .fx-head { border-bottom: 0.5px solid var(--line); }
+  & .fx-status { border-top: 0.5px solid var(--line); }
+
+  /* Aqua Store: the sidebar floats on the window's glass; the shop sits on its own panel */
+  & .body:has(> .page > :is(.store, .studio)) { background: transparent; box-shadow: none; overflow: visible; }
+  & .page:has(> :is(.store, .studio)) { background: transparent; padding: 0; }
+  & .studio { padding: 4px 2px 8px; }
+  & .store { gap: 8px; }
+  & .store-nav { background: none; border-right: 0; padding: 6px 4px 8px 2px; }
+  & .store-nav button { border-radius: 9px; }
+  & .store-nav button:hover:not(.on) { background: rgba(255, 255, 255, 0.35); }
+  & .store-nav button.on { background: rgba(255, 255, 255, 0.78); color: var(--accent); box-shadow: 0 1px 3px rgba(11, 36, 64, 0.14); }
+  & .store-find { background: var(--lg-clear); box-shadow: var(--lg-edge), var(--lg-drop); }
+  & .store-main { border-radius: 15px; background: var(--lg-panel); box-shadow: 0 2px 8px rgba(11, 36, 64, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.06); }
+
+  /* Capture: the four ways to capture are glass tiles; Record glows red */
+  & .cap-mode { border-radius: 16px; background: color-mix(in srgb, var(--lg-panel) 70%, transparent); box-shadow: var(--lg-edge), var(--lg-drop); font-weight: 600; }
+  & .cap-mode .i { color: var(--accent); }
+  & .cap-mode:hover { box-shadow: var(--lg-edge), var(--lg-drop), 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+  & .cap-mode.rec { color: #fff; background: linear-gradient(180deg, #ff6b6f, #e5484d); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(229, 72, 77, 0.35); }
+  & .cap-mode.rec .i { color: #fff; }
+
+  /* Theme Studio: the controls on a clean card, Your themes on clear glass */
+  & .st-controls { padding: 14px 16px; border-radius: 15px; background: var(--lg-panel); box-shadow: 0 2px 8px rgba(11, 36, 64, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.06); }
+  & .st-controls .st-row + .st-row { padding-top: 10px; box-shadow: inset 0 0.5px 0 var(--line); }
+  & .studio > .st-side { padding: 14px; border-radius: 15px; background: var(--lg-clear); box-shadow: var(--lg-edge), var(--lg-drop); }
+}
+body[data-theme="minimal"][data-mode="dark"]:not(.gel):not(.aq1):not([data-skin]):not([data-contrast="high"]) {
+  & .fx-top .fx-views button.on, & .store-nav button.on { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22); }
+  & .store-nav button:hover:not(.on) { background: rgba(255, 255, 255, 0.08); }
+  & .store-main, & .st-controls { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.06); }
+}
+
+/* ---------- Widgets in Minimal (1.4.2): clear Liquid Glass with a lit edge ---------- */
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]):not([data-contrast="high"]) {
+  & .widget-card { color: #1d1d22; background: var(--lg-clear); backdrop-filter: blur(22px) saturate(1.5); box-shadow: var(--lg-edge), var(--lg-drop); }
+  & .wg-x { color: #1d1d22; background: rgba(255, 255, 255, 0.75); box-shadow: inset 1px 1px 0 #fff, 0 1px 4px rgba(0, 0, 0, 0.15); }
+  & .wg-face { --tick: rgba(29, 29, 34, 0.75); color: #1d1d22; background: #fff; box-shadow: 0 2px 10px rgba(40, 20, 20, 0.12), inset 0 0 0 0.5px rgba(0, 0, 0, 0.06); }
+  & .w-weather { color: #fff; background: linear-gradient(180deg, rgba(92, 170, 240, 0.78), rgba(40, 120, 220, 0.72)); }
+  & .w-weather .wg-hint { color: rgba(255, 255, 255, 0.9); }
+  & :is(.wg-day b, .wg-temp, .wg-time) { font-weight: 200; }
+  & .w-playing { color: #fff; background: linear-gradient(135deg, rgba(255, 120, 110, 0.5), rgba(120, 80, 220, 0.5)), rgba(30, 20, 40, 0.3); }
+  & .wg-np-btns .wg-play { background: rgba(255, 255, 255, 0.28); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.7), inset -1px -1px 0 rgba(255, 255, 255, 0.2); }
+  & .wg-tick:checked { background-color: #1e86e0; }
+  & .wg-add input, & .wg-add input::placeholder { color: #1e86e0; }
+  & .w-note { background: rgba(255, 236, 150, 0.55); }
+  & .w-note .wg-title { color: #a37700; }
+}
+body[data-theme="minimal"][data-mode="dark"]:not(.gel):not(.aq1):not([data-skin]):not([data-contrast="high"]) {
+  & .widget-card { color: #f2f2f5; }
+  & .wg-x { color: #fff; background: rgba(255, 255, 255, 0.22); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.3); }
+  & .wg-face { --tick: rgba(255, 255, 255, 0.8); --pin: #1b222c; color: #f2f2f5; background: #1b222c; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
+  & :is(.wg-wd, .wg-month) { color: #ff9a90; }
+  & .w-note { background: rgba(255, 214, 90, 0.22); }
+  & .w-note .wg-title { color: #ffd45a; }
+  & .wg-add input, & .wg-add input::placeholder { color: #8fd2ff; }
+}
+
+/* ================= Matching shapes: website icons on Aquaris's own rounded tile =================
+   The same squircle as the Minimal icons (4% in from the edge, a lit rim, a soft shadow and a little
+   shine). A circle icon fills the tile with its own colour; a loose logo sits on white. */
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) .tile.site:is(.sq-full, .sq-disc, .sq-logo) {
+  position: relative;
+  overflow: hidden;
+  background: var(--site-bg, #fff) !important;
+  border-radius: 25% !important;
+  transform: scale(0.92);
+  filter: none;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1.5px 3px rgba(11, 26, 46, 0.28) !important;
+  display: grid;
+  place-items: center;
+}
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) .tile.site:is(.sq-full, .sq-disc, .sq-logo)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) .tile.site.sq-full img { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 0; }
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) .tile.site.sq-disc img { width: 100% !important; height: 100% !important; border-radius: 0; }
+body[data-theme="minimal"]:not(.gel):not(.aq1):not([data-skin]) .tile.site.sq-logo img { width: 62% !important; height: 62% !important; border-radius: 0; }

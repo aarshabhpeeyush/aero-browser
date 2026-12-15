@@ -13,6 +13,23 @@ DEFAULTS.aquarisSeenVersion = "";
 const AQUARIS_RELEASE = "1.4.2";
 const WHATS_NEW = [
   ["1.4.2", [
+    ["grid", "Widgets and icons share one grid", "Widgets now snap to the same spots as your desktop icons, and icons step out of the way instead of hiding underneath a widget."],
+    ["shapes", "Matching icon shapes", "In Minimal, website icons like Zoom, Discord and Gmail sit on the same rounded tile as Aquaris's own icons, so your dock and desktop look tidy."],
+    ["wallpaper", "All the wallpapers, everywhere", "Silk, Bloom, Sunset hills, Arcs, Panes, Sea glass, Caustics, Surface and Midnight are now in the top-bar wallpaper picker, Theme Studio and the lock screen too."],
+    ["motion", "Calmer, smoother motion", "Windows grow out of their dock icon and shrink straight back into it, menus appear straight away, and the dock's icons swell gently as you pass. Nothing bounces. (Less motion still turns it all off.)"],
+    ["clock", "New desktop widgets", "Widgets snap into a neat grid and come in Small or Wide (right-click one). Each looks like its app: a real clock dial, a piece of sky for Weather, a yellow notepad. Drag one onto another and it moves out of the way."],
+    ["box", "Extensions on the top bar", "The puzzle piece on the top bar lists your Firefox extensions. Click one, like a VPN, to open its own panel right there."],
+    ["folder", "Gel and glass inside apps", "Files, Capture, Aqua Store and Theme Studio match the rest of your look on the inside too: gel toolbars and plates in Aquaris Sea, floating glass in Minimal."],
+    ["sun", "Minimal gets its own icons", "Every Aquaris app has a new icon in Minimal: calm rounded tiles with Liquid Glass pictures, to match its glass switches. Aquaris Sea keeps the glossy gel ones."],
+    ["trash", "A Trash can on the dock", "At the far right of the dock: click to open the Recycle Bin, right-click to empty it (it always asks first). It looks full when something's in it."],
+    ["sliders", "Colour boost", "The CRT screen's richer colours without the CRT lines: Settings → Appearance, in Gentle, Classic or Punchy."],
+    ["image", "Video wallpapers from the top bar", "The wallpaper button now takes videos as well as pictures. They sit in your list with a little play badge, and work with the slideshow too."],
+    ["folder", "Files remembers how you sort", "Files starts with the newest first, and keeps whatever sort you pick for next time."],
+    ["grid", "Windows stay clear of the dock", "New windows never open with their bottom hidden behind the dock any more."],
+    ["brush", "Gel everywhere in Aquaris Sea", "Round gel window buttons, a different coloured tile for every add-on in Settings, glossy setting groups, menus with symbols, and a little green tick when you're all caught up. Dark mode is now deep blue glass instead of grey."],
+    ["sun", "Three looks: Aquaris Sea, Aquaris 1 and Minimal", "The glossy look is now called Aquaris Sea. Aquaris 1 brings back the first look, with soft white glass, flat colour icons and the Tide wallpaper. Pick one in Settings → Appearance or in the quick settings."],
+    ["image", "Nine new wallpapers", "Minimal gets Silk, Bloom, Sunset hills, Arcs and Panes. Aquaris Sea gets Sea glass, Caustics, Surface and Midnight. \"Matches the style\" now picks each style's own one, for light and dark."],
+    ["down", "Aquaris updates itself", "Small Aquaris updates (about 3 MB) download by themselves and go in the next time Aquaris starts, or straight away with Restart now. Every one is signed and checked, and if one ever stops Aquaris starting, it goes back to the last one that worked. Settings → Updates shows it all, and new Aeris engines too."],
     ["star", "A welcome for new people", "The first time someone opens Aquaris, a welcome sets it up: their name, photo, Google sign-in and PIN, the look, the colours, and two keys to try. Then a tour in chapters they pick shows the real dock, Store, PC Apps and more, and waits for them to press each shortcut."],
     ["keyboard", "Every shortcut in Settings", "Settings → Keyboard shortcuts lists every shortcut, with a search box, the key card, and a button to take the tour again. The key card is also in the Aquaris menu."],
     ["code", "Settings in the Drop-down", "When the Drop-down add-on shows Settings, all of Settings slides down in the same panel as the Terminal and PC Apps, instead of a separate window."],

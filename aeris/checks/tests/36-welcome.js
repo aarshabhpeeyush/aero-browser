@@ -29,8 +29,9 @@ try {
   next(); await wait(300);
   // step 4: wallpapers and tinted icons
   check(wl.querySelectorAll(".wl-walls .wall").length >= 5, "Step 4 has no wallpapers");
-  wl.querySelector(".wl-walls .w-dusk")?.click(); await wait(400);
-  check(T.settings.aquarisWall === "dusk", "Picking a wallpaper didn't set it");
+  check(wl.querySelector(".wl-walls .w-s-seaglass") && !wl.querySelector(".wl-walls .w-m-silk"), "Step 4 doesn't show Aquaris Sea's own wallpapers");
+  wl.querySelector(".wl-walls .w-s-caustics")?.click(); await wait(400);
+  check(T.settings.aquarisWall === "s-caustics", "Picking a wallpaper didn't set it");
   wl.querySelector('.wl-row .seg [data-v="tinted"]').click(); await wait(400);
   check(T.settings.aquarisIconStyle === "tinted" && !wl.querySelector(".wl-tints").hidden, "Tinted icons didn't turn on or show their colours");
   await shot("36-welcome-4-colours");

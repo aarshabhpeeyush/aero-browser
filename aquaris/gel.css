@@ -361,3 +361,252 @@ body.gel:not([data-skin]) .tour-bigkeys kbd { background: linear-gradient(#fff, 
 body.gel:not([data-skin]) .tour-bigkeys kbd.pressed { color: #fff; background: radial-gradient(ellipse 64% 40% at 50% 26%, rgba(255, 255, 255, 0.7), transparent 74%), var(--accent); box-shadow: inset 0 0 0 1px rgba(0, 40, 100, 0.4), 0 0 0 rgba(0, 0, 0, 0); }
 body.gel[data-mode="dark"]:not([data-skin]) .tour-bigkeys kbd:not(.pressed) { color: #18202c; }
 body.gel:not([data-skin]) .tour-switch-ic { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2), 0 2px 5px rgba(0, 0, 0, 0.2); }
+
+/* ======================================================================================
+   Gel everywhere (1.4.2): the big surfaces wear the gel too (aquaris-design/gel-everywhere.html)
+   ====================================================================================== */
+/* Window buttons: round gel beads, silver ones and a red one to close (Windows-style layout) */
+body.gel:not([data-skin]):not(.mac-buttons) .caption { gap: 8px; }
+body.gel:not([data-skin]):not(.mac-buttons) .caption button,
+body.gel:not([data-skin]):not(.mac-buttons) .caption button:hover {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; color: #3b4a5e;
+  background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.95) 0 22%, rgba(255, 255, 255, 0) 46%), radial-gradient(circle at 50% 85%, #f6f8fb, #c4cdd9 72%, #a9b5c4);
+  box-shadow: inset 0 0 0 1px rgba(30, 50, 80, 0.35), 0 1px 2px rgba(0, 20, 50, 0.25);
+}
+body.gel:not([data-skin]):not(.mac-buttons) .caption button:hover { box-shadow: inset 0 0 0 1px rgba(30, 134, 224, 0.85), 0 0 6px rgba(30, 134, 224, 0.35); }
+body.gel:not([data-skin]):not(.mac-buttons) .caption button .i { width: 10px; height: 10px; position: relative; }
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close,
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close:hover {
+  color: #fff;
+  background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.9) 0 22%, rgba(255, 255, 255, 0) 46%), radial-gradient(circle at 50% 85%, #ff9a8f, #e0352b 70%, #b51f1a);
+  box-shadow: inset 0 0 0 1px #9d1a16, 0 1px 2px rgba(120, 0, 0, 0.3);
+}
+body.gel:not([data-skin]):not(.mac-buttons) .caption .c-close:hover { box-shadow: inset 0 0 0 1px #9d1a16, 0 0 7px rgba(224, 53, 43, 0.55); }
+
+/* Settings' sidebar: frosted aqua glass; the section you're on is a blue gel pill */
+body.gel:not([data-skin]) .set-side { background: linear-gradient(180deg, #e6f2fb, #d9e9f6); box-shadow: inset -1px 0 0 rgba(16, 52, 96, 0.14); }
+body.gel:not([data-skin]) .set-list .mx-item.on .set-ic { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 22, 58, 0.3); }
+
+/* Groups of settings sit on white gel plates: a soft shine along the top, a lit rim */
+body.gel:not([data-skin]) .mx-group {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 26px), linear-gradient(180deg, #ffffff, #f6f9fc);
+  box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.16), inset 0 1px 0 #fff, 0 1px 2px rgba(0, 30, 70, 0.08), 0 4px 12px rgba(0, 30, 70, 0.06);
+}
+
+/* Menus: roomier, frosted glass with a gloss on top and carved dividers */
+body.gel:not([data-skin]) :is(.menu, .mb-menu) {
+  border-radius: 14px; padding: 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.25) 100%), var(--glass-strong);
+}
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button { min-height: 31px; padding-inline: 11px; border-radius: 8px; font-size: calc(13.5px * var(--text-scale)); }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) hr { height: 2px; margin: 5px 8px; border: 0; box-shadow: inset 0 1px 0 rgba(16, 52, 96, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.8); }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button:hover { box-shadow: var(--gel-rim-accent); }
+
+/* Notifications with nothing new: a little green gel tick instead of a big empty box */
+body.gel:not([data-skin]) #notifs .nf-empty {
+  display: flex; align-items: center; gap: 14px; margin: 10px 4px 4px; padding: 0; color: var(--text); font-weight: 600; font-size: calc(14px * var(--text-scale));
+}
+body.gel:not([data-skin]) #notifs .nf-empty::before {
+  content: ""; flex: none; width: 46px; height: 46px; border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center 58% / 24px no-repeat,
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.95) 0 24%, rgba(255, 255, 255, 0) 48%), radial-gradient(circle at 50% 85%, #b6f0c4, #2fbf6a 65%, #138a46);
+  box-shadow: inset 0 0 0 1px #0f7a3c, 0 3px 8px rgba(15, 122, 60, 0.35);
+}
+body.gel:not([data-skin]) #notifs:has(.nf-empty) .nf-foot { display: none; }
+
+/* ---------- Dark gel: deep blue glass instead of flat grey ----------
+   The shine is turned down, a cool line of light runs along top edges, and picked things glow. */
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) {
+  --surface: #0f1d33;
+  --surface-2: #0d192d;
+  --card: rgba(140, 190, 255, 0.05);
+  --line: rgba(140, 190, 255, 0.1);
+  --line-strong: rgba(140, 190, 255, 0.18);
+  --hover: rgba(140, 190, 255, 0.08);
+  --glass: rgba(16, 30, 52, calc(0.45 + 0.4 * var(--frost)));
+  --glass-strong: rgba(18, 34, 58, calc(0.9 + 0.08 * var(--frost)));
+  --gel-white: linear-gradient(180deg, #3b5478 0%, #2c4364 48%, #1f3352 52%, #27405f 100%);
+  --gel-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(170, 215, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --field: linear-gradient(180deg, #0a1424, #13233a 40%);
+  --field-rim: inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(140, 200, 255, 0.12);
+  --muted: #8ea4c2;
+}
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) {
+  & .titlebar {
+    background: linear-gradient(180deg, rgba(190, 225, 255, 0.22) 0%, rgba(190, 225, 255, 0.07) 49%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #2b4466 0%, #1d3252 50%, #142540 51%, #1a2d4a 100%);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(170, 215, 255, 0.25);
+  }
+  & .win, & .win.active { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(140, 200, 255, 0.08), 0 12px 40px rgba(0, 0, 0, 0.6); }
+  &:not(.mac-buttons) .caption button:not(.c-close), &:not(.mac-buttons) .caption button:not(.c-close):hover {
+    color: #e3ecf8;
+    background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.55) 0 20%, rgba(255, 255, 255, 0) 46%), radial-gradient(circle at 50% 85%, #6f86a8, #3a4e6e 72%, #2a3a55);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  & .set-side { background: linear-gradient(180deg, #13243d, #0f1d33); box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.5), inset -2px 0 0 rgba(140, 200, 255, 0.05); }
+  & .mx-group {
+    background: linear-gradient(180deg, rgba(160, 210, 255, 0.09) 0, rgba(160, 210, 255, 0) 26px), linear-gradient(180deg, #172a45, #13233b);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(160, 210, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  & :is(.mx-item.on, .seg button.on, .sp-row.on, :is(.btn, .mx-btn).primary) { box-shadow: inset 0 0 0 1px #0b4f94, inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 14px rgba(47, 149, 239, 0.45); }
+  & .mx-switch:checked { box-shadow: inset 0 0 0 1px #0b4f94, 0 0 10px rgba(47, 149, 239, 0.4); }
+  & :is(.menu, .mb-menu) { background: linear-gradient(180deg, rgba(160, 210, 255, 0.1) 0, rgba(160, 210, 255, 0) 50%), var(--glass-strong); }
+  & :is(.menu, .mb-menu, .flyout, .sp-box, #quick) { box-shadow: inset 0 1px 0 rgba(160, 210, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 12px 34px rgba(0, 0, 0, 0.55); }
+  & :is(.menu, .mb-menu) hr { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.5), inset 0 -1px 0 rgba(160, 210, 255, 0.07); }
+  & :is(.menu, .mb-menu) button:hover { box-shadow: inset 0 0 0 1px #0b4f94, inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 12px rgba(47, 149, 239, 0.45); }
+  & .sp-box { background: rgba(16, 30, 52, 0.96); }
+  & .sp-field { background: linear-gradient(180deg, rgba(190, 225, 255, 0.22) 0%, rgba(190, 225, 255, 0.07) 49%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #2b4466 0%, #1d3252 50%, #142540 51%, #1a2d4a 100%); }
+}
+/* menu symbols: only Aquaris Sea shows them */
+.mi-ic { display: none; }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button .mi-ic { display: inline-block; flex: none; width: 15px; height: 15px; margin-right: 10px; vertical-align: -3px; opacity: 0.75; }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button:hover .mi-ic { opacity: 1; }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button:is([data-danger], :has(.mi-ic use[href="#i-trash"])) .mi-ic { color: #d8352b; opacity: 1; }
+body.gel:not([data-skin]) :is(.menu, .mb-menu) button:hover .mi-ic { color: inherit; }
+/* Settings picks things in Aquaris blue (its slate icon colour made the picked items look grey) */
+body.gel:not([data-skin]):not([data-contrast="high"]) .win[data-art="settings"] { --app: #1e86e0; --app-l: #8fd2ff; }
+/* words on a picked gel stay white and crisp in dark mode */
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) :is(.seg button.on, .mx-item.on, .sp-row.on, :is(.menu, .mb-menu) button:hover) { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); }
+
+/* Top bar (1.4.2): three groups instead of one long row: the status capsule (Bluetooth, Wi-Fi,
+   sound, battery), the tools (memory, search, controls, bell), then the clock */
+body.gel:not([data-skin]):not(.aquabar) #topbar {
+  & #tbNow { order: 1; margin-right: 8px; }
+  /* the status capsule: battery (when there is one), Bluetooth, Wi-Fi, sound */
+  & .tb-status { order: 2; border-radius: 0; padding-inline: 7px; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.08), inset 0 -1px 0 rgba(255, 255, 255, 0.25); }
+  & .tb-status:hover { background: rgba(255, 255, 255, 0.32); }
+  & #tbBt, & #tbBattery { border-radius: 999px 0 0 999px; }
+  & #tbBattery:not([hidden]) ~ #tbBt { border-radius: 0; }
+  & #tbVol { border-radius: 0 999px 999px 0; }
+  & #tbRam { order: 4; margin-left: 14px; opacity: 0.72; font-size: 0.92em; }
+  & #tbSearch { order: 5; } & #tbExt, & #tbQuick { order: 6; } & :is(#tbWall, #recBar, #tbBell) { order: 7; }
+  & #tbClock { order: 8; margin-left: 12px; }
+  & #tbApp { order: 9; }
+}
+body.gel:not([data-skin])[data-mode="dark"]:not(.aquabar) #topbar .tb-status { background: rgba(140, 190, 255, 0.08); box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.3), inset 0 -1px 0 rgba(160, 210, 255, 0.08); }
+body.gel:not([data-skin]) .mb-menu button .mi-ic { margin-right: -8px; }   /* the row already has an 18px gap */
+
+/* Every other drop-down and pop-up gets the same gel glass as the menus: the wallpaper pop-up,
+   the snap layouts, and the top bar's panels (controls, calendar, task manager, notifications) */
+body.gel:not([data-skin]) :is(.wall-menu, .snap-pop, .flyout) {
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0.12) 46px, rgba(255, 255, 255, 0) 120px), var(--glass-strong);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(16, 52, 96, 0.2), 0 10px 30px rgba(0, 30, 70, 0.3);
+}
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) :is(.wall-menu, .snap-pop, .flyout) {
+  background: linear-gradient(180deg, rgba(160, 210, 255, 0.1) 0, rgba(160, 210, 255, 0) 120px), var(--glass-strong);
+  box-shadow: inset 0 1px 0 rgba(160, 210, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+/* pick-lists: the chosen one has a tick */
+body.gel:not([data-skin]) .sel-menu button { position: relative; padding-left: 30px; }
+body.gel:not([data-skin]) .sel-menu button.on::before {
+  content: ""; position: absolute; left: 10px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+body.gel:not([data-skin]) .sel-menu button.on:not(:hover) { color: var(--accent); font-weight: 600; }
+
+/* ---------- Gel inside the apps (1.4.2): Files, Capture, Aqua Store, Theme Studio ----------
+   The rooms you work in get the same gel as the frame: brushed toolbars with a shine on top,
+   toolbar buttons as small white gel capsules, an aqua sidebar, and settings on gel plates. */
+body.gel:not([data-skin]):not([data-contrast="high"]) {
+  --strip: linear-gradient(180deg, #fbfdff 0%, #eef3f9 49%, #e2eaf3 51%, #e9f0f7 100%);
+  --strip-rim: inset 0 1px 0 #fff;
+  --aqua-side: linear-gradient(180deg, color-mix(in srgb, var(--app, #1e86e0) 6%, #f2f7fc), color-mix(in srgb, var(--app, #1e86e0) 13%, #eaf1f8));
+  --plate: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0) 26px), linear-gradient(180deg, #ffffff, #f6f9fc);
+  --plate-rim: inset 0 0 0 1px rgba(16, 52, 96, 0.16), inset 0 1px 0 #fff, 0 1px 2px rgba(0, 30, 70, 0.08), 0 4px 12px rgba(0, 30, 70, 0.06);
+
+  /* Files: toolbar and status strip are brushed gel; the buttons are white gel capsules */
+  & .fx-top { background: var(--strip); box-shadow: var(--strip-rim), inset 0 -1px 0 rgba(16, 52, 96, 0.18); border-bottom: 0; }
+  & .fx-status { background: var(--strip); box-shadow: var(--strip-rim), inset 0 1px 0 rgba(16, 52, 96, 0.16); border-top: 0; }
+  & .fx-top :is(.fx-hist, .fx-views) { gap: 0; padding: 0; border-radius: 999px; overflow: hidden; background: var(--gel-white); box-shadow: var(--gel-rim); }
+  & .fx-top :is(.fx-hist .mx-icon-btn, .fx-views button) { width: 30px; height: 24px; border-radius: 0; color: color-mix(in srgb, var(--app, #1e86e0), #0d2340 45%); }
+  & .fx-top :is(.fx-hist .mx-icon-btn, .fx-views button) + :is(.mx-icon-btn, button) { box-shadow: inset 1px 0 0 rgba(16, 52, 96, 0.15); }
+  & .fx-top .fx-views button.on { color: #fff; background: var(--app-gel, var(--gel)); box-shadow: inset 0 0 0 1px var(--app-d, var(--accent-d)); }
+  & .fx-top .fx-views button.on .i { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3)); }
+  & .fx-top > .mx-icon-btn { width: 30px; height: 24px; border-radius: 999px; background: var(--gel-white); box-shadow: var(--gel-rim); color: color-mix(in srgb, var(--app, #1e86e0), #0d2340 45%); }
+  & .fx-top > .mx-icon-btn:hover, & .fx-top .fx-hist .mx-icon-btn:hover:not(:disabled), & .fx-top .fx-views button:hover:not(.on) { filter: brightness(1.05); color: var(--app, var(--accent)); }
+
+  /* Aqua Store: the sidebar is aqua glass like Settings */
+  & .store-nav { background: var(--aqua-side); border-right: 0; box-shadow: inset -1px 0 0 rgba(16, 52, 96, 0.14); }
+  & .store-nav button:hover:not(.on) { background: rgba(255, 255, 255, 0.55); }
+  & .store-card:hover { background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.1), 0 1px 3px rgba(0, 30, 70, 0.08); }
+
+  /* Capture: the options and your captures sit on white gel plates */
+  & .cap-opts:not(:empty), & .cap-list { padding: 12px 14px; border-radius: 14px; background: var(--plate); box-shadow: var(--plate-rim); }
+  & .cap-list-head h3 { color: color-mix(in srgb, var(--app, #d92a33), #2a1416 40%); }
+
+  /* Theme Studio: the controls on a gel plate, Your themes on the aqua side */
+  & .st-controls { padding: 14px 16px; border-radius: 14px; background: var(--plate); box-shadow: var(--plate-rim); }
+  & .st-controls .st-row + .st-row { padding-top: 10px; box-shadow: inset 0 1px 0 rgba(16, 52, 96, 0.08); }
+  & .studio > .st-side { padding: 14px; border-radius: 14px; background: var(--aqua-side); box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.12), inset 0 1px 0 #fff; }
+}
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) {
+  --strip: linear-gradient(180deg, #213856 0%, #192d48 49%, #12233b 51%, #172a44 100%);
+  --strip-rim: inset 0 1px 0 rgba(160, 210, 255, 0.16);
+  --aqua-side: linear-gradient(180deg, #13243d, #0f1d33);
+  --plate: linear-gradient(180deg, rgba(160, 210, 255, 0.09) 0, rgba(160, 210, 255, 0) 26px), linear-gradient(180deg, #172a45, #13233b);
+  --plate-rim: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(160, 210, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.35);
+  & .fx-top { box-shadow: var(--strip-rim), inset 0 -1px 0 rgba(0, 0, 0, 0.6); }
+  & .fx-status { box-shadow: var(--strip-rim), inset 0 1px 0 rgba(0, 0, 0, 0.6); }
+  & .fx-top :is(.fx-hist .mx-icon-btn, .fx-views button), & .fx-top > .mx-icon-btn { color: #d6e6fa; }
+  & .fx-top :is(.fx-hist .mx-icon-btn, .fx-views button) + :is(.mx-icon-btn, button) { box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.45); }
+  & .store-nav { box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.5); }
+  & .store-nav button:hover:not(.on), & .store-card:hover { background: rgba(140, 190, 255, 0.08); box-shadow: none; }
+  & .cap-list-head h3 { color: var(--text); }
+  & .st-controls .st-row + .st-row { box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(160, 210, 255, 0.04); }
+  & .studio > .st-side { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(160, 210, 255, 0.1); }
+}
+
+/* ---------- Widgets in Aquaris Sea (1.4.2): glossy gel, each one dressed like its app ---------- */
+body.gel:not([data-skin]):not([data-contrast="high"]) {
+  & .widget-card {
+    color: #10243d; backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 46%), linear-gradient(180deg, #ffffff, #e9f0f8);
+    box-shadow: inset 0 0 0 1px rgba(16, 52, 96, 0.2), inset 0 1px 0 #fff, 0 2px 4px rgba(0, 30, 70, 0.14), 0 10px 26px rgba(0, 30, 70, 0.22);
+  }
+  & .wg-x { color: #fff; background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.6) 0 20%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 50% 85%, #8e9db3, #56657c 70%); box-shadow: inset 0 0 0 1px #3b475a; }
+  & .wg-face { --tick: #13335a; color: #13335a; background: radial-gradient(circle at 50% 35%, #ffffff, #e3eefa 75%);
+    box-shadow: inset 0 0 0 5px #2b8be6, inset 0 0 0 6px #0f5fb3, inset 0 0 0 7px rgba(255, 255, 255, 0.8), inset 0 4px 10px rgba(0, 40, 90, 0.22), 0 3px 8px rgba(0, 40, 90, 0.3); }
+  & .wg-face::before { content: ""; position: absolute; inset: 9px 20px 55% 20px; z-index: 3; border-radius: 50% 50% 45% 45%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0)); pointer-events: none; }
+  & .wg-face :is(.wg-h, .wg-m) { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+  & .w-weather {
+    color: #fff; text-shadow: 0 1px 2px rgba(0, 40, 90, 0.4);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #7cc8f8, #2c88dc 70%, #1c6fc4);
+    box-shadow: inset 0 0 0 1px #135ca8, inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 4px rgba(0, 30, 70, 0.16), 0 10px 26px rgba(0, 50, 120, 0.3);
+  }
+  & .w-weather .wg-hint { color: rgba(255, 255, 255, 0.9); }
+  & .wg-cal .today { background: radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.8) 0 20%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 50% 85%, #ff8f86, #e0352b 70%); box-shadow: inset 0 0 0 1px #a81f19; }
+  & .w-playing {
+    color: #fff;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #3a4456, #161c26);
+    box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 26px rgba(0, 0, 0, 0.35);
+  }
+  & .wg-np-btns button { background: #2c3544; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  & .wg-np-btns .wg-play { background: radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.55) 0 20%, rgba(255, 255, 255, 0) 46%), #e0457e; box-shadow: inset 0 0 0 1px #8f1d48, 0 0 12px rgba(255, 79, 139, 0.45); }
+  & .wg-tick { background: linear-gradient(180deg, #eef2f7, #fff 60%); box-shadow: inset 0 1px 2px rgba(0, 40, 90, 0.25), inset 0 0 0 1px rgba(16, 52, 96, 0.3); }
+  & .wg-tick:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat, radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.85) 0 20%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 50% 85%, #8be29a, #2fbf6a 70%); box-shadow: inset 0 0 0 1px #12803f; }
+  & .wg-add input, & .wg-add input::placeholder { color: #1e7fe0; }
+  & .w-note {
+    color: #4a3500;
+    background: repeating-linear-gradient(180deg, transparent 0 20px, rgba(200, 140, 0, 0.28) 20px 21px) 0 35px / 100% calc(100% - 35px) no-repeat, linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0, rgba(255, 255, 255, 0) 45%), linear-gradient(180deg, #fff3b0, #ffe169);
+    box-shadow: inset 0 0 0 1px #c99300, inset 0 1px 0 #fff, 0 10px 26px rgba(120, 80, 0, 0.25);
+  }
+  & .w-note .wg-title { color: #a06a00; }
+  & .wg-note { font: 600 calc(14px * var(--text-scale))/21px "Segoe Print", "Comic Sans MS", "Chalkboard SE", cursive; }
+}
+body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) {
+  & .widget-card:not(.w-weather):not(.w-playing):not(.w-note) {
+    color: #e3ecf8;
+    background: linear-gradient(180deg, rgba(160, 210, 255, 0.14) 0, rgba(160, 210, 255, 0) 46%), linear-gradient(180deg, #1c3252, #13233b);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(160, 210, 255, 0.25), 0 10px 26px rgba(0, 0, 0, 0.45);
+  }
+  & .wg-face { --tick: #cfe3fa; --pin: #13233b; color: #e3ecf8; background: radial-gradient(circle at 50% 35%, #2a4468, #12223a 75%);
+    box-shadow: inset 0 0 0 5px #2b8be6, inset 0 0 0 6px #0a3e7a, 0 0 14px rgba(47, 149, 239, 0.35); }
+  & .wg-face::before { background: linear-gradient(180deg, rgba(190, 225, 255, 0.3), rgba(255, 255, 255, 0)); }
+  & .w-weather { background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #24508c, #10294f); box-shadow: inset 0 0 0 1px #000, inset 0 1px 0 rgba(160, 210, 255, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45); }
+  & .wg-tick:not(:checked) { background: #0d1a2e; box-shadow: inset 0 1px 2px #000, inset 0 0 0 1px rgba(140, 200, 255, 0.2); }
+  & .wg-add input, & .wg-add input::placeholder { color: #8fd2ff; }
+  & .w-note { filter: brightness(0.88) saturate(0.95); }
+}

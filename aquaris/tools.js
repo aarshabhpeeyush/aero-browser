@@ -29,8 +29,11 @@ applyLook = function (...a) {
   // A picture from your library
   const w = settings.aquarisWall || "";
   if (w.startsWith("lib:")) {
-    const id = w.slice(4);
-    if (wallUrls[id]) { document.body.dataset.wall = "own"; document.body.style.setProperty("--own-wall", `url("${wallUrls[id]}")`); }
+    const id = w.slice(4), vid = wallLib().find(x => x.id === id && x.video);
+    // a video from your list plays over its own still frame (which shows while it loads)
+    document.body.classList.toggle("video-wall", !!vid);
+    if (vid) { document.body.dataset.wall = "own"; document.body.style.setProperty("--own-wall", `url("${vid.thumb}")`); }
+    else if (wallUrls[id]) { document.body.dataset.wall = "own"; document.body.style.setProperty("--own-wall", `url("${wallUrls[id]}")`); }
     else { document.body.dataset.wall = document.body.dataset.skin || "tide"; wallUrl(id).then(u => u && applyLook()); }
   }
   const after = wallSnapshot();
@@ -47,14 +50,33 @@ applyLook = function (...a) {
 };
 wallFade.hidden = true;
 const setWall = id => save({ aquarisWall: id }).then(() => { wallShow.last = Date.now(); drawWallMenu(); });
-// Add pictures (Aquaris's file picker, several at once)
+// Add pictures and videos (Aquaris's file picker, several at once)
+const WALL_VIDEO = /\.(mp4|webm|m4v|mov|ogv)$/i;
+// A still frame from a video, for its tile (a second in, past any black opening frame)
+async function videoThumb(url) {
+  const v = Object.assign(document.createElement("video"), { muted: true, preload: "auto", src: url });
+  await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; });
+  v.currentTime = Math.min(1, (v.duration || 2) / 2);
+  await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 1500); });
+  const c = Object.assign(document.createElement("canvas"), { width: 240, height: Math.round(240 * v.videoHeight / v.videoWidth) || 135 });
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.75);
+}
 async function addWallPictures() {
-  const paths = await aquarisPick({ title: "Add wallpapers", multiple: true, filters: [{ title: "Pictures", exts: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"] }] });
+  const paths = await aquarisPick({ title: "Add wallpapers", multiple: true, filters: [{ title: "Pictures and videos", exts: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "mp4", "webm", "m4v", "mov", "ogv"] }] });
   if (!paths?.length) return;
   const added = [];
   for (const p of paths) {
     try {
       const bytes = await IOUtils.read(p);
+      if (WALL_VIDEO.test(p)) {
+        const blob = new Blob([bytes], { type: /\.webm$/i.test(p) ? "video/webm" : /\.ogv$/i.test(p) ? "video/ogg" : /\.mov$/i.test(p) ? "video/quicktime" : "video/mp4" });
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        await mediaDB.put(mediaKey("wall-lib:" + id), blob);
+        wallUrls[id] = URL.createObjectURL(blob);
+        added.push({ id, video: true, name: PathUtils.filename(p).replace(/\.[^.]+$/, ""), thumb: await videoThumb(wallUrls[id]) });
+        continue;
+      }
       const blob = new Blob([bytes], { type: /\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p) ? "image/webp" : "image/jpeg" });
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       await mediaDB.put(mediaKey("wall-lib:" + id), blob);
@@ -68,7 +90,7 @@ async function addWallPictures() {
       added.push({ id, name: PathUtils.filename(p).replace(/\.[^.]+$/, ""), thumb: c.toDataURL("image/jpeg", 0.75) });
     } catch (e) { console.warn("Wallpaper:", e); }
   }
-  if (!added.length) return toast({ title: "Wallpaper", body: "Those pictures couldn't be read." });
+  if (!added.length) return toast({ title: "Wallpaper", body: "Those files couldn't be read (videos need to be MP4 or WebM)." });
   await save({ aquarisWallLib: [...wallLib(), ...added] });
   setWall("lib:" + added[0].id);
 }
@@ -110,7 +132,7 @@ wallMenu.id = "wallMenu";
 wallMenu.hidden = true;
 document.body.append(wallMenu);
 overlays.push("#wallMenu");
-const BUILT_IN_WALLS = [["auto", "The style's own"], ["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aquaris"], ["hills", "Hills"]];
+const BUILT_IN_WALLS = [["auto", "The style's own"], ["m-silk", "Silk"], ["m-bloom", "Bloom"], ["m-hills", "Sunset hills"], ["m-arcs", "Arcs"], ["m-panes", "Panes"], ["s-seaglass", "Sea glass"], ["s-caustics", "Caustics"], ["s-surface", "Surface"], ["s-midnight", "Midnight"], ["tide", "Tide"], ["dusk", "Dusk"], ["aqua", "Aquaris"], ["hills", "Hills"]];
 function paintWallButton() {
   const pic = wallBtn.firstChild, cs = getComputedStyle(document.body, "::before");
   pic.style.backgroundImage = cs.backgroundImage;
@@ -134,16 +156,16 @@ function drawWallMenu() {
   const grid = html("div", "wm-grid");
   for (const [id, name] of BUILT_IN_WALLS) grid.append(tile(id, name, pic => pic.classList.add("w-" + id)));
   wallMenu.append(grid);
-  wallMenu.append(html("small", "wm-sub", "Your pictures"));
+  wallMenu.append(html("small", "wm-sub", "Your pictures and videos"));
   const mine = html("div", "wm-grid");
   for (const p of wallLib()) {
-    const b = tile("lib:" + p.id, p.name, pic => (pic.style.backgroundImage = `url("${p.thumb}")`));
+    const b = tile("lib:" + p.id, p.name, pic => { pic.style.backgroundImage = `url("${p.thumb}")`; if (p.video) pic.classList.add("wm-video"); });
     b.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); showMenu(e, [["Use this wallpaper", () => setWall("lib:" + p.id)], null, ["Remove from the list", () => removeWallPicture(p.id)]]); });
     mine.append(b);
   }
   if (inChrome) {
     const add = html("button", "wm-tile wm-add");
-    add.append(html("i", "", "+"), html("span", "", "Add pictures"));
+    add.append(html("i", "", "+"), html("span", "", "Add pictures or videos"));
     add.addEventListener("click", () => { wallMenu.hidden = true; addWallPictures(); });
     mine.append(add);
   }

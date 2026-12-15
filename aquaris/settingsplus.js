@@ -55,7 +55,13 @@ drawSettingsSide = function (page) {
   const list = page.querySelector(".set-list");
   const names = new Map(addonList().map(a => [a.name, a.id]));
   let first = null;
-  for (const b of list.querySelectorAll(".mx-item")) if (names.has(b.dataset.name)) { b.dataset.addon = names.get(b.dataset.name); first ??= b; }
+  const colours = new Map(ADDON_INFO.map(a => [a[0], a[4]]));
+  for (const b of list.querySelectorAll(".mx-item")) if (names.has(b.dataset.name)) {
+    b.dataset.addon = names.get(b.dataset.name); first ??= b;
+    // each add-on's tile wears the add-on's own colour (not all orange)
+    const c = colours.get(b.dataset.addon);
+    if (c) { b.style.setProperty("--t1", `color-mix(in oklab, ${c}, #fff 38%)`); b.style.setProperty("--t2", c); }
+  }
   if (first) first.before(html("small", "mx-side-h set-addons-h", "Add-ons"));
   const firstExtra = addonList().find(a => a.extra);
   const fx = firstExtra && list.querySelector(`.mx-item[data-addon="${firstExtra.id}"]`);

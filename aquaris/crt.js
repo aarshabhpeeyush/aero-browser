@@ -98,6 +98,20 @@ function applyCrt() {
 lookHooks.push(applyCrt);
 readyHooks.push(applyCrt);
 
+// Colour boost: the CRT screen's colour (more saturation, a touch of contrast and light) on its
+// own, without the stripes or glow. "Classic" is exactly the CRT's. The CRT already has it built
+// in, so the boost steps aside while the CRT is on.
+DEFAULTS.aquarisVivid = { on: false, level: "classic" };
+const VIVID = { gentle: "contrast(1.04) saturate(1.15) brightness(1.03)", classic: "contrast(1.1) saturate(1.3) brightness(1.08)", punchy: "contrast(1.14) saturate(1.55) brightness(1.08)" };
+function applyVivid() {
+  const V = { ...DEFAULTS.aquarisVivid, ...settings.aquarisVivid };
+  const on = !!V.on && !({ ...DEFAULTS.aquarisCrt, ...settings.aquarisCrt }).on;
+  document.body.classList.toggle("vivid-on", on);
+  document.body.style.setProperty("--vivid", VIVID[V.level] || VIVID.classic);
+}
+lookHooks.push(applyVivid);
+readyHooks.push(applyVivid);
+
 // Settings → Appearance
 function crtSettings(page) {
   const C = () => ({ ...DEFAULTS.aquarisCrt, ...settings.aquarisCrt });
@@ -114,6 +128,14 @@ function crtSettings(page) {
   }
   on.addEventListener("change", () => set({ on: on.checked }));
   segPick("crtLevel", "level");
+  // Colour boost
+  const V = () => ({ ...DEFAULTS.aquarisVivid, ...settings.aquarisVivid });
+  const vOn = page.querySelector("#setVivid"), vMore = page.querySelector("#vividMore");
+  const drawVivid = () => { vOn.checked = !!V().on; vMore.hidden = !V().on; page.querySelectorAll("#vividLevel button").forEach(b => b.classList.toggle("on", b.dataset.v === V().level)); };
+  const setVivid = changes => save({ aquarisVivid: { ...V(), ...changes } }).then(drawVivid);
+  vOn.addEventListener("change", () => setVivid({ on: vOn.checked }));
+  page.querySelectorAll("#vividLevel button").forEach(b => b.addEventListener("click", () => setVivid({ level: b.dataset.v })));
+  drawVivid();
   page.querySelector("#crtFlicker").addEventListener("change", e => set({ flicker: e.target.checked }));
   page.querySelector("#crtBend").addEventListener("change", e => set({ bend: e.target.checked }));
   draw();

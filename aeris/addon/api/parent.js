@@ -67,6 +67,7 @@ const BROWSER_PAGES = /^about:(preferences|addons|logins)([#?].*)?$/;
 
 let chromeSheet = null; // the theme's restyle of the browser frame
 let pendingInstaller = null; // a downloaded update waiting for Aeris to close
+let pendingVersion = "";      // and its version
 
 const aeroFolder = () => Services.appinfo.OS === "WINNT"
   ? PathUtils.join(Services.dirsvc.get("AppData", Ci.nsIFile).path, "Aero Browser")
@@ -571,6 +572,55 @@ function registerAquarisChrome(extension) {
   aquarisChrome = aom.registerChrome(Services.io.newURI("manifest.json", null, extension.rootURI), [["content", "aquaris", "./"]]);
 }
 
+// ----- Aquaris updates -----
+// Small updates are just Aquaris's own files. Aquaris downloads one, checks its signature and
+// unpacks it into <profile>/aquaris-updates/<version>/, then writes state.json:
+//   { ready: { aquaris, minEngine, files: [...] }, tries, bad: [...], using }
+// At start, each of those files is pointed at the new copy (chrome://aquaris/content/aquaris/x →
+// the file on disk). "tries" counts starts that haven't reached Aquaris's "all fine" mark yet
+// (Aquaris sets it back to 0 once it's up): after two failed starts the update is set aside and
+// the built-in Aquaris comes back. An update older than this engine's own Aquaris is removed.
+const verParts = v => String(v || "0").split(/[.-]/).map(n => parseInt(n, 10) || 0);
+function verNewer(a, b) {
+  const x = verParts(a), y = verParts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  return false;
+}
+let aquarisUpdateChrome = null;
+async function useAquarisUpdate(extension) {
+  const dir = PathUtils.join(PathUtils.profileDir, "aquaris-updates"), stateFile = PathUtils.join(dir, "state.json");
+  let st;
+  try { st = await IOUtils.readJSON(stateFile); } catch { return; }
+  const r = st.ready, engine = (await extension.readJSON("version.json").catch(() => null))?.version || extension.manifest.version;
+  const save = () => IOUtils.writeJSON(stateFile, st).catch(() => {});
+  st.using = null;
+  if (!r?.aquaris || !Array.isArray(r.files)) return save();
+  if (!verNewer(r.aquaris, engine)) {   // this engine already has it (or newer) built in
+    delete st.ready; st.tries = 0;
+    await IOUtils.remove(PathUtils.join(dir, r.aquaris), { recursive: true, ignoreAbsent: true }).catch(() => {});
+    return save();
+  }
+  if ((st.tries || 0) >= 2 || (st.bad || []).includes(r.aquaris)) {   // it didn't start: back to the built-in one
+    st.bad = [...new Set([...(st.bad || []), r.aquaris])];
+    st.rolledBack = r.aquaris;
+    delete st.ready; st.tries = 0;
+    return save();
+  }
+  if (verNewer(r.minEngine, engine)) return save();   // waits for a newer engine
+  const safe = f => typeof f === "string" && f && !f.startsWith("/") && !/(^|\/)\.\.(\/|$)|\\|:/.test(f);
+  if (!r.files.every(safe)) return save();
+  const folder = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+  folder.initWithPath(PathUtils.join(dir, r.aquaris));
+  if (!folder.exists()) { delete st.ready; return save(); }
+  const base = Services.io.newFileURI(folder);
+  aquarisUpdateChrome?.destruct?.();
+  aquarisUpdateChrome = Cc["@mozilla.org/addons/addon-manager-startup;1"].getService(Ci.amIAddonManagerStartup)
+    .registerChrome(Services.io.newURI("state.json", null, base), r.files.map(f => ["override", "chrome://aquaris/content/aquaris/" + encodeURI(f), encodeURI(f)]));
+  st.using = r.aquaris;
+  st.tries = (st.tries || 0) + 1;
+  return save();
+}
+
 function watchNewWindow(win, check) {
   if (win.document.readyState === "complete") win.setTimeout(() => check(win), 600);
   else win.addEventListener("load", () => win.setTimeout(() => check(win), 600), { once: true });
@@ -601,6 +651,7 @@ let watchingStrays = false;
 
 async function startAquaris(extension) {
   registerAquarisChrome(extension);
+  if (!aquarisWindow()) await useAquarisUpdate(extension).catch(e => console.error("Aquaris update", e));
   // Aquaris remembers its own windows; old browser windows shouldn't come back here
   Services.prefs.setIntPref("browser.startup.page", 0);
   Services.prefs.setBoolPref("browser.sessionstore.resume_from_crash", false);
@@ -613,7 +664,20 @@ async function startAquaris(extension) {
     await new Promise(r => desk.addEventListener("load", r, { once: true }));
   }
   // What the Aquaris window uses from here (set once its page has loaded)
-  desk.aerisHost = { openLinkedAeris };
+  desk.aerisHost = {
+    openLinkedAeris,
+    // A new engine (the whole of Aeris) that's downloaded and waiting (Windows)
+    engineUpdate: () => ({ version: pendingVersion, ready: !!pendingInstaller }),
+    restartToUpdate: async () => {
+      if (!pendingInstaller) return false;
+      // The installer starts Aquaris again afterwards, in this same profile folder
+      await IOUtils.writeUTF8(PathUtils.join(PathUtils.tempDir, "aeris-relaunch-profile.txt"), PathUtils.profileDir);
+      Services.obs.removeObserver(quitObserver, "quit-application-granted");
+      launchInstaller(["/S", "/RELAUNCH", "/AQUARIS"]);
+      Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);
+      return true;
+    }
+  };
   desk.focus();
   if (!watchingStrays) {
     watchingStrays = true;
@@ -824,6 +888,7 @@ this.aeris = class extends ExtensionAPI {
           await IOUtils.write(file, new Uint8Array(await res.arrayBuffer()));
           if (!pendingInstaller) Services.obs.addObserver(quitObserver, "quit-application-granted");
           pendingInstaller = file;
+          pendingVersion = version;
           return true;
         },
 

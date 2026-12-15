@@ -128,3 +128,90 @@ function drawExtensionsPage(pane) {
     drawMine().then(() => search(""));
   }
 }
+
+// ======================================================================================
+// The top bar's Extensions button: your Firefox extensions (Proton VPN, uBlock…) in a list;
+// click one to open its own menu, the little window it shows from Firefox's toolbar.
+// ======================================================================================
+const extFly = html("div", "flyout ext-fly");
+extFly.id = "extFly";
+extFly.hidden = true;
+document.body.append(extFly);
+const extPop = html("div", "flyout ext-pop");
+extPop.id = "extPop";
+extPop.hidden = true;
+document.body.append(extPop);
+// An extension's own menu (its "popup" page), or null if it hasn't one
+function extPopupURL(id) {
+  try {
+    const policy = WebExtensionPolicy.getByID(id), m = policy?.extension?.manifest;
+    const page = m?.action?.default_popup || m?.browser_action?.default_popup;
+    return page ? policy.getURL(page.replace(/^\//, "")) : null;
+  } catch { return null; }
+}
+function placeUnder(el, btn, width) {
+  const r = btn.getBoundingClientRect();
+  el.style.left = Math.max(8, Math.min(r.right - width, innerWidth - width - 8)) + "px";
+}
+function closeExtPop() {
+  extPop.hidden = true;
+  extPop.textContent = "";        // unloads the extension's page
+}
+async function openExtFly() {
+  closeExtPop();
+  extFly.textContent = "";
+  extFly.append(html("h4", "ext-fly-h", "Extensions"));
+  const list = html("div", "ext-fly-list");
+  extFly.append(list);
+  const mine = (await myExtensions()).filter(a => a.isActive);
+  if (!mine.length) list.append(html("p", "ext-fly-none", "No extensions yet."));
+  for (const a of mine) {
+    const b = html("button", "ext-fly-row");
+    const img = html("img", "ext-icon");
+    img.src = a.iconURL || "icons/apps/addons.svg";
+    img.alt = "";
+    const popup = extPopupURL(a.id);
+    b.append(img, html("span", "", a.name));
+    b.title = popup ? `Open ${a.name}'s menu` : a.optionsURL ? `Open ${a.name}'s settings` : a.name;
+    b.disabled = !popup && !a.optionsURL;
+    b.addEventListener("click", () => {
+      if (!popup) { extFly.hidden = true; return openAerisWindow([a.optionsURL]); }
+      extFly.hidden = true;
+      extPop.textContent = "";
+      const head = html("div", "ext-pop-h");
+      const back = html("button", "ext-pop-back");
+      setHTML(back, icon("left"));
+      back.title = "All extensions";
+      back.addEventListener("click", openExtFly);
+      head.append(back, html("b", "", a.name));
+      const v = makeView(popup);
+      v.classList.add("ext-pop-view");
+      extPop.append(head, v);
+      extPop.hidden = false;
+      placeUnder(extPop, $("#tbExt"), 380);
+      loadView(v, popup);
+    });
+    list.append(b);
+  }
+  const more = html("button", "ext-fly-more", "Manage extensions…");
+  more.addEventListener("click", () => {
+    extFly.hidden = true;
+    const store = appById("aquaapps");
+    if (!store) return;
+    openApp(store);
+    setTimeout(() => [...document.querySelectorAll(".store-nav button")].reverse().find(x => /extensions/i.test(x.textContent))?.click(), 400);
+  });
+  extFly.append(more);
+  extFly.hidden = false;
+  placeUnder(extFly, $("#tbExt"), 280);
+}
+if (inChrome) {
+  $("#tbExt").hidden = false;
+  $("#tbExt").addEventListener("click", () => (extFly.hidden && extPop.hidden ? openExtFly() : (extFly.hidden = true, closeExtPop())));
+  document.addEventListener("pointerdown", e => {
+    if (e.target.closest("#extFly, #extPop, #tbExt, #menu")) return;
+    extFly.hidden = true;
+    if (!extPop.hidden) closeExtPop();
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !(extFly.hidden && extPop.hidden)) { extFly.hidden = true; closeExtPop(); } });
+}

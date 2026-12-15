@@ -42,8 +42,9 @@ wallVideo.setAttribute("muted", "");
 wallVideo.hidden = true;
 document.body.prepend(wallVideo);
 async function showWallVideo() {
-  const on = settings.aquarisWall === "video";
-  const url = on ? await videoUrl("wall-video") : null;
+  const w = settings.aquarisWall || "";
+  const libVideo = w.startsWith("lib:") && (settings.aquarisWallLib || []).find(x => x.id === w.slice(4) && x.video);
+  const url = w === "video" ? await videoUrl("wall-video") : libVideo ? await wallUrl(libVideo.id) : null;
   if (!url) { wallVideo.hidden = true; wallVideo.pause(); wallVideo.removeAttribute("src"); return; }
   if (wallVideo.src !== url) wallVideo.src = url;
   wallVideo.hidden = false;
@@ -58,8 +59,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ----- The lock screen's own wallpaper -----
-const LOCK_WALLS = [["same", "Same as desktop"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"], ["video", "Your video"]];
+const LOCK_WALLS = [["same", "Same as desktop"], ["m-silk", "Silk"], ["m-bloom", "Bloom"], ["m-hills", "Sunset hills"], ["m-arcs", "Arcs"], ["m-panes", "Panes"], ["s-seaglass", "Sea glass"], ["s-caustics", "Caustics"], ["s-surface", "Surface"], ["s-midnight", "Midnight"], ["tide", "Tide"], ["dusk", "Dusk"], ["hills", "Aeris hills"], ["aqua", "Aquaris"], ["own", "Your picture"], ["video", "Your video"]];
 const WALL_PICTURE = { tide: () => document.body.dataset.mode === "dark" ? "walls/tide-dark.svg" : "walls/tide-light.svg", dusk: () => "walls/dusk.svg", hills: () => "../welcome/hero.jpg", aqua: () => "walls/aqua.svg" };
+for (const id of ["m-silk", "m-bloom", "m-hills", "m-arcs", "m-panes", "s-seaglass", "s-caustics", "s-surface", "s-midnight"]) WALL_PICTURE[id] = () => `walls/${id}.svg`;
 async function dressLock() {
   const l = $("#lock");
   const L = settings.aquarisLock || {};

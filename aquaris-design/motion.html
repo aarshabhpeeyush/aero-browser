@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aquaris motion: a clickable mockup</title>
+<link rel="stylesheet" href="motion.css">
+</head>
+<body class="sea new">
+<header class="bar">
+  <div class="seg" id="look"><button data-v="sea" class="on">Aquaris Sea</button><button data-v="min">Minimal</button></div>
+  <div class="seg" id="when"><button data-v="old">Today</button><button data-v="new" class="on">New motion</button></div>
+  <span class="sep"></span>
+  <button data-do="open">Open Notepad</button>
+  <button data-do="min">Minimise</button>
+  <button data-do="max">Maximise</button>
+  <button data-do="close">Close</button>
+  <button data-do="menu">A menu</button>
+  <button data-do="note">A notification</button>
+  <span class="tip">Also try: hover the dock · drag the window by its top</span>
+</header>
+
+<main id="desk">
+  <section class="win" id="win" hidden>
+    <div class="tb"><span class="dots"><i class="c"></i><i class="m"></i><i class="x"></i></span><b>Notepad</b></div>
+    <div class="paper"><p>Robot arm: order 2 more servos.</p><p>Ask about the science fair date.</p><p>Finish the Aquaris motion idea ✓</p></div>
+  </section>
+
+  <div class="menu" id="menu" hidden>
+    <button>New note</button><button>Open…</button><button>Save</button><hr><button>Print…</button><button>Close window</button>
+  </div>
+
+  <div class="toast" id="toast" hidden>
+    <img data-icon="clock" alt=""><div><b>Clock</b><span>Your 5 minute timer is done.</span></div>
+  </div>
+
+  <nav class="dock" id="dock">
+    <button data-icon="files"></button>
+    <button data-icon="notepad" id="dockNote"></button>
+    <button data-icon="clock"></button>
+    <button data-icon="calculator"></button>
+    <button data-icon="studio"></button>
+    <button data-icon="settings"></button>
+    <button data-icon="trash"></button>
+  </nav>
+</main>
+
+<aside class="words" id="words"></aside>
+<script src="motion.js"></script>
+</body>
+</html>
