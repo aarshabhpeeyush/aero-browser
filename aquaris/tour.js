@@ -10,8 +10,11 @@
 
 DEFAULTS.aquarisToured = false;
 DEFAULTS.aquarisSeenVersion = "";
-const AQUARIS_RELEASE = "1.4.2";
+const AQUARIS_RELEASE = "1.4.3";
 const WHATS_NEW = [
+  ["1.4.3", [
+    ["down", "Updates arrive by themselves", "Aquaris now gets its own small updates from GitHub, checks they really came from Aquaris, and puts them in the next time it starts. You'll see a note when one is ready. (Turn it off in Settings, Updates.)"],
+  ]],
   ["1.4.2", [
     ["puzzle", "Extensions in Aqua Bar", "The Extensions button (the puzzle piece) is also a module in Aqua Bar, next to Control Centre."],
     ["grid", "Widgets and icons share one grid", "Widgets now snap to the same spots as your desktop icons, and icons step out of the way instead of hiding underneath a widget."],
