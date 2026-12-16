@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opens in its own tab</title>
+<style>
+  :root {
+    --c: #1db954; --accent: #1e86e0; --accent-l: #8fd2ff; --accent-d: #0f5fae;
+    --shine: linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.22) 48%, rgba(255,255,255,0) 52%);
+    --gel: var(--shine), linear-gradient(180deg, var(--accent-l), var(--accent) 70%);
+    --gel-white: linear-gradient(180deg, #ffffff 0%, #f6f9fd 48%, #e6edf6 52%, #f1f5fa 100%);
+    --rim: inset 0 0 0 1px rgba(16,52,96,.22), inset 0 1px 0 #fff, 0 1px 2px rgba(0,30,70,.16);
+    --rim-accent: inset 0 0 0 1px var(--accent-d), inset 0 1px 0 rgba(255,255,255,.6), 0 1px 3px rgba(30,134,224,.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: safe center; padding: 16px 22px; font: 13.5px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #14202e;
+    background: linear-gradient(180deg, #f7fafd, #eaf1f8); }
+  .col { width: 100%; max-width: 400px; text-align: center; }
+  /* The app's own gel tile, like its icon on the desktop */
+  .tile { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 26%; display: grid; place-items: center; color: #fff;
+    font: 700 30px/1 "Segoe UI", system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    background: var(--shine), radial-gradient(ellipse at 50% 85%, color-mix(in oklab, var(--c), #fff 30%), var(--c) 60%, color-mix(in oklab, var(--c), #000 25%));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c), #000 35%), 0 3px 8px rgba(0,22,58,.25); }
+  .tile img { width: 100%; height: 100%; }
+  h1 { margin: 0 0 6px; font: 600 18px/1.25 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+  p { margin: 0 auto 16px; color: #3d4b5d; max-width: 360px; }
+  /* A tiny drawing of the browser's tab strip, so you can see where it will go */
+  .strip { display: flex; gap: 4px; justify-content: center; align-items: flex-end; margin: 0 auto 16px; padding: 6px 8px 0; width: max-content;
+    border-radius: 9px 9px 0 0; background: #e3e8ef; box-shadow: inset 0 0 0 1px rgba(16,52,96,.12); }
+  .strip span { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px; border-radius: 6px 6px 0 0; font-size: 12px; color: #5d6c80; }
+  .strip .here { background: #fff; color: #14202e; }
+  .strip .new { background: #fff; color: #14202e; box-shadow: 0 0 0 2px var(--accent); position: relative; }
+  .strip .new::after { content: "new"; position: absolute; top: -9px; right: -6px; padding: 1px 5px; border-radius: 999px; font-size: 9.5px; font-weight: 700;
+    color: #fff; background: var(--gel); box-shadow: var(--rim-accent); }
+  .strip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .strip i.aq { background: url("../../aquaris/icon-256.png") center / cover; }
+  .btns { display: flex; gap: 8px; justify-content: center; }
+  button { height: 32px; padding: 0 16px; border: 0; border-radius: 9px; font: 600 13px/1 inherit; font-family: inherit; color: #14202e; cursor: pointer;
+    background: var(--gel-white); box-shadow: var(--rim); }
+  button.primary { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.3); background: var(--gel); box-shadow: var(--rim-accent); }
+  button:hover { filter: brightness(1.04) saturate(1.1); }
+  label { display: inline-flex; gap: 7px; align-items: center; margin-top: 14px; color: #3d4b5d; font-size: 12.5px; cursor: pointer; }
+  input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--accent); }
+  /* PC Apps: what Lite has next to what the full Aquaris adds */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin: 0 0 16px; }
+  .plate { border-radius: 12px; padding: 10px 12px; background: linear-gradient(180deg, #fff, #f4f8fc); box-shadow: inset 0 0 0 1px rgba(16,52,96,.14), inset 0 1px 0 #fff, 0 1px 3px rgba(0,30,70,.08); }
+  .plate b { display: block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #5d6c80; margin-bottom: 5px; }
+  .plate ul { margin: 0; padding-left: 16px; color: #2a3a4d; font-size: 12.5px; }
+  .plate.full { box-shadow: inset 0 0 0 1px rgba(30,134,224,.5), inset 0 1px 0 #fff, 0 1px 3px rgba(30,134,224,.2); }
+  .plate.full b { color: var(--accent-d); }
+  .done { display: none; }
+  body.opened .ask { display: none; }
+  body.opened .done { display: block; }
+  .playing { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 14px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    color: #0d5a2c; background: #e2f6e9; box-shadow: inset 0 0 0 1px rgba(13,90,44,.2); }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
+  .bars i { width: 2px; background: currentColor; border-radius: 1px; animation: b 0.9s ease-in-out infinite; }
+  .bars i:nth-child(2) { animation-delay: -.3s; } .bars i:nth-child(3) { animation-delay: -.6s; }
+  @keyframes b { 0%, 100% { height: 3px; } 50% { height: 10px; } }
+</style>
+</head>
+<body>
+<div class="col" id="col"></div>
+<script>
+  const q = new URLSearchParams(location.search), site = q.get("site") || "This site", host = q.get("host") || "";
+  document.documentElement.style.setProperty("--c", q.get("c") || "#1db954");
+  const col = document.getElementById("col");
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  if (q.get("kind") === "pc") {
+    const tile = el("div", "tile"); const img = el("img"); img.src = "../../aquaris/icons/apps/pcapps.svg"; img.alt = ""; tile.append(img);
+    tile.style.background = "none"; tile.style.boxShadow = "none";
+    const cmp = el("div", "compare");
+    const lite = el("div", "plate"), full = el("div", "plate full");
+    lite.append(el("b", "", "Aquaris Lite has"));
+    full.append(el("b", "", "Full Aquaris adds"));
+    const ul1 = el("ul"), ul2 = el("ul");
+    for (const t of ["The gel desktop", "Web apps and the Aqua Store", "Buddies", "Notepad, Paint, Clock…"]) ul1.append(el("li", "", t));
+    for (const t of ["PC Apps and games", "Files from your PC", "Terminal and Python", "Tide Tiler, CRT"]) ul2.append(el("li", "", t));
+    lite.append(ul1); full.append(ul2); cmp.append(lite, full);
+    const btns = el("div", "btns");
+    btns.append(el("button", "", "Not now"), el("button", "primary", "Get the full Aquaris"));
+    col.append(tile, el("h1", "", "PC Apps needs the full Aquaris"),
+      el("p", "", "Opening programs on your computer is something a browser extension isn't allowed to do. The full Aquaris runs in its own browser, so it can."),
+      cmp, btns);
+  } else {
+    const ask = el("div", "ask"), done = el("div", "done");
+    const strip = el("div", "strip");
+    const here = el("span", "here"); here.append(el("i", "aq"), "Aquaris");
+    const next = el("span", "new"); next.append(el("i"), site);
+    strip.append(here, next);
+    const open = el("button", "primary", "Open in a tab");
+    const btns = el("div", "btns"); btns.append(el("button", "", "Cancel"), open);
+    const always = el("label"); const box = el("input"); box.type = "checkbox"; always.append(box, `Next time, open ${site} straight in a tab`);
+    ask.append(el("div", "tile", site[0]), el("h1", "", `${site} opens in its own tab`),
+      el("p", "", `${site} doesn't let other pages show it inside a window. Aquaris Lite opens it in a real tab next to this one, where it works as normal.`),
+      strip, btns, always);
+    const pill = el("div", "playing"); const bars = el("span", "bars"); bars.append(el("i"), el("i"), el("i")); pill.append(bars, `Open in its own tab`);
+    const go = el("button", "primary", "Go to the tab");
+    const db = el("div", "btns"); db.append(go);
+    done.append(el("div", "tile", site[0]), pill, el("h1", "", `${site} is in the tab next to Aquaris`),
+      el("p", "", "Its sound keeps playing while you use Aquaris. Click its tab at the top to go back to it."), db);
+    col.append(ask, done);
+    const send = () => top.postMessage({ lite: "tab", name: site, host, color: getComputedStyle(document.documentElement).getPropertyValue("--c").trim() }, "*");
+    open.onclick = () => { document.body.classList.add("opened"); send(); };
+    go.onclick = send;
+  }
+</script>
+</body>
+</html>

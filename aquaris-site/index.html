@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aquaris</title>
-<meta name="description" content="Aquaris is a desktop that lives in your browser: windows, a dock, widgets and its own apps, on Windows and Linux.">
+<title>Aquaris: a desktop that lives in your browser</title>
+<meta name="description" content="Aquaris is a desktop that lives in your browser: windows, a dock, widgets, its own apps and little desktop buddies, on Windows and Linux.">
 <link rel="icon" href="icons/aquaris.png">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -14,7 +14,9 @@
 <header class="bar">
   <a class="bar-brand" href="#"><img src="icons/aquaris.png" alt=""><b>Aquaris</b></a>
   <nav>
+    <a href="#apps">Apps</a>
     <a href="#looks">Looks</a>
+    <a href="#buddies">Buddies</a>
     <a href="#new">What's new</a>
     <a href="#download">Download</a>
     <a href="https://github.com/aarshabhpeeyush/Aquaris-OS">Source</a>
@@ -22,23 +24,60 @@
   <span class="bar-clock" id="clock"></span>
 </header>
 
-<main>
-  <section class="intro">
-    <div class="intro-text">
-      <h1>Aquaris</h1>
-      <p class="intro-line">A desktop that lives in your browser.</p>
-      <p>It has windows, a dock, widgets and its own apps: Files, Clock, Calculator, Weather, Notepad and a few more. Any website can be one of its apps too, with its own window and a spot on the dock.</p>
-      <p>It runs on Windows and Linux. There is an older iPad version too.</p>
-      <p class="intro-links"><a class="gel" href="#download">Download</a> <a href="#new">Version 1.4.2: what's new</a></p>
+<!-- Intro: on the Midnight wallpaper, the way Aquaris itself looks at night -->
+<section class="hero">
+  <div class="hero-text">
+    <a class="chip" href="#buddies"><span class="chip-new">New</span> 1.5.0 brings desktop buddies</a>
+    <h1>Aquaris</h1>
+    <p class="hero-line">A desktop that lives in your browser.</p>
+    <p class="hero-sub">Windows, a dock, widgets and its own apps. Any website can be an app too, with its own window and a spot on the dock.</p>
+    <div class="hero-get">
+      <a class="gel big" id="get" href="#download"><span id="get-label">Download</span></a>
+      <a class="other" href="#download">Other systems</a>
     </div>
-    <figure class="intro-shot">
-      <img id="shot" src="shots/sea-night.webp" alt="Aquaris Sea at night, with a browser window, YouTube and widgets" width="1920" height="1080">
+    <p class="hero-small" id="get-note">Free and open source. Windows 10 or 11, and Linux.</p>
+  </div>
+
+  <div class="screen">
+    <!-- Buddies, living on the screenshot like they live on the desktop -->
+    <i class="bud walker" style="--img: url(buddies/pip-walk.png); --n: 6; --fps: 10" aria-hidden="true"></i>
+    <i class="bud sitter" style="--img: url(buddies/onyx-sit.png); --n: 4; --fps: 4" aria-hidden="true"></i>
+    <figure>
+      <img id="shot" src="shots/sea-night.webp" alt="Aquaris Sea at night, with a browser window, YouTube and widgets" width="1919" height="1079">
     </figure>
+  </div>
+</section>
+
+<main>
+  <!-- What it is, in four plain points -->
+  <section class="points" id="apps">
+    <div class="point">
+      <img src="icons/files.svg" alt="">
+      <h3>Its own apps</h3>
+      <p>Files, Notepad, Paint, Clock, Weather, Calculator, Capture and a Terminal, all made to fit together.</p>
+    </div>
+    <div class="point">
+      <img src="icons/aquaapps.svg" alt="">
+      <h3>Websites as apps</h3>
+      <p>Put YouTube, Gmail or Discord on the dock. Each one gets its own window and remembers where you left it.</p>
+    </div>
+    <div class="point">
+      <img src="icons/pcapps.svg" alt="">
+      <h3>Your PC's programs too</h3>
+      <p>PC Apps opens the programs and games already on your computer, and Tide Tiler lays their windows out neatly.</p>
+    </div>
+    <div class="point">
+      <img src="icons/settings.svg" alt="">
+      <h3>Looks after itself</h3>
+      <p>Small updates arrive on their own, signed so only real ones get in. Apps you aren't using rest to save memory.</p>
+    </div>
   </section>
 
   <section class="looks" id="looks">
-    <h2>Looks</h2>
-    <p class="note">These are real screenshots. Click one to see it big.</p>
+    <div class="head">
+      <h2>Two looks, and your own</h2>
+      <p class="note">These are real screenshots. Click one to see it at the top.</p>
+    </div>
     <div class="thumbs">
       <button class="on" data-shot="sea-night" data-alt="Aquaris Sea at night, with a browser window, YouTube and widgets">
         <img src="shots/sea-night.webp" alt=""><b>Aquaris Sea</b><span>Glossy, like its icons</span></button>
@@ -50,39 +89,57 @@
         <img src="shots/aerlite.webp" alt=""><b>Your own</b><span>Made in Theme Studio</span></button>
     </div>
   </section>
+</main>
 
-  <!-- What's new, drawn like Aquaris's own "What's new" window -->
-  <section class="new" id="new">
-    <div class="win">
-      <div class="win-bar"><i></i><i></i><i></i><span>What's new in Aquaris 1.4.2</span></div>
-      <ul>
-        <li><img src="icons/clock.svg" alt=""><div><b>Desktop widgets</b>Clock, weather, calendar, a note, Now Playing and a to-do list. They snap to the same grid as your icons, so nothing ends up underneath.</div></li>
-        <li><img src="icons/player.svg" alt=""><div><b>Calmer motion</b>Windows grow out of their dock icon and shrink straight back in. Nothing bounces. Less motion still turns it all off.</div></li>
-        <li><img src="icons/files.svg" alt=""><div><b>Gel and glass inside apps</b>Files, Capture, Aqua Store and Theme Studio match your look on the inside too.</div></li>
-        <li><img src="icons/aquaapps.svg" alt=""><div><b>Matching icon shapes</b>In Minimal, website icons sit on the same rounded tile as Aquaris's own, tinted to suit each one.</div></li>
-        <li><img src="icons/settings.svg" alt=""><div><b>Extensions on the top bar</b>The puzzle piece lists your Firefox extensions. Click one, like a VPN, to open its own panel.</div></li>
-        <li><img src="icons/trash.svg" alt=""><div><b>A Trash can on the dock</b>Click it to open the Recycle Bin; right-click to empty it (it asks first).</div></li>
-        <li><img src="icons/pcapps.svg" alt=""><div><b>Updates by itself</b>Small updates (about 3 MB) download on their own and go in the next time Aquaris starts.</div></li>
-      </ul>
+<!-- Buddies: on the Caustics wallpaper, like looking down into a pool -->
+<section class="buddies" id="buddies">
+  <div class="buddies-in">
+    <h2>Meet the buddies</h2>
+    <p class="lead">Little pixel friends that live on your desktop. They walk about, sit on your windows, and the cheeky ones move them around. Pick one up, or fling it across the screen.</p>
+    <div class="cast">
+      <div class="pal"><i class="bud" style="--img: url(buddies/pip-idle.png); --n: 6; --fps: 5"></i><b>Pip</b><span class="mood cheeky">Cheeky</span><p>A small axolotl. Drags your windows about with its teeth.</p></div>
+      <div class="pal"><i class="bud" style="--img: url(buddies/onyx-idle.png); --n: 6; --fps: 5"></i><b>Onyx</b><span class="mood cheeky">Cheeky</span><p>A black cat. Pushes windows off the edge, like cups off a table.</p></div>
+      <div class="pal"><i class="bud" style="--img: url(buddies/sunny-idle.png); --n: 6; --fps: 5"></i><b>Sunny</b><span class="mood helpful">Helpful</span><p>A chick. Nudges windows back on screen when they wander off.</p></div>
+      <div class="pal"><i class="bud" style="--img: url(buddies/moss-idle.png); --n: 8; --fps: 5"></i><b>Moss</b><span class="mood calm">Calm</span><p>A frog. Hops along the dock and never moves your windows.</p></div>
+      <div class="pal"><i class="bud" style="--img: url(buddies/glimmer-idle.png); --n: 6; --fps: 5"></i><b>Glimmer</b><span class="mood calm">Calm</span><p>A jellyfish. Floats about and naps on your title bars.</p></div>
     </div>
-  </section>
+    <p class="make"><b>Make your own.</b> Draw it, or use a GIF or a video for each animation, put them in a zip and add it in the Aqua Store. You can send it in for everyone else to get, at <a href="https://github.com/aarshabhpeeyush/Aquaris-Buddies">Aquaris Buddies</a>.</p>
+  </div>
+</section>
 
+<!-- What's new, drawn like Aquaris's own "What's new" window, in Aquaris Sea -->
+<section class="new" id="new">
+  <div class="win">
+    <div class="win-bar"><img src="icons/aquaris.png" alt=""><span>What's new in Aquaris 1.5.0</span><i></i><i></i><i class="x"></i></div>
+    <ul>
+      <li><i class="bud tiny" style="--img: url(buddies/pip-idle.png); --n: 6; --fps: 5"></i><div><b>Desktop buddies</b>Pip, Onyx, Sunny, Moss and Glimmer live on your desktop. Get them in the Aqua Store, under Buddies.</div></li>
+      <li><img src="icons/paint.svg" alt=""><div><b>Make your own buddy</b>Drawings, GIFs or videos in a zip. Aquaris checks it and plays every animation for you first.</div></li>
+      <li><img src="icons/pcapps.svg" alt=""><div><b>Updates arrive by themselves</b>Aquaris gets its own small updates, checks they really came from Aquaris, and puts them in the next time it starts.</div></li>
+      <li><img src="icons/clock.svg" alt=""><div><b>Desktop widgets</b>Clock, weather, calendar, a note, Now Playing and a to-do list, on the same grid as your icons.</div></li>
+      <li><img src="icons/player.svg" alt=""><div><b>Calmer motion</b>Windows grow out of their dock icon and shrink straight back in. Nothing bounces.</div></li>
+    </ul>
+  </div>
+</section>
+
+<main>
   <section class="download" id="download">
-    <h2>Download</h2>
-    <p class="note">Aquaris comes inside Aeris, its own browser. Install Aeris, and Aquaris opens the first time you start it.</p>
+    <div class="head">
+      <h2>Download</h2>
+      <p class="note">Aquaris comes inside Aeris, its own browser. Install it, and Aquaris opens the first time it starts. After that it keeps itself up to date.</p>
+    </div>
     <div class="dock">
-      <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
+      <a id="dl-win" href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
         <span class="dk dk-win"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.2H3zM11.5 4.3 21 3v8.6h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></span>
-        <b>Windows</b></a>
-      <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
+        <b>Windows</b><small id="dl-win-size">10 or 11</small></a>
+      <a id="dl-linux" href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
         <span class="dk dk-linux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-2.3 0-3.6 2-3.6 4.6 0 1.4.3 2.3-.6 3.6-1.3 1.9-3 3.9-3 6.5 0 .8.2 1.4.6 1.9-.8.5-1.4 1.1-1.4 1.8 0 1 1.5 1.3 3.2 1.1 1.1-.1 2.4-.6 3.3-.6h2.9c.9 0 2.2.5 3.3.6 1.7.2 3.2-.1 3.2-1.1 0-.7-.6-1.3-1.4-1.8.4-.5.6-1.1.6-1.9 0-2.6-1.7-4.6-3-6.5-.9-1.3-.6-2.2-.6-3.6 0-2.6-1.3-4.6-3.5-4.6zm-1.4 4a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zm2.8 0a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zM12 9.2c.9 0 1.9.5 1.9.9s-1 1-1.9 1-1.9-.6-1.9-1 1-.9 1.9-.9z"/></svg></span>
-        <b>Linux</b></a>
+        <b>Linux</b><small id="dl-linux-size">AppImage</small></a>
       <a href="#ipad">
         <span class="dk dk-ipad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v15h12V4zm6 15.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg></span>
-        <b>iPad</b></a>
+        <b>iPad</b><small>Older version</small></a>
     </div>
     <dl class="files">
-      <dt>Windows</dt><dd>Windows 10 or 11. Run <code>Aquaris-Setup.exe</code>, and Aquaris opens when it starts. (<code>Aeris-Setup.exe</code> is the same browser, opening as a normal browser.)</dd>
+      <dt>Windows</dt><dd>Run <code>Aquaris-Setup</code>, and Aquaris opens when it starts. (<code>Aeris-Setup</code> is the same browser, opening as a normal browser.)</dd>
       <dt>Linux</dt><dd>The <code>.AppImage</code> runs as it is; the <code>.tar.xz</code> is the same thing as a folder.</dd>
       <dt id="ipad">iPad</dt><dd>The iPad app is still on version 1.2, so it isn't part of this release yet. It installs through <a href="https://altstore.io">AltStore Classic</a>, with AltServer on a Windows PC.</dd>
     </dl>
@@ -90,6 +147,7 @@
 </main>
 
 <footer>
+  <img src="icons/aquaris.png" alt="">
   <p>Aquaris is open source. The code, every release and the change list are on <a href="https://github.com/aarshabhpeeyush/Aquaris-OS">GitHub</a>.</p>
 </footer>
 

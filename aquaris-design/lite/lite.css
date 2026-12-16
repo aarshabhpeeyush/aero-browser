@@ -1,0 +1,41 @@
+/* Aquaris Lite mockup: the page around Aquaris is the person's own browser, so it's plain and
+   neutral on purpose (no gel). The gel only starts inside the new tab, where Aquaris is. */
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto 1fr; background: #0f151e; font: 13px/1.3 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #e8eef6; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; }
+.bar b { margin-right: 4px; }
+.bar button { padding: 5px 11px; border: 0; border-radius: 7px; background: #263244; color: inherit; font: inherit; cursor: pointer; }
+.bar button:hover { background: #33435a; }
+.bar .seg { display: inline-flex; margin-left: 8px; background: #1b2533; border-radius: 8px; padding: 2px; }
+.bar .seg button { background: none; }
+.bar .seg button.on { background: #3a4d68; }
+.tip { margin-left: auto; opacity: .55; font-size: 12px; }
+.stage { padding: 4px 14px 14px; min-height: 0; display: flex; }
+
+/* ---------- The person's browser (generic, not anyone's real design) ---------- */
+.browser { flex: 1; display: grid; grid-template-rows: 38px 40px 1fr; border-radius: 10px; overflow: hidden; min-height: 0;
+  box-shadow: 0 0 0 1px #000, 0 10px 40px rgba(0,0,0,.5); --chrome: #e9e9ee; --tab: #fff; --ink: #1f2329; --dim: #6a707a; }
+.browser.cr { --chrome: #dfe3eb; --tab: #fff; border-radius: 12px; }
+.tabs { display: flex; align-items: flex-end; gap: 4px; padding: 0 8px; background: var(--chrome); }
+.tab { height: 30px; min-width: 150px; max-width: 220px; display: flex; align-items: center; gap: 8px; padding: 0 12px; margin-bottom: 4px;
+  border-radius: 7px; color: var(--ink); cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.browser.cr .tab { margin-bottom: 0; border-radius: 9px 9px 0 0; height: 32px; }
+.tab:hover { background: rgba(0,0,0,.05); }
+.tab.on { background: var(--tab); box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.12); }
+.browser.cr .tab.on { box-shadow: none; }
+.tab img { width: 16px; height: 16px; }
+.tab .dot { width: 16px; height: 16px; border-radius: 50%; background: #2a2f36; color: #fff; display: grid; place-items: center; font: 700 9px/1 sans-serif; }
+.tab .x { margin-left: auto; opacity: .5; font-size: 14px; }
+.tab .sound { font-size: 11px; color: var(--dim); }
+.newtab { width: 28px; height: 28px; margin-bottom: 5px; display: grid; place-items: center; color: var(--dim); font-size: 18px; border-radius: 6px; }
+.toolbar { display: flex; align-items: center; gap: 4px; padding: 0 8px; background: var(--tab); border-bottom: 1px solid #d8d8de; color: var(--dim); }
+.nav { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; font-size: 15px; }
+.nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.address { flex: 1; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 7px; background: #f0f0f4; color: var(--dim); }
+.browser.cr .address { border-radius: 999px; background: #eef1f5; }
+.address .ext { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; border-radius: 5px; background: #fff; color: var(--ink); font-size: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.address .ext img { width: 14px; height: 14px; }
+.pages { position: relative; background: #fff; }
+.page { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+.page.on { display: block; }
+.address .ext[hidden] { display: none; }

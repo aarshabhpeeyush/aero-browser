@@ -36,7 +36,11 @@ if (String(b.view.currentURI?.spec).includes("aquaris-check")) {
   check(String(b.view?.currentURI?.spec).includes("aquaris-check"), `After a nap the app went back to ${b.view?.currentURI?.spec} instead of the page it was on`);
 } else info.napUrl = "skipped: no internet";
 // A page with unsaved work (it asks before leaving) is never napped by itself
-const c = mk("chk-c", page("C", "<script>addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; })</script>")); await wait(1500);
+const c = mk("chk-c", page("C", "<script>addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; })</script>")); await wait(500);
+// Wait for the page itself to load (before that there's nothing that could be lost)
+const unsaved = () => c.view?.browsingContext?.currentWindowGlobal?.hasBeforeUnload;
+for (let i = 0; i < 60 && !unsaved(); i++) await wait(250);
 W.minimise(c); c.lastUsed = 0; await wait(300);
+info.unsavedPage = `${c.view?.currentURI?.spec?.slice(0, 20)} asks before leaving: ${unsaved()}`;
 check(!W.safeToNap(c), "A page with unsaved work could be napped");
 await W.save(C({ aquarisBalanced: true }));
