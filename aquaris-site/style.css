@@ -1,0 +1,145 @@
+/* Aquaris website, in Aquaris Gel: deep sea blue, glossy gel buttons, glass panels. */
+:root {
+  --ink: #0b2440;
+  --muted: #4d6684;
+  --sea-1: #06264f;
+  --sea-2: #0b4f9c;
+  --sea-3: #1f86e0;
+  --foam: #eef6ff;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 16px/1.6 var(--font);
+  color: var(--ink);
+  background: #f4f8fd;
+}
+a { color: #1468c8; }
+img { display: block; max-width: 100%; }
+
+/* ---------- top bar: a glass strip like Aquaris's own ---------- */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px clamp(16px, 4vw, 48px);
+  background: rgba(6, 38, 79, 0.55);
+  backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; font: 650 18px var(--display); text-decoration: none; }
+.brand img { width: 30px; height: 30px; }
+.top nav { display: flex; align-items: center; gap: clamp(10px, 2.4vw, 26px); }
+.top nav a:not(.gel-pill) { color: rgba(255, 255, 255, 0.86); text-decoration: none; font-weight: 500; font-size: 15px; }
+.top nav a:not(.gel-pill):hover { color: #fff; }
+
+/* ---------- gel and glass buttons ---------- */
+.gel-pill {
+  display: inline-block; padding: 12px 26px; border-radius: 99px;
+  font: 650 16px var(--display); color: #fff; text-decoration: none; text-shadow: 0 1px 1px rgba(0, 40, 90, 0.5);
+  background: linear-gradient(180deg, #7cc4ff 0%, #3a98f0 48%, #1b74d8 52%, #2f8cf0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -2px 6px rgba(120, 210, 255, 0.55), 0 0 0 1px #0d4d9a, 0 6px 16px rgba(4, 40, 90, 0.35);
+  transition: transform 0.12s ease-out, filter 0.12s;
+}
+.gel-pill:hover { filter: brightness(1.07); }
+.gel-pill:active { transform: scale(0.97); }
+.gel-pill.small { padding: 6px 16px; font-size: 14px; }
+.glass-pill {
+  display: inline-block; padding: 12px 24px; border-radius: 99px;
+  font: 600 16px var(--display); color: #fff; text-decoration: none;
+  background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.glass-pill:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* ---------- hero: the deep sea, with the real screen in it ---------- */
+.hero {
+  position: relative;
+  padding: clamp(48px, 8vw, 96px) clamp(16px, 4vw, 48px) 56px;
+  text-align: center; color: #fff;
+  background:
+    radial-gradient(70% 45% at 50% 0%, rgba(120, 200, 255, 0.35), transparent 70%),
+    linear-gradient(180deg, var(--sea-1) 0%, var(--sea-2) 46%, var(--sea-3) 78%, #f4f8fd 100%);
+  overflow: hidden;
+}
+/* light caustics on the water */
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.35;
+  background:
+    radial-gradient(40% 8% at 20% 30%, rgba(255, 255, 255, 0.25), transparent 70%),
+    radial-gradient(30% 6% at 75% 22%, rgba(255, 255, 255, 0.2), transparent 70%),
+    radial-gradient(50% 7% at 60% 48%, rgba(255, 255, 255, 0.14), transparent 70%);
+}
+.hero > * { position: relative; }
+.kicker { margin: 0 0 14px; font-weight: 600; font-size: 14px; letter-spacing: 0.4px; color: #a9d6ff; }
+h1 { margin: 0; font: 700 clamp(38px, 6.4vw, 72px)/1.04 var(--display); letter-spacing: -1.5px; text-shadow: 0 2px 30px rgba(0, 20, 60, 0.35); }
+.lede { max-width: 640px; margin: 20px auto 0; font-size: clamp(16px, 1.6vw, 19px); color: rgba(255, 255, 255, 0.88); }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+
+.screen {
+  max-width: 1120px; margin: 56px auto 0; padding: 10px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(8, 50, 110, 0.4), 0 30px 80px rgba(2, 24, 60, 0.5);
+}
+.screen img { width: 100%; height: auto; border-radius: 13px; aspect-ratio: 16 / 9; object-fit: cover; transition: opacity 0.2s ease; }
+.screen img.fading { opacity: 0; }
+
+.looks { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+.looks button {
+  display: flex; align-items: center; gap: 8px; padding: 8px 15px; border: 0; border-radius: 99px; cursor: pointer;
+  font: 600 14px var(--font); color: var(--ink);
+  background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 2px 8px rgba(4, 40, 90, 0.12);
+  transition: background 0.15s;
+}
+.looks button:hover { background: rgba(255, 255, 255, 0.92); }
+.looks button[aria-selected="true"] { background: #fff; box-shadow: inset 0 0 0 1.5px #1f86e0, 0 2px 10px rgba(4, 40, 90, 0.18); }
+.sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.7); }
+.sw-sea { background: linear-gradient(180deg, #5fb1ff, #0b3f8a); }
+.sw-light { background: linear-gradient(180deg, #f6ecef, #c9b3c2); }
+.sw-dark { background: linear-gradient(180deg, #8a6fe0, #2b1a5c); }
+.sw-peach { background: linear-gradient(180deg, #ffc58f, #f06c8a); }
+.caption { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+
+/* ---------- what's inside ---------- */
+section h2 { margin: 0 0 8px; font: 700 clamp(28px, 3.6vw, 40px) var(--display); letter-spacing: -0.6px; text-align: center; }
+.inside { max-width: 1040px; margin: 0 auto; padding: 72px clamp(16px, 4vw, 40px) 40px; }
+.rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; margin-top: 34px; }
+.rows article { display: flex; gap: 16px; align-items: flex-start; padding: 18px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(11, 36, 64, 0.06), 0 6px 20px rgba(11, 36, 64, 0.06); }
+.rows img { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 30, 70, 0.25)); }
+.rows h3 { margin: 2px 0 4px; font: 650 18px var(--display); }
+.rows p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* ---------- download ---------- */
+.download { max-width: 1040px; margin: 0 auto; padding: 56px clamp(16px, 4vw, 40px) 72px; text-align: center; }
+.download .lede { color: var(--muted); margin-top: 6px; }
+.platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 30px; }
+.plat {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 18px 20px; border-radius: 20px;
+  color: var(--ink); text-decoration: none;
+  background: linear-gradient(180deg, #fff 0%, #f3f8ff 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(16, 72, 140, 0.14), 0 8px 24px rgba(11, 36, 64, 0.08);
+  transition: transform 0.15s ease-out, box-shadow 0.15s;
+}
+.plat:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(16, 72, 140, 0.28), 0 14px 30px rgba(11, 36, 64, 0.12); }
+.plat svg { width: 38px; height: 38px; fill: #1b6fd0; margin-bottom: 6px; }
+.plat b { font: 650 20px var(--display); }
+.plat small { color: var(--muted); font-size: 14px; }
+.plat .go {
+  margin-top: 14px; padding: 7px 20px; border-radius: 99px; font: 650 14px var(--display); color: #fff; text-shadow: 0 1px 1px rgba(0, 40, 90, 0.5);
+  background: linear-gradient(180deg, #7cc4ff 0%, #3a98f0 48%, #1b74d8 52%, #2f8cf0 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px #0d4d9a;
+}
+.ipad { max-width: 620px; margin: 26px auto 0; text-align: left; padding: 14px 20px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgba(11, 36, 64, 0.08); }
+.ipad summary { cursor: pointer; font-weight: 600; }
+.ipad ol { margin: 12px 0 4px; padding-left: 22px; color: var(--muted); }
+.ipad li { margin: 6px 0; }
+
+/* ---------- footer ---------- */
+footer { padding: 40px 20px 50px; text-align: center; color: var(--muted); font-size: 14px; background: linear-gradient(180deg, #f4f8fd, #e3eefb); }
+footer img { width: 40px; height: 40px; margin: 0 auto 10px; }
+footer p { margin: 4px 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 560px) { .top nav a:not(.gel-pill) { display: none; } }

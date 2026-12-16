@@ -13,8 +13,10 @@ DEFAULTS.aquarisSeenVersion = "";
 const AQUARIS_RELEASE = "1.4.2";
 const WHATS_NEW = [
   ["1.4.2", [
+    ["puzzle", "Extensions in Aqua Bar", "The Extensions button (the puzzle piece) is also a module in Aqua Bar, next to Control Centre."],
     ["grid", "Widgets and icons share one grid", "Widgets now snap to the same spots as your desktop icons, and icons step out of the way instead of hiding underneath a widget."],
-    ["shapes", "Matching icon shapes", "In Minimal, website icons like Zoom, Discord and Gmail sit on the same rounded tile as Aquaris's own icons, so your dock and desktop look tidy."],
+    ["shapes", "Matching icon shapes", "In Minimal, website icons like Zoom, Discord and Gmail sit on the same rounded tile as Aquaris's own icons, tinted to match each one (and darker in dark mode). In Aquaris Sea they get the same gel shine as Aquaris's icons."],
+    ["lock", "A polished lock screen", "The date above a big, bold time, your wallpaper clear behind it, and a soft pill to unlock. The Games corner in the launcher is never empty any more."],
     ["wallpaper", "All the wallpapers, everywhere", "Silk, Bloom, Sunset hills, Arcs, Panes, Sea glass, Caustics, Surface and Midnight are now in the top-bar wallpaper picker, Theme Studio and the lock screen too."],
     ["motion", "Calmer, smoother motion", "Windows grow out of their dock icon and shrink straight back into it, menus appear straight away, and the dock's icons swell gently as you pass. Nothing bounces. (Less motion still turns it all off.)"],
     ["clock", "New desktop widgets", "Widgets snap into a neat grid and come in Small or Wide (right-click one). Each looks like its app: a real clock dial, a piece of sky for Weather, a yellow notepad. Drag one onto another and it moves out of the way."],

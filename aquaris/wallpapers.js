@@ -82,6 +82,15 @@ async function dressLock() {
     l.classList.remove("own-wall");
   } else if (wall === "own" && L.own) l.style.setProperty("--lock-wall", `url("${L.own}")`);
   else if (WALL_PICTURE[wall]) l.style.setProperty("--lock-wall", `url("${WALL_PICTURE[wall]()}")`);
+  else if (wall === "same") {
+    // The desktop's own wallpaper, clear and whole (instead of a blur of the icons and the dock)
+    const cs = getComputedStyle(document.body, "::before");
+    if (cs.backgroundImage && cs.backgroundImage !== "none") {
+      l.classList.add("own-wall");
+      l.style.setProperty("--lock-wall", cs.backgroundImage);
+      if (cs.backgroundColor) l.style.backgroundColor = cs.backgroundColor;
+    }
+  }
 }
 // The lock screen re-dresses itself every time it shows
 new MutationObserver(() => { if (!$("#lock").hidden) dressLock(); else $("#lock .lock-video")?.pause(); })

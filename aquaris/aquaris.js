@@ -374,10 +374,12 @@ function tile(app, size = "") {
     let i = 0;
     const next = () => { if (++i < icons.length) img.src = icons[i]; };
     img.addEventListener("load", () => {
+      if (img.dataset.shaped) return;
       if (img.naturalWidth < 40) return next();   // too small to look good: try the next, or keep the drawing
       t.replaceChildren(img);
       t.classList.add("site");
-      shapeSiteTile(t, siteShapes.get(img.src) || siteShape(img, img.src));
+      t.style.setProperty("--site-src", `url("${img.src}")`);
+      if (!img.dataset.shaped) { img.dataset.shaped = 1; shapeSiteTile(t, siteShapes.get(img.src) || siteShape(img, img.src)); }
     });
     img.addEventListener("error", next);
     img.src = icons[0];
@@ -400,60 +402,109 @@ function wearSiteIcon(t, src) {
   img.src = src;
   t.replaceChildren(img);
   t.classList.add("site");
+  t.style.setProperty("--site-src", `url("${src}")`);   // Aquaris Sea's gel shine takes the icon's shape from this
   const known = siteShapes.get(src);
   if (known) return shapeSiteTile(t, known);
   img.addEventListener("load", () => shapeSiteTile(t, siteShape(img, src)), { once: true });
 }
 // Matching shapes (Minimal): every website icon sits on the same rounded tile as Aquaris's own.
-// A look at the icon's pixels says what it is: a full square (just rounded off), a circle (the tile
-// is filled with the circle's colour, so it becomes the same rounded square) or a loose logo (it
-// sits in the middle of a white tile).
+// A look at the icon's pixels says what it is:
+//  - a coloured square or circle (Discord, Zoom): it fills the tile edge to edge, the tile copies its colour
+//  - a logo (Gmail, YouTube), or a logo on a white square or circle (WhatsApp): the white is taken
+//    away and the logo sits on a soft tint of its own main colour (a deep shade of it in dark mode)
 const siteShapes = new Map();
 function siteShape(img, src) {
-  let out = { kind: "logo", bg: "#fff" };
+  let out = { kind: "logo", tint: [128, 128, 128], dark: false };
   try {
-    // First trim any empty margin around the picture (some sites pad their icon)
-    const W0 = img.naturalWidth, H0 = img.naturalHeight, n = 64;
+    const W0 = img.naturalWidth, H0 = img.naturalHeight, S = 128;
     const c = document.createElement("canvas");
-    c.width = c.height = n;
-    let g = c.getContext("2d", { willReadFrequently: true });
-    g.drawImage(img, 0, 0, n, n);
-    const a = g.getImageData(0, 0, n, n).data;
-    let x0 = n, y0 = n, x1 = -1, y1 = -1;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (a[(y * n + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-    if (x1 < 0) return out;
-    const side = Math.max(x1 - x0, y1 - y0) + 1, cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2;
-    const crop = { x: (cx - side / 2) / n, y: (cy - side / 2) / n, s: side / n };
-    // Then look at the trimmed picture
-    g.clearRect(0, 0, n, n);
-    g.drawImage(img, crop.x * W0, crop.y * H0, crop.s * W0, crop.s * H0, 0, 0, n, n);
-    const px = (x, y) => g.getImageData(Math.round(x * (n - 1)), Math.round(y * (n - 1)), 1, 1).data;
-    const corners = [px(0.03, 0.03), px(0.97, 0.03), px(0.03, 0.97), px(0.97, 0.97)];
-    const edges = [px(0.5, 0.05), px(0.05, 0.5), px(0.95, 0.5), px(0.5, 0.95)];
-    const solid = p => p[3] > 230;
+    c.width = c.height = S;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, S, S);
+    // Trim any empty margin (some sites pad their icon)
+    const box = data => {
+      let x0 = S, y0 = S, x1 = -1, y1 = -1;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (data[(y * S + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      if (x1 < 0) return null;
+      const side = Math.max(x1 - x0, y1 - y0) + 1;
+      return { x: (x0 + x1 + 1) / 2 - side / 2, y: (y0 + y1 + 1) / 2 - side / 2, s: side };
+    };
+    let b = box(g.getImageData(0, 0, S, S).data);
+    if (!b) return out;
+    g.clearRect(0, 0, S, S);
+    g.drawImage(img, (b.x / S) * W0, (b.y / S) * H0, (b.s / S) * W0, (b.s / S) * H0, 0, 0, S, S);
+    let d = g.getImageData(0, 0, S, S);
+    const at = (x, y) => { const k = (Math.round(y * (S - 1)) * S + Math.round(x * (S - 1))) * 4; return [d.data[k], d.data[k + 1], d.data[k + 2], d.data[k + 3]]; };
+    const corners = [at(0.03, 0.03), at(0.97, 0.03), at(0.03, 0.97), at(0.97, 0.97)];
+    const edges = [at(0.5, 0.05), at(0.05, 0.5), at(0.95, 0.5), at(0.5, 0.95)];
+    const solid = p => p[3] > 230, whitish = p => p[0] > 225 && p[1] > 225 && p[2] > 225;
     const near = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 60;
     const rgb = p => `rgb(${p[0]},${p[1]},${p[2]})`;
-    if (corners.every(solid)) out = { kind: "full", bg: rgb(corners[0]) };
-    // a circle: solid all round, the same colour or shading from top to bottom (like Zoom's); the tile copies it
-    else if (edges.every(solid) && (edges.every(e => near(e, edges[0])) || Math.abs(edges[1][0] - edges[2][0]) + Math.abs(edges[1][1] - edges[2][1]) + Math.abs(edges[1][2] - edges[2][2]) < 120))
-      out = { kind: "disc", bg: near(edges[0], edges[3]) ? rgb(edges[0]) : `linear-gradient(${rgb(edges[0])}, ${rgb(edges[3])})` };
-    // A full square or a circle uses the trimmed picture, so it fills the tile edge to edge
-    if (out.kind !== "logo" && crop.s < 0.97) {
-      const big = document.createElement("canvas"), S = Math.max(64, Math.round(crop.s * Math.max(W0, H0)));
-      big.width = big.height = S;
-      big.getContext("2d").drawImage(img, crop.x * W0, crop.y * H0, crop.s * W0, crop.s * H0, 0, 0, S, S);
-      out.src = big.toDataURL("image/png");
+    let shape = "";
+    if (corners.every(solid)) shape = "full";
+    else if (edges.every(solid) && (edges.every(e => near(e, edges[0])) || Math.abs(edges[1][0] - edges[2][0]) + Math.abs(edges[1][1] - edges[2][1]) + Math.abs(edges[1][2] - edges[2][2]) < 120)) shape = "disc";
+    const back = shape === "full" ? corners : edges;
+    if (shape && !back.every(whitish)) {
+      // A coloured square or circle: it fills the tile, and the tile copies its colour
+      out = { kind: shape, bg: shape === "full" || near(back[0], back[3]) ? rgb(back[0]) : `linear-gradient(${rgb(back[0])}, ${rgb(back[3])})` };
+    } else {
+      // A logo. If it sat on white, take the white away (and trim again)
+      if (shape) {
+        for (let k = 0; k < d.data.length; k += 4) {
+          const m = Math.min(d.data[k], d.data[k + 1], d.data[k + 2]);
+          if (m > 232) d.data[k + 3] = 0;
+          else if (m > 205) d.data[k + 3] = Math.round(d.data[k + 3] * (232 - m) / 27);
+        }
+        g.putImageData(d, 0, 0);
+        b = box(d.data);
+        if (b) {
+          const t = document.createElement("canvas");
+          t.width = t.height = S;
+          t.getContext("2d").drawImage(c, b.x, b.y, b.s, b.s, 0, 0, S, S);
+          g.clearRect(0, 0, S, S);
+          g.drawImage(t, 0, 0);
+          d = g.getImageData(0, 0, S, S);
+        }
+      }
+      // Its main colour: the strongest hue among its coloured pixels
+      const bins = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+      let lum = 0, n = 0;
+      for (let k = 0; k < d.data.length; k += 16) {
+        const r = d.data[k], gg = d.data[k + 1], bb = d.data[k + 2], a = d.data[k + 3];
+        if (a < 160) continue;
+        n++; lum += 0.3 * r + 0.59 * gg + 0.11 * bb;
+        const mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), sat = mx ? (mx - mn) / mx : 0;
+        if (sat < 0.3 || mx < 50) continue;
+        let h = mx === r ? (gg - bb) / (mx - mn) : mx === gg ? 2 + (bb - r) / (mx - mn) : 4 + (r - gg) / (mx - mn);
+        const bin = bins[Math.floor(((h * 60 + 360) % 360) / 30)], w = sat * sat;
+        bin.w += w; bin.r += r * w; bin.g += gg * w; bin.b += bb * w;
+      }
+      const top = bins.reduce((x, y) => (y.w > x.w ? y : x));
+      out = { kind: "logo", tint: top.w > 0.5 ? [top.r / top.w, top.g / top.w, top.b / top.w].map(Math.round) : null, dark: n && lum / n < 90 };
     }
+    // Use the trimmed (and cleaned) picture
+    out.src = c.toDataURL("image/png");
   } catch {}
   siteShapes.set(src, out);
   return out;
 }
+const mixRGB = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v) * k));
+const pureMinimal = () => document.body.dataset.theme === "minimal" && !document.body.classList.contains("gel") && !document.body.classList.contains("aq1") && !document.body.dataset.skin;
 function shapeSiteTile(t, shape) {
   const img = t.querySelector("img");
+  // Only Minimal uses the trimmed, cleaned-up picture; the other looks keep the site's own
+  if (!pureMinimal()) return;
   if (shape.src && img && img.src !== shape.src) img.src = shape.src;
-  t.classList.remove("sq-full", "sq-disc", "sq-logo");
+  t.classList.remove("sq-full", "sq-disc", "sq-logo", "sq-dark");
   t.classList.add("sq-" + shape.kind);
-  t.style.setProperty("--site-bg", shape.bg);
+  if (shape.kind !== "logo") return t.style.setProperty("--site-bg", shape.bg);
+  // A soft tint of the logo's colour; in dark mode a deep shade of it. Grey logos get a plain grey tile.
+  const c = shape.tint || [140, 146, 156];
+  const L = mixRGB(c, [255, 255, 255], 0.86), L2 = mixRGB(c, [255, 255, 255], 0.74);
+  const D = mixRGB(c, [16, 20, 26], 0.8), D2 = mixRGB(c, [16, 20, 26], 0.88);
+  t.style.setProperty("--site-bg-l", `linear-gradient(rgb(${L}), rgb(${L2}))`);
+  t.style.setProperty("--site-bg-d", `linear-gradient(rgb(${D}), rgb(${D2}))`);
+  if (shape.dark && !shape.tint) t.classList.add("sq-dark");   // a black logo turns white in dark mode
 }
 // Replaced by tools.js (which loads last); until then, remember who asked
 const siteIconAsked = new Map();
@@ -2308,6 +2359,8 @@ addEventListener("blur", () => finishTabSwitch(true));
 
 // The Games corner: the Arcade's six games as small icons (their names show when you point at them)
 const LN_GAMES = [["bubble", "Bubble Pop"], ["swap", "Drop Swap"], ["memory", "Memory Tides"], ["coral", "Coral Break"], ["mines", "Sea Mines"], ["drift", "Drift"]];
+// (the game pictures load when Aquaris starts, so the Games corner is never empty when the launcher opens)
+setTimeout(() => typeof drawLauncherSide === "function" && $("#lnGames") && drawLauncherSide(), 1200);
 function drawLauncherSide() {
   const games = $("#lnGames"), recent = $("#lnRecent");
   if (!games.childElementCount) for (const [id, name] of LN_GAMES) {

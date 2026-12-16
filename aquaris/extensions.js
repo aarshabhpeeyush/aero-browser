@@ -215,3 +215,23 @@ if (inChrome) {
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && !(extFly.hidden && extPop.hidden)) { extFly.hidden = true; closeExtPop(); } });
 }
+
+// In Aqua Bar too (as the "Extensions" module, next to Control Centre). A bar set up before this
+// button existed gets it once; after that your layout is left alone.
+if (typeof BAR_MODULES === "object" && $("#tbExt")) {
+  const extBtn = $("#tbExt");
+  BAR_MODULES.extensions = ["Extensions", () => extBtn];
+  BAR_ORIGINAL.push(extBtn);
+  const R = ADDON_DEFAULTS.bar.right;
+  if (!R.includes("extensions")) R.splice(R.indexOf("control") < 0 ? R.length : R.indexOf("control"), 0, "extensions");
+  readyHooks.push(() => {
+    const B = settings.aquarisAddons?.bar;
+    if (!B || B.gotExtensions || ["left", "center", "right"].some(s => B[s]?.includes("extensions"))) return;
+    const right = [...(B.right || R)].filter(m => m !== "extensions");
+    const at = right.indexOf("control");
+    right.splice(at < 0 ? right.length : at, 0, "extensions");
+    settings.aquarisAddons = { ...settings.aquarisAddons, bar: { ...B, right, gotExtensions: true } };
+    store.set({ aquarisAddons: settings.aquarisAddons });
+    if (addon("bar").on) applyBar();
+  });
+}

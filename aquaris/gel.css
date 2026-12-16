@@ -610,3 +610,19 @@ body.gel:not([data-skin])[data-mode="dark"]:not([data-contrast="high"]) {
   & .wg-add input, & .wg-add input::placeholder { color: #8fd2ff; }
   & .w-note { filter: brightness(0.88) saturate(0.95); }
 }
+
+/* ================= Website icons get a gel shine (1.4.2) =================
+   The same glossy top as Aquaris's own gel icons, cut to each icon's own shape. */
+body.gel:not([data-skin]):not([data-contrast="high"]) .tile.site { position: relative; filter: drop-shadow(0 1px 1px rgba(0, 20, 50, 0.3)) drop-shadow(0 3px 5px rgba(0, 30, 70, 0.22)); }
+body.gel:not([data-skin]):not([data-contrast="high"]) .tile.site::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask: var(--site-src) center / contain no-repeat;
+  mask: var(--site-src) center / contain no-repeat;
+  background:
+    radial-gradient(120% 70% at 50% -8%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.32) 46%, rgba(255, 255, 255, 0) 47%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.16) 100%);
+  mix-blend-mode: screen;
+}
