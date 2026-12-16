@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aquaris buddies: mockup</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto 1fr; background: #0f151e; font: 13px/1.3 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #e8eef6; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; }
+  .bar b { margin-right: 4px; }
+  .bar button { padding: 5px 11px; border: 0; border-radius: 7px; background: #263244; color: inherit; font: inherit; cursor: pointer; }
+  .bar button:hover { background: #33435a; }
+  .bar label { display: inline-flex; gap: 5px; align-items: center; margin-left: 6px; }
+  .tip { margin-left: auto; opacity: .55; font-size: 12px; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Buddies mockup</b>
+  <button data-do="walk">Walk</button><button data-do="run">Run</button><button data-do="jump">Jump on a window</button>
+  <button data-do="sit">Sit</button><button data-do="drag">Drag a window</button><button data-do="breaker">Idle breaker</button>
+  <button data-open="">Buddies in the Aqua Store</button><button data-open="upload">Upload a buddy</button>
+  <label><input type="checkbox" id="roam" checked> Let them roam</label>
+  <span class="tip">This is the real Aquaris (web build) with buddies added. Pick Pip up with the mouse, or right-click it.</span>
+</div>
+<iframe id="aq" src="../aquaris/index.html"></iframe>
+<script>
+  const f = document.getElementById("aq");
+  f.addEventListener("load", () => {
+    const w = f.contentWindow, d = f.contentDocument;
+    const go = () => {
+      const skip = [...d.querySelectorAll("button")].find(b => /Skip, keep/.test(b.textContent)); if (skip) skip.click();
+      const s = d.createElement("script"); s.src = "../aquaris-design/buddies/live.js?" + Date.now(); d.body.append(s);
+    };
+    setTimeout(go, 900);
+  });
+  document.querySelectorAll("[data-do]").forEach(b => b.onclick = () => f.contentWindow.__buddies?.do(b.dataset.do));
+  document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => f.contentWindow.__buddies?.open(b.dataset.open || undefined));
+  document.getElementById("roam").onchange = e => f.contentWindow.__budRoam = e.target.checked;
+</script>
+</body>
+</html>

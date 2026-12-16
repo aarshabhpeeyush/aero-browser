@@ -1,0 +1,39 @@
+{
+  "name": "Onyx",
+  "by": "inkpot",
+  "about": "A black cat. Pushes windows off the edge, like cups off a table.",
+  "mood": "cheeky",
+  "scale": 3,
+  "speed": 1.1,
+  "seat": 25,
+  "fps": {
+    "idle": 5,
+    "walk": 10,
+    "run": 14,
+    "jump": 10,
+    "sit": 4,
+    "idle-break-1": 6,
+    "idle-break-2": 7,
+    "idle-break-3": 5,
+    "drag-right": 8
+  },
+  "hold": {
+    "drag-right": [
+      30,
+      19
+    ]
+  },
+  "push": true,
+  "size": 32,
+  "frames": {
+    "idle": 6,
+    "walk": 8,
+    "run": 6,
+    "jump": 5,
+    "sit": 4,
+    "idle-break-1": 6,
+    "idle-break-2": 9,
+    "idle-break-3": 8,
+    "drag-right": 6
+  }
+}

@@ -10,8 +10,12 @@
 
 DEFAULTS.aquarisToured = false;
 DEFAULTS.aquarisSeenVersion = "";
-const AQUARIS_RELEASE = "1.4.3";
+const AQUARIS_RELEASE = "1.5.0";
 const WHATS_NEW = [
+  ["1.5.0", [
+    ["heart", "Desktop buddies", "Little pixel friends that live on your desktop: Pip the axolotl, Onyx the cat, Sunny the chick, Moss the frog and Glimmer the jellyfish. They walk about, sit on your windows, and the cheeky ones drag windows around. Pick one up with the mouse, or fling it and let go to throw it. Get them in the Aqua Store, under Buddies."],
+    ["up", "Make your own buddy", "Put your drawings, GIFs or videos in a zip and add it in Aqua Store, Buddies. Aquaris checks it and plays every animation for you, and you can send it to the store so other people can get it."]
+  ]],
   ["1.4.3", [
     ["down", "Updates arrive by themselves", "Aquaris now gets its own small updates from GitHub, checks they really came from Aquaris, and puts them in the next time it starts. You'll see a note when one is ready. (Turn it off in Settings, Updates.)"],
   ]],

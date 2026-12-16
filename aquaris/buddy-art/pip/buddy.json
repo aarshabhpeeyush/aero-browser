@@ -1,0 +1,64 @@
+{
+ "name": "Pip",
+ "by": "Aquaris",
+ "about": "A small axolotl. Sits on your windows, and sometimes drags them about with its teeth.",
+ "mood": "cheeky",
+ "scale": 3,
+ "speed": 1,
+ "seat": 24,
+ "fps": {
+  "idle": 5,
+  "walk": 10,
+  "run": 14,
+  "jump": 10,
+  "sit": 4,
+  "idle-break-1": 6,
+  "idle-break-2": 8,
+  "idle-break-3": 5,
+  "idle-break-4": 6,
+  "drag-right": 9,
+  "drag-up-right": 9,
+  "drag-down-right": 9,
+  "drag-up": 7,
+  "drag-down": 6
+ },
+ "hold": {
+  "drag-right": [
+   9,
+   17
+  ],
+  "drag-up-right": [
+   9,
+   18
+  ],
+  "drag-down-right": [
+   9,
+   17
+  ],
+  "drag-up": [
+   22,
+   13
+  ],
+  "drag-down": [
+   22,
+   20
+  ]
+ },
+ "size": 32,
+ "frames": {
+  "idle": 6,
+  "walk": 6,
+  "run": 6,
+  "jump": 5,
+  "sit": 4,
+  "idle-break-1": 6,
+  "idle-break-2": 6,
+  "idle-break-3": 8,
+  "idle-break-4": 8,
+  "drag-right": 6,
+  "drag-up-right": 6,
+  "drag-down-right": 6,
+  "drag-up": 6,
+  "drag-down": 6
+ }
+}

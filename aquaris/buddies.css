@@ -1,0 +1,52 @@
+.buddy { left: 0; top: 0; cursor: grab; touch-action: none; will-change: transform; }
+.buddy.held { cursor: grabbing; }
+.buddy canvas, .bud-mini canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.buddy.flip canvas, .bud-mini.flip canvas { transform: scaleX(-1); }
+.buddy-say { position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translateX(-50%); padding: 3px 9px; border-radius: 10px; white-space: nowrap;
+  font: 600 12px/1.3 var(--font, system-ui); background: #fff; color: #4a1f33; box-shadow: 0 0 0 1px rgba(74,31,51,.25), 0 4px 10px rgba(0,0,0,.2); pointer-events: none; }
+.buddy-say[hidden] { display: none; }
+.bud-mini { position: relative; width: 64px; height: 64px; flex: none; }
+.bud-stage { position: relative; display: grid; place-items: end center; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, #f49ac1) 16%, transparent), color-mix(in srgb, var(--c, #f49ac1) 4%, transparent) 78%, color-mix(in srgb, var(--c, #f49ac1) 22%, transparent) 78%); }
+.store-card .bud-stage { width: 64px; height: 64px; }
+.store-card .bud-stage .bud-mini { width: 64px; height: 64px; margin-bottom: -4px; }
+.store-hero .bud-stage { width: 132px; height: 132px; }
+.store-hero .bud-stage .bud-mini { width: 96px; height: 96px; margin-bottom: 4px; }
+.bud-anims { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.bud-anim { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.bud-anim .bud-stage { height: 84px; }
+.bud-anim .bud-mini { width: 72px; height: 72px; }
+.bud-anim b { font-size: 12px; font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+.bud-anim small { display: block; font-size: 11px; opacity: .65; }
+.bud-anim .ok { float: right; font-size: 11px; font-weight: 700; color: #1f9d4c; }
+.bud-anim.miss { opacity: .55; }
+.bud-anim.miss .ok { color: inherit; }
+.bud-sheet { display: flex; flex-direction: column; gap: 6px; grid-column: 1 / -1; }
+.bud-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 99px; }
+.bud-file { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, currentColor 30%, transparent); }
+.bud-file b { display: block; } .bud-file small { color: #1f9d4c; font-weight: 600; }
+.bud-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+.bud-send input, .bud-send select { padding: 5px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; font: inherit; }
+.bud-send .hint { flex-basis: 100%; margin: 0; }
+.bud-sets { display: flex; flex-direction: column; grid-column: 1 / -1; }
+.bud-sets .row { padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); gap: 14px; }
+.bud-sets .row > span { flex: 1; }
+.bud-sets .row small { display: block; opacity: .65; font-size: 12px; }
+.bud-cheeky { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #ffe7c7; color: #8a4b00; vertical-align: 1px; }
+.bud-busy { display: flex; align-items: center; gap: 10px; } .bud-busy input { flex: 1; }
+.buddy-layer { position: fixed; inset: 0; pointer-events: none; z-index: 99990; }
+.buddy { pointer-events: auto; position: absolute; }
+body.less-motion .buddy { transition: none; }
+.bud-anim.auto .ok { color: #1a7fd4; }
+.bud-file { cursor: pointer; }
+.bud-file > div { flex: 1; }
+.bud-file.over { border-color: #1aa3e8; background: color-mix(in srgb, #1aa3e8 8%, transparent); }
+.bud-file small.bad { color: #c0392b; }
+.bud-problem { margin: 0; padding: 7px 11px; border-radius: 10px; background: color-mix(in srgb, #e5484d 12%, transparent); color: #c0392b; font-size: 13px; }
+.bud-how p { margin: 4px 0 8px; }
+.bud-how pre { margin: 0; padding: 12px 14px; border-radius: 12px; overflow: auto; font: 12px/1.55 ui-monospace, Consolas, monospace; background: color-mix(in srgb, currentColor 6%, transparent); }
+.bud-notes summary { cursor: pointer; font-size: 12px; opacity: .7; }
+.bud-end { margin-top: 14px; }
+.bud-people { display: contents; }
+.bud-people > .hint { grid-column: 1 / -1; margin: 0 0 6px; }
+.bud-preview { width: 64px; height: 64px; image-rendering: pixelated; object-fit: contain; }

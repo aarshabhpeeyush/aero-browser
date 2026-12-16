@@ -1,0 +1,32 @@
+{
+ "name": "Glimmer",
+ "by": "Aquaris",
+ "about": "A jellyfish. Floats about, glows now and then, naps on your title bars.",
+ "mood": "calm",
+ "scale": 3,
+ "speed": 0.7,
+ "seat": 26,
+ "fps": {
+  "idle": 5,
+  "walk": 6,
+  "run": 9,
+  "jump": 9,
+  "sit": 3,
+  "idle-break-1": 8,
+  "idle-break-2": 4,
+  "idle-break-3": 5
+ },
+ "hold": {},
+ "floats": true,
+ "size": 32,
+ "frames": {
+  "idle": 6,
+  "walk": 6,
+  "run": 4,
+  "jump": 5,
+  "sit": 4,
+  "idle-break-1": 7,
+  "idle-break-2": 8,
+  "idle-break-3": 9
+ }
+}

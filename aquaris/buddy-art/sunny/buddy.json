@@ -1,0 +1,39 @@
+{
+ "name": "Sunny",
+ "by": "Aquaris",
+ "about": "A chick. Nudges windows back on screen when they wander off the edge.",
+ "mood": "helpful",
+ "scale": 3,
+ "speed": 1,
+ "seat": 27,
+ "fps": {
+  "idle": 5,
+  "walk": 10,
+  "run": 14,
+  "jump": 10,
+  "sit": 4,
+  "idle-break-1": 8,
+  "idle-break-2": 10,
+  "idle-break-3": 6,
+  "drag-right": 9
+ },
+ "hold": {
+  "drag-right": [
+   26,
+   20
+  ]
+ },
+ "push": true,
+ "size": 32,
+ "frames": {
+  "idle": 6,
+  "walk": 6,
+  "run": 6,
+  "jump": 5,
+  "sit": 4,
+  "idle-break-1": 7,
+  "idle-break-2": 7,
+  "idle-break-3": 6,
+  "drag-right": 6
+ }
+}

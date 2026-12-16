@@ -3391,7 +3391,7 @@ function buildStore(page, win) {
   setHTML(page, `<div class="store">
     <aside class="store-nav">
       <label class="store-find">${icon("search")}<input placeholder="Search the Store" spellcheck="false"></label>
-      ${navBtn("discover", "star", "Discover")}${navBtn("aquaris", "store", "Aquaris apps")}${navBtn("web", "globe", "Web apps")}${navBtn("private", "lock", "Private")}${navBtn("extensions", "box", "Extensions")}
+      ${navBtn("discover", "star", "Discover")}${navBtn("aquaris", "store", "Aquaris apps")}${navBtn("web", "globe", "Web apps")}${navBtn("private", "lock", "Private")}${navBtn("extensions", "box", "Extensions")}${typeof drawBuddiesPage === "function" ? navBtn("buddies", "heart", "Buddies") : ""}
       <span class="store-nav-gap"></span>
       ${navBtn("library", "grid", "Your library")}
     </aside>
@@ -3409,6 +3409,7 @@ function buildStore(page, win) {
     private: ["Private", "Open-source and privacy-first web apps, each next to the big-company app it can replace. They don't sell what you do, and many encrypt your stuff so only you can read it."],
     extensions: ["Extensions", "Firefox extensions work everywhere in Aquaris: in every app, window and Aeris tab. uBlock Origin blocks ads in all of them at once."],
     library: ["Your library", "Everything you have in Aquaris."],
+    buddies: ["Buddies", ""],
     search: ["Results", ""]
   };
   const isIn = a => everyApp().some(x => x.id === a.id);
@@ -3495,6 +3496,7 @@ function buildStore(page, win) {
     const grid = page.querySelector(".store-grid"), ext = page.querySelector(".store-ext");
     grid.hidden = showing === "extensions";
     ext.hidden = showing !== "extensions";
+    if (showing === "buddies") { drawBuddiesPage(grid); return; }
     if (showing === "extensions") { if (!ext.dataset.drawn && typeof drawExtensionsPage === "function") { ext.dataset.drawn = "1"; drawExtensionsPage(ext); } return; }
     grid.textContent = "";
     grid.classList.toggle("discover", showing === "discover");
@@ -5867,6 +5869,8 @@ function playIntro() {
 }
 
 (async () => {
+  // wait until every Aquaris file has loaded (on the web this part could otherwise start first)
+  if (document.readyState === "loading") await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
   await store.load();
   settings = await store.get(DEFAULTS);
   // Settings saved by an older Aquaris get the newer options' defaults
@@ -5898,6 +5902,7 @@ function playIntro() {
   // Windows from last time might be bigger than this screen (an iPad turned the other way)
   dispatchEvent(new Event("resize"));
   for (const hook of readyHooks) try { hook(); } catch (e) { console.error("Aquaris start:", e); }
+  window.aquarisIsReady = true;   // for files that load after this point (they run their start straight away)
   drawDock();
   drawTopApp();
   liveReady();

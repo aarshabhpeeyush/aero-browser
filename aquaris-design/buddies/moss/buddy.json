@@ -1,0 +1,31 @@
+{
+  "name": "Moss",
+  "by": "greenbyte",
+  "about": "A frog. Hops along the dock and catches the odd fly. Never moves your windows.",
+  "mood": "calm",
+  "scale": 3,
+  "speed": 0.8,
+  "seat": 27,
+  "fps": {
+    "idle": 5,
+    "walk": 9,
+    "run": 12,
+    "jump": 10,
+    "sit": 4,
+    "idle-break-1": 8,
+    "idle-break-2": 7,
+    "idle-break-3": 5
+  },
+  "hold": {},
+  "size": 32,
+  "frames": {
+    "idle": 8,
+    "walk": 6,
+    "run": 5,
+    "jump": 5,
+    "sit": 4,
+    "idle-break-1": 9,
+    "idle-break-2": 7,
+    "idle-break-3": 9
+  }
+}
