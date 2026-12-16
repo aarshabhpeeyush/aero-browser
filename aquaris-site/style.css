@@ -78,7 +78,7 @@ main { display: block; }
 .hero-small { margin: 14px 0 0; color: rgba(200, 222, 248, 0.6); font-size: 13.5px; }
 
 /* The screenshot sits in a glass bezel and hangs over the next section */
-.screen { position: relative; max-width: 1080px; margin: 58px auto -150px; }
+.screen { position: relative; max-width: 1080px; margin: 92px auto -150px; }
 .screen figure {
   margin: 0; padding: 10px; border-radius: 22px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
