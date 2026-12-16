@@ -1,23 +1,24 @@
-// The look switcher under the screen: swaps the photo with a quick fade.
-const shot = document.getElementById("shot"), caption = document.getElementById("caption");
-const CAPTIONS = {
-  "sea-night": "Aquaris Sea: glossy and colourful, like its icons.",
-  "minimal-light": "Minimal, light: quiet glass, with the same apps and widgets.",
-  "minimal-dark": "Minimal, dark: easy on the eyes at night.",
-  "aerlite": "Your own colours: Theme Studio can paint everything, even the browser."
-};
-for (const b of document.querySelectorAll(".looks button")) {
+// The top bar's clock, written the way Aquaris writes it: "Wed, 16 Dec 14:05"
+const clock = document.getElementById("clock");
+function tick() {
+  const d = new Date();
+  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", ",");
+  clock.innerHTML = `${day} <b>${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</b>`;
+}
+tick();
+setInterval(tick, 10000);
+
+// Clicking a look shows it big at the top
+const shot = document.getElementById("shot");
+for (const b of document.querySelectorAll(".thumbs button")) {
   b.addEventListener("click", () => {
-    if (b.getAttribute("aria-selected") === "true") return;
-    document.querySelectorAll(".looks button").forEach(x => x.setAttribute("aria-selected", x === b));
+    document.querySelectorAll(".thumbs button").forEach(x => x.classList.toggle("on", x === b));
     shot.classList.add("fading");
     setTimeout(() => {
+      shot.onload = () => shot.classList.remove("fading");
       shot.src = `shots/${b.dataset.shot}.webp`;
       shot.alt = b.dataset.alt;
-      caption.textContent = CAPTIONS[b.dataset.shot];
-      shot.onload = () => shot.classList.remove("fading");
-    }, 160);
+    }, 150);
+    shot.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
   });
 }
-// Preload the other looks so switching is instant
-for (const id of Object.keys(CAPTIONS)) new Image().src = `shots/${id}.webp`;

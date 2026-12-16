@@ -3,107 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aquaris: a calm desktop for the web</title>
-<meta name="description" content="Aquaris is a whole desktop made of web apps: windows, a dock, widgets and its own apps, on Windows, Linux and iPad. Free and open source.">
+<title>Aquaris</title>
+<meta name="description" content="Aquaris is a desktop that lives in your browser: windows, a dock, widgets and its own apps, on Windows, Linux and iPad.">
 <link rel="icon" href="icons/aquaris.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="top">
-  <a class="brand" href="#"><img src="icons/aquaris.png" alt=""> Aquaris</a>
+<!-- The site's header is an Aquaris top bar -->
+<header class="bar">
+  <a class="bar-brand" href="#"><img src="icons/aquaris.png" alt=""><b>Aquaris</b></a>
   <nav>
     <a href="#looks">Looks</a>
-    <a href="#inside">What's inside</a>
-    <a href="#download" class="gel-pill small">Download</a>
+    <a href="#new">What's new</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/aarshabhpeeyush/Aquaris-OS">Source</a>
   </nav>
+  <span class="bar-clock" id="clock"></span>
 </header>
 
 <main>
-  <section class="hero">
-    <p class="kicker">Aquaris 1.4.2 · free and open source</p>
-    <h1>Your whole desktop,<br>made of the web.</h1>
-    <p class="lede">Windows, a dock, widgets and a set of its own apps, all running the websites you already use.
-      It sits on top of Windows, Linux or your iPad, and it moves calmly, like a good desktop should.</p>
-    <div class="cta">
-      <a class="gel-pill" href="#download">Download Aquaris</a>
-      <a class="glass-pill" href="https://github.com/aarshabhpeeyush/Aquaris-OS">See the code</a>
+  <section class="intro">
+    <div class="intro-text">
+      <h1>Aquaris</h1>
+      <p class="intro-line">A desktop that lives in your browser.</p>
+      <p>It has windows, a dock, widgets and its own apps: Files, Clock, Calculator, Weather, Notepad and a few more. Any website can be one of its apps too, with its own window and a spot on the dock.</p>
+      <p>It runs on Windows, Linux and the iPad.</p>
+      <p class="intro-links"><a class="gel" href="#download">Download</a> <a href="#new">Version 1.4.2: what's new</a></p>
     </div>
-
-    <div class="screen" id="screen">
+    <figure class="intro-shot">
       <img id="shot" src="shots/sea-night.webp" alt="Aquaris Sea at night, with a browser window, YouTube and widgets" width="1920" height="1080">
-    </div>
-    <div class="looks" id="looks" role="tablist" aria-label="Looks">
-      <button role="tab" aria-selected="true" data-shot="sea-night" data-alt="Aquaris Sea at night, with a browser window, YouTube and widgets"><i class="sw sw-sea"></i>Aquaris Sea</button>
-      <button role="tab" aria-selected="false" data-shot="minimal-light" data-alt="Minimal in light mode, with the Clock and Files"><i class="sw sw-light"></i>Minimal, light</button>
-      <button role="tab" aria-selected="false" data-shot="minimal-dark" data-alt="Minimal in dark mode, with Weather and Calculator"><i class="sw sw-dark"></i>Minimal, dark</button>
-      <button role="tab" aria-selected="false" data-shot="aerlite" data-alt="Aerlite, Aquaris's browser, with a peach theme"><i class="sw sw-peach"></i>Your own colours</button>
-    </div>
-    <p class="caption" id="caption">Aquaris Sea: glossy and colourful, like its icons.</p>
+    </figure>
   </section>
 
-  <section class="inside" id="inside">
-    <h2>What's inside</h2>
-    <div class="rows">
-      <article>
-        <img src="icons/files.svg" alt="">
-        <div><h3>Its own apps</h3><p>Files, Clock, Calculator, Weather, Notepad, Capture, a paint app and a terminal. They match each other, and they match the look you pick.</p></div>
-      </article>
-      <article>
-        <img src="icons/aquaapps.svg" alt="">
-        <div><h3>Every website is an app</h3><p>YouTube, WhatsApp, Discord, Gmail: each one gets its own window and a place on the dock. Firefox extensions work too, and each one's panel opens from the top bar.</p></div>
-      </article>
-      <article>
-        <img src="icons/weather.svg" alt="">
-        <div><h3>Widgets that stay tidy</h3><p>Weather, a calendar, a to-do list, a note and Now Playing snap onto the same grid as your desktop icons. Nothing ends up hiding under anything else.</p></div>
-      </article>
-      <article>
-        <img src="icons/clock.svg" alt="">
-        <div><h3>Calm motion</h3><p>Windows grow out of their dock icon and shrink straight back in. Nothing bounces or wobbles, and nothing takes longer than a third of a second. Less motion turns it all off.</p></div>
-      </article>
-      <article>
-        <img src="icons/studio.svg" alt="">
-        <div><h3>Two looks, and yours</h3><p>Aquaris Sea is glossy gel; Minimal is quiet glass, light or dark. Theme Studio lets you make your own, down to the wallpaper and the font.</p></div>
-      </article>
-      <article>
-        <img src="icons/terminal.svg" alt="">
-        <div><h3>Your PC is still there</h3><p>Open your PC's own programs from PC Apps, tile them next to Aquaris windows, and reach your files from Files. Aquaris updates itself in small, signed steps.</p></div>
-      </article>
+  <section class="looks" id="looks">
+    <h2>Looks</h2>
+    <p class="note">These are real screenshots. Click one to see it big.</p>
+    <div class="thumbs">
+      <button class="on" data-shot="sea-night" data-alt="Aquaris Sea at night, with a browser window, YouTube and widgets">
+        <img src="shots/sea-night.webp" alt=""><b>Aquaris Sea</b><span>Glossy, like its icons</span></button>
+      <button data-shot="minimal-light" data-alt="Minimal in light mode, with the Clock and Files">
+        <img src="shots/minimal-light.webp" alt=""><b>Minimal</b><span>Quiet glass</span></button>
+      <button data-shot="minimal-dark" data-alt="Minimal in dark mode, with Weather and Calculator">
+        <img src="shots/minimal-dark.webp" alt=""><b>Minimal, dark</b><span>For the evening</span></button>
+      <button data-shot="aerlite" data-alt="Aerlite, Aquaris's browser, with a peach theme from Theme Studio">
+        <img src="shots/aerlite.webp" alt=""><b>Your own</b><span>Made in Theme Studio</span></button>
+    </div>
+  </section>
+
+  <!-- What's new, drawn like Aquaris's own "What's new" window -->
+  <section class="new" id="new">
+    <div class="win">
+      <div class="win-bar"><i></i><i></i><i></i><span>What's new in Aquaris 1.4.2</span></div>
+      <ul>
+        <li><img src="icons/clock.svg" alt=""><div><b>Desktop widgets</b>Clock, weather, calendar, a note, Now Playing and a to-do list. They snap to the same grid as your icons, so nothing ends up underneath.</div></li>
+        <li><img src="icons/player.svg" alt=""><div><b>Calmer motion</b>Windows grow out of their dock icon and shrink straight back in. Nothing bounces. Less motion still turns it all off.</div></li>
+        <li><img src="icons/files.svg" alt=""><div><b>Gel and glass inside apps</b>Files, Capture, Aqua Store and Theme Studio match your look on the inside too.</div></li>
+        <li><img src="icons/aquaapps.svg" alt=""><div><b>Matching icon shapes</b>In Minimal, website icons sit on the same rounded tile as Aquaris's own, tinted to suit each one.</div></li>
+        <li><img src="icons/settings.svg" alt=""><div><b>Extensions on the top bar</b>The puzzle piece lists your Firefox extensions. Click one, like a VPN, to open its own panel.</div></li>
+        <li><img src="icons/trash.svg" alt=""><div><b>A Trash can on the dock</b>Click it to open the Recycle Bin; right-click to empty it (it asks first).</div></li>
+        <li><img src="icons/pcapps.svg" alt=""><div><b>Updates by itself</b>Small updates (about 3 MB) download on their own and go in the next time Aquaris starts.</div></li>
+      </ul>
     </div>
   </section>
 
   <section class="download" id="download">
     <h2>Download</h2>
-    <p class="lede">Aquaris comes inside Aeris, its own browser. Install Aeris and Aquaris is ready the first time it opens.</p>
-    <div class="platforms">
-      <a class="plat" href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.2H3zM11.5 4.3 21 3v8.6h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
-        <b>Windows</b><small>Windows 10 and 11 · setup .exe</small><span class="go">Download</span>
-      </a>
-      <a class="plat" href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-2.3 0-3.6 2-3.6 4.6 0 1.4.3 2.3-.6 3.6-1.3 1.9-3 3.9-3 6.5 0 .8.2 1.4.6 1.9-.8.5-1.4 1.1-1.4 1.8 0 1 1.5 1.3 3.2 1.1 1.1-.1 2.4-.6 3.3-.6h2.9c.9 0 2.2.5 3.3.6 1.7.2 3.2-.1 3.2-1.1 0-.7-.6-1.3-1.4-1.8.4-.5.6-1.1.6-1.9 0-2.6-1.7-4.6-3-6.5-.9-1.3-.6-2.2-.6-3.6 0-2.6-1.3-4.6-3.5-4.6zm-1.4 4a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zm2.8 0a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zM12 9.2c.9 0 1.9.5 1.9.9s-1 1-1.9 1-1.9-.6-1.9-1 1-.9 1.9-.9z"/></svg>
-        <b>Linux</b><small>AppImage, or a .tar.xz</small><span class="go">Download</span>
-      </a>
-      <a class="plat" href="#ipad">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v15h12V4zm6 15.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg>
-        <b>iPad</b><small>Through AltStore</small><span class="go">How to</span>
-      </a>
+    <p class="note">Aquaris comes inside Aeris, its own browser. Install Aeris, and Aquaris opens the first time you start it.</p>
+    <div class="dock">
+      <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
+        <span class="dk dk-win"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.2H3zM11.5 4.3 21 3v8.6h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg></span>
+        <b>Windows</b></a>
+      <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">
+        <span class="dk dk-linux"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-2.3 0-3.6 2-3.6 4.6 0 1.4.3 2.3-.6 3.6-1.3 1.9-3 3.9-3 6.5 0 .8.2 1.4.6 1.9-.8.5-1.4 1.1-1.4 1.8 0 1 1.5 1.3 3.2 1.1 1.1-.1 2.4-.6 3.3-.6h2.9c.9 0 2.2.5 3.3.6 1.7.2 3.2-.1 3.2-1.1 0-.7-.6-1.3-1.4-1.8.4-.5.6-1.1.6-1.9 0-2.6-1.7-4.6-3-6.5-.9-1.3-.6-2.2-.6-3.6 0-2.6-1.3-4.6-3.5-4.6zm-1.4 4a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zm2.8 0a.8.9 0 1 1 0 1.8.8.9 0 0 1 0-1.8zM12 9.2c.9 0 1.9.5 1.9.9s-1 1-1.9 1-1.9-.6-1.9-1 1-.9 1.9-.9z"/></svg></span>
+        <b>Linux</b></a>
+      <a href="#ipad">
+        <span class="dk dk-ipad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 2v15h12V4zm6 15.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z"/></svg></span>
+        <b>iPad</b></a>
     </div>
-    <details class="ipad" id="ipad">
-      <summary>Putting Aquaris on an iPad</summary>
-      <ol>
-        <li>On a Windows PC, install <a href="https://altstore.io">AltStore Classic</a> and AltServer, and set up AltStore on your iPad.</li>
-        <li>Download <b>Aquaris.ipa</b> from the <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases/latest">latest release</a> on the iPad.</li>
-        <li>Open it with AltStore. Keep AltServer running on the PC now and then, so AltStore can refresh the app every week.</li>
-      </ol>
-    </details>
+    <dl class="files">
+      <dt>Windows</dt><dd>Windows 10 or 11. Run <code>Aeris-Setup.exe</code>.</dd>
+      <dt>Linux</dt><dd>The <code>.AppImage</code> runs as it is; the <code>.tar.xz</code> is the same thing as a folder.</dd>
+      <dt id="ipad">iPad</dt><dd>Through <a href="https://altstore.io">AltStore Classic</a>: set up AltServer on a Windows PC, then open <code>Aquaris.ipa</code> with AltStore on the iPad. AltStore refreshes it each week while AltServer is running.</dd>
+    </dl>
   </section>
 </main>
 
 <footer>
-  <img src="icons/aquaris.png" alt="">
-  <p>Aquaris is free and open source. Made by one young developer, one feature at a time.</p>
-  <p><a href="https://github.com/aarshabhpeeyush/Aquaris-OS">GitHub</a> · <a href="https://github.com/aarshabhpeeyush/Aquaris-OS/releases">All releases</a></p>
+  <p>Aquaris is open source. The code, every release and the change list are on <a href="https://github.com/aarshabhpeeyush/Aquaris-OS">GitHub</a>.</p>
 </footer>
 
 <script src="site.js"></script>
